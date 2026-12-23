@@ -619,15 +619,28 @@ function nbaView() {
           : `<td>${esc(v)}</td>`
         ).join('')}</tr>`;
       }).join('');
-      const dnpList = (d.dnp && Array.isArray(d.dnp[i])) ? d.dnp[i] : [];
-      const dnpRows = dnpList.map((item, idx) => {
+      const playedSet = new Set(String(d.p[i] || '').split(';').filter(Boolean).map(r => foldNameJs(r.split(',')[0])));
+      const rawDnp = (d.dnp && Array.isArray(d.dnp[i])) ? d.dnp[i].slice() : [];
+      const seenDnp = new Set(rawDnp.map(x => foldNameJs(x[1])));
+      const injBuckets = (n.injuries ? [].concat(n.injuries.daily || [], n.injuries.stars || []) : []);
+      for (let bi = 0; bi < injBuckets.length; bi++) {
+        const ir = injBuckets[bi];
+        if (!ir || ir[2] !== g[i]) continue;
+        const fn = foldNameJs(ir[1]);
+        if (!fn || playedSet.has(fn) || seenDnp.has(fn)) continue;
+        seenDnp.add(fn);
+        rawDnp.push([ir[0] || '', ir[1], ir[3] || '', 'inj', ir[6] || 'Sakat']);
+      }
+      rawDnp.sort((a, b) => (a[3] === 'cd' ? 0 : 1) - (b[3] === 'cd' ? 0 : 1) || String(a[1]).localeCompare(String(b[1])));
+      const dnpRows = rawDnp.map((item, idx) => {
         const [hid, nm, rawPos, kind, reason] = item;
         const bioE = (n.bio && hid) ? n.bio[hid] : null;
         const pos = norm5Pos(rawPos || (bioE ? bioE[0] : ''), bioE ? bioE[1] : 0);
         const isInj = kind === 'inj';
+        const cdTxt = (!reason || /koçun kararı/i.test(reason)) ? "Coach's Decision" : reason;
         const noteHtml = isInj
           ? `<span class="dnp-wrap"><span class="med-ic" title="Sakat">✚</span><span>${esc(reason || 'Sakat')}</span></span>`
-          : `<span>${esc(reason || 'Koçun kararı')}</span>`;
+          : `<span>${esc(cdTxt)}</span>`;
         return `<tr class="dnp-row${idx === 0 ? ' dnp-first' : ''}"><td><button class="pl-btn" data-pid="${esc(hid || '')}" data-pname="${esc(nm)}" data-pteam="${esc(g[i])}" data-ppos="${esc(pos)}" title="Sezon istatistikleri">${phead(hid)}<span>${esc(nm)}${posTag(pos)}</span></button></td><td colspan="11" class="dnp-cell${isInj ? ' dnp-inj' : ''}">${noteHtml}</td></tr>`;
       }).join('');
       return `<h2>${tmBtn(g[i])}</h2><div class="scroll"><table class="pf"><tr>${hd.map(x => `<th>${x}</th>`).join('')}</tr>${pRows}${dnpRows}</table></div>`;
