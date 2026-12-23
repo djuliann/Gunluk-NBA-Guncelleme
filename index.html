@@ -1740,10 +1740,16 @@ async function loadSlates() {
   const D = activeDay();
   slateAt = Date.now();
   try {
-    // Tarih aralığı yerine gün gün istenir (update_nba.py ile aynı biçim)
-    const gunler = await Promise.all(Array.from({ length: 17 }, (_, k) =>
+    // Önce canlı ESPN; alınamazsa botun nba-data.json'a yazdığı fikstür
+    let gunler;
+    try {
+    gunler = await Promise.all(Array.from({ length: 17 }, (_, k) =>
       fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, k - 8).replace(/-/g, ''))
         .then(r => r.ok ? r.json() : Promise.reject(new Error('ESPN ' + r.status)))));
+    } catch (e) {
+      if (!(DATA.fikstur || []).length) throw e;
+      gunler = [{ events: DATA.fikstur }];
+    }
     const byEt = {};
     gunler.flatMap(g => g.events || []).sort((x, y) => x.date.localeCompare(y.date)).forEach(ev => {
       const c = ev.competitions[0].competitors;
@@ -1795,7 +1801,7 @@ async function loadFresh() {
 let lastCheck = Date.now();
 let freshPromise = null;
 render();
-freshPromise = loadFresh().finally(() => { lastCheck = Date.now(); });
+freshPromise = loadFresh().then(loadSlates).finally(() => { lastCheck = Date.now(); });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && Date.now() - lastCheck > 600000) {
     lastCheck = Date.now();
