@@ -227,6 +227,28 @@ dialog#modal::backdrop{background:#0009;backdrop-filter:blur(4px)}
 .badge-w{background:#52d3a026;color:#52d3a0}
 .badge-l{background:#ff7b9326;color:#ff7b93}
 .m-msg{padding:18px 8px;text-align:center;color:var(--mute)}
+dialog#modal.wide{width:min(980px,96vw)}
+.m-back{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:99px;background:var(--bg);font-size:13px;font-weight:700;color:var(--ac);margin-bottom:12px}
+.m-tabs{display:flex;gap:8px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.m-tab{padding:6px 15px;border-radius:99px;background:var(--bg);font-size:14px;font-weight:700;color:var(--mute);transition:background .15s,color .15s}
+.m-tab.on{background:var(--ac);color:var(--solid)}
+.m-tab small{opacity:.8;margin-left:4px;font-weight:600}
+.htbl tr.g-click{cursor:pointer;transition:background .15s}
+.htbl tr.g-click:hover{background:color-mix(in srgb,var(--ac) 16%,transparent)}
+.g-arr{color:var(--mute);font-weight:700;padding-left:4px}
+.htbl tr.g-click:hover .g-arr{color:var(--ac)}
+.ros-inj{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ros-inj-txt{font-size:12px;color:var(--mute);white-space:normal;max-width:190px;line-height:1.25}
+.m-box .sb{padding:14px 16px;margin:0 0 14px}
+.m-box h4{margin:20px 0 10px;font-size:18px;display:flex;align-items:center;gap:8px}
+.m-box .pf{font-size:13.5px}
+.m-box .pf th,.m-box .pf td{padding:6px 7px}
+.m-box .cmp{font-size:14px}
+@media(min-width:701px){
+.m-box .pf{font-size:14.5px}
+.m-box .pf th,.m-box .pf td{padding:8px 9px}
+.m-box .cmp{font-size:15.5px}
+}
 @media(max-width:700px){
 body{padding:10px 8px 54px}
 main{padding:16px 12px 28px;border-radius:22px}
@@ -683,8 +705,12 @@ function nbaView() {
 }
 
 const teamCache = {};
+const rosterCache = {};
+const gameBoxCache = {};
 const playerCache = {};
 const bioCache = {};
+let teamModalState = { code: '', tab: 'games' };
+let modalBackFn = null;
 
 function findTeamRecord(code) {
   const st = DATA.standings;
@@ -703,74 +729,416 @@ function findTeamRecord(code) {
   return null;
 }
 
-function renderTeamModal(code, games, loading, err) {
-  const rec = findTeamRecord(code);
-  const sub = rec ? `${rec.conf} #${rec.rank} · ${rec.w}G-${rec.l}M (${rec.pct}) · Seri: ${rec.strk}` : 'NBA Takımı';
-  let body = '';
-  if (loading) {
-    body = '<p class="m-msg">Sezon maçları yükleniyor…</p>';
-  } else if (!games || !games.length) {
-    body = `<p class="m-msg">${esc(err || 'Sezon maç verisi bulunamadı.')}</p>`;
-  } else {
-    const wCount = games.filter(g => g[5]).length;
-    const lCount = games.length - wCount;
-    const pfVal = games.reduce((a, g) => a + (+g[3] || 0), 0) / games.length;
-    const paVal = games.reduce((a, g) => a + (+g[4] || 0), 0) / games.length;
-    const diff = pfVal - paVal;
-    const rows = games.map(([dt, opp, home, ms, os, win]) => `<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute);width:16px">${home ? 'vs' : '@'} </small>${tlogo(opp)}<b>${esc(opp)}</b> <small>${TN[opp] || ''}</small></span></td><td><b>${ms}</b> – ${os}</td><td><span class="badge-r ${win ? 'badge-w' : 'badge-l'}">${win ? 'G' : 'M'}</span></td></tr>`).join('');
-    body = `<div class="m-chips"><div class="m-chip"><b>${games.length}</b><small>Oynanan</small></div><div class="m-chip"><b>${wCount}G-${lCount}M</b><small>Sezon</small></div><div class="m-chip"><b>${pfVal.toFixed(1)}</b><small>Atılan Ort.</small></div><div class="m-chip"><b>${paVal.toFixed(1)}</b><small>Yenen Ort.</small></div><div class="m-chip"><b>${diff >= 0 ? '+' : ''}${diff.toFixed(1)}</b><small>Sayı Farkı</small></div></div><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Skor</th><th>Sonuç</th></tr>${rows}</table></div>`;
-  }
-  modal.innerHTML = `<div class="m-head">${tlogo(code)}<div class="m-title"><h3>${esc(TN[code] || code)} <small style="display:inline;color:var(--mute)">${esc(code)}</small></h3><small>${esc(sub)}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${body}`;
+function getTeamGamesData(code) {
+  const cached = teamCache[code];
+  const local = DATA.teamHist ? DATA.teamHist[code] : null;
+  if (cached && cached.length) return cached;
+  if (local && local.length) return local;
+  return null;
 }
 
-async function openTeamModal(code) {
-  const local = DATA.teamHist ? DATA.teamHist[code] : null;
-  if (local && local.length) { renderTeamModal(code, local, false, ''); modal.showModal(); return; }
-  if (teamCache[code]) { renderTeamModal(code, teamCache[code], false, ''); modal.showModal(); return; }
-  renderTeamModal(code, null, true, '');
-  modal.showModal();
-  try {
-    const tid = ESPN_TID[code] || LG_FB[code] || code.toLowerCase();
-    const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + tid + '/schedule?seasontype=2');
-    if (!r.ok) throw new Error('Veri alınamadı');
-    const d = await r.json();
-    const list = [];
-    const events = d.events || [];
-    for (let i = 0; i < events.length; i++) {
-      const ev = events[i];
-      const stObj = ev.seasonType || {};
-      if (String(stObj.type || '') === '1' || /preseason/i.test(stObj.name || '')) continue;
-      const comp = (ev.competitions || [])[0];
-      if (!comp) continue;
-      const cst = (comp.status && comp.status.type) ? comp.status.type : {};
-      const est = (ev.status && ev.status.type) ? ev.status.type : {};
-      const completed = Boolean(cst.completed || cst.state === 'post' || est.completed || est.state === 'post');
-      const cs = comp.competitors || [];
-      const me = cs.find(c => String((c.team && c.team.id) || '') === String(tid) || normCode(c.team && c.team.abbreviation) === code);
-      const op = cs.find(c => c !== me);
-      if (!me || !op) continue;
-      const readSc = c => {
-        if (c.score && typeof c.score === 'object') {
-          const v = (c.score.value !== undefined && c.score.value !== null) ? c.score.value : c.score.displayValue;
-          return Number(v) || 0;
+function getTeamRosterData(code) {
+  if (rosterCache[code] && rosterCache[code].length) return rosterCache[code];
+  if (DATA.rosters && DATA.rosters[code] && DATA.rosters[code].length) return DATA.rosters[code];
+  return null;
+}
+
+function renderTeamModal(code, loadingGames, errGames, loadingRoster, errRoster) {
+  modal.classList.add('wide');
+  teamModalState.code = code;
+  const tab = teamModalState.tab || 'games';
+  const rec = findTeamRecord(code);
+  const sub = rec ? `${rec.conf} #${rec.rank} · ${rec.w}G-${rec.l}M (${rec.pct}) · Seri: ${rec.strk}` : 'NBA Takımı';
+  const games = getTeamGamesData(code);
+  const roster = getTeamRosterData(code);
+
+  const tabsHtml = `<div class="m-tabs"><button class="m-tab ${tab === 'games' ? 'on' : ''}" data-mtab="games">Sezon Maçları${games ? `<small>(${games.length})</small>` : ''}</button><button class="m-tab ${tab === 'roster' ? 'on' : ''}" data-mtab="roster">Kadro${roster ? `<small>(${roster.length})</small>` : ''}</button></div>`;
+
+  let body = '';
+  if (tab === 'roster') {
+    if (loadingRoster) {
+      body = '<p class="m-msg">Takım kadrosu yükleniyor…</p>';
+    } else if (!roster || !roster.length) {
+      body = `<p class="m-msg">${esc(errRoster || 'Takım kadrosu bulunamadı.')}</p>`;
+    } else {
+      const injCount = roster.filter(r => r[10]).length;
+      const topScorer = roster.find(r => r[5] && r[5] !== '-');
+      const chips = `<div class="m-chips"><div class="m-chip"><b>${roster.length}</b><small>Oyuncu</small></div><div class="m-chip"><b>${injCount}</b><small>Sakat</small></div>${topScorer ? `<div class="m-chip"><b>${esc(topScorer[5])} SAY</b><small>${esc(topScorer[1])}</small></div>` : ''}</div>`;
+      const rows = roster.map(r => {
+        const [pid, nm, rawPos, gp, min, pts, reb, ast, stl, blk, injKey, injType, injRet] = r;
+        const bioE = (DATA.bio && pid) ? DATA.bio[pid] : null;
+        const pos = norm5Pos(rawPos || (bioE ? bioE[0] : ''), bioE ? bioE[1] : 0);
+        let stCell = '<span style="color:var(--mute)">—</span>';
+        if (injKey) {
+          const stLbl = injKey === 'out' ? 'OUT' : 'Day to Day';
+          const detailTxt = [injType, injRet ? ('Dönüş: ' + injRet) : ''].filter(Boolean).join(' · ');
+          stCell = `<div class="ros-inj"><span class="med-ic" title="Sakat">✚</span><span class="inj-st ${injKey === 'out' ? 'out' : 'dtd'}">${esc(stLbl)}</span>${detailTxt ? `<span class="ros-inj-txt">${esc(detailTxt)}</span>` : ''}</div>`;
         }
-        return Number(c.score) || 0;
-      };
-      const ms = readSc(me);
-      const os = readSc(op);
-      if (!completed && !(ms > 0 && os > 0)) continue;
-      if (ms === 0 && os === 0) continue;
-      list.push({
-        ts: Date.parse(ev.date || 0) || 0,
-        row: [fmtShortDate(ev.date), normCode(op.team && op.team.abbreviation), me.homeAway === 'home' ? 1 : 0, ms, os, ms > os ? 1 : 0]
-      });
+        return `<tr><td><button class="pl-btn" data-pid="${esc(pid || '')}" data-pname="${esc(nm)}" data-pteam="${esc(code)}" data-ppos="${esc(pos)}" data-frommodal="team" title="Sezon istatistikleri">${phead(pid)}<span>${esc(nm)}${posTag(pos)}</span></button></td><td>${stCell}</td><td>${gp || '-'}</td><td>${esc(min)}</td><td><b>${esc(pts)}</b></td><td>${esc(reb)}</td><td>${esc(ast)}</td><td>${esc(stl)}</td><td>${esc(blk)}</td></tr>`;
+      }).join('');
+      body = `${chips}<p class="sub">Sezon maç logu için oyuncuya dokun.</p><div class="scroll"><table class="htbl"><tr><th>Oyuncu</th><th>Durum</th><th>MAÇ</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TÇ</th><th>BLK</th></tr>${rows}</table></div>`;
     }
-    list.sort((a, b) => b.ts - a.ts);
-    const full = list.map(x => x.row);
-    if (full.length) teamCache[code] = full;
-    if (modal.open) renderTeamModal(code, full, false, full.length ? '' : 'Bu takım için tamamlanmış sezon maçı bulunamadı.');
+  } else {
+    if (loadingGames) {
+      body = '<p class="m-msg">Sezon maçları yükleniyor…</p>';
+    } else if (!games || !games.length) {
+      body = `<p class="m-msg">${esc(errGames || 'Sezon maç verisi bulunamadı.')}</p>`;
+    } else {
+      const wCount = games.filter(g => g[5]).length;
+      const lCount = games.length - wCount;
+      const pfVal = games.reduce((a, g) => a + (+g[3] || 0), 0) / games.length;
+      const paVal = games.reduce((a, g) => a + (+g[4] || 0), 0) / games.length;
+      const diff = pfVal - paVal;
+      const hasAnyEid = games.some(g => g[6]);
+      const rows = games.map(g => {
+        const [dt, opp, home, ms, os, win, eid] = g;
+        const clickAttr = eid ? ` class="g-click" data-geid="${esc(eid)}" data-gteam="${esc(code)}" title="Maç box score'unu aç"` : '';
+        return `<tr${clickAttr}><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute);width:16px">${home ? 'vs' : '@'}</small>${tlogo(opp)}<b>${esc(opp)}</b> <small>${TN[opp] || ''}</small></span></td><td><b>${ms}</b> – ${os}</td><td><span class="badge-r ${win ? 'badge-w' : 'badge-l'}">${win ? 'G' : 'M'}</span>${eid ? '<span class="g-arr"> ›</span>' : ''}</td></tr>`;
+      }).join('');
+      body = `<div class="m-chips"><div class="m-chip"><b>${games.length}</b><small>Oynanan</small></div><div class="m-chip"><b>${wCount}G-${lCount}M</b><small>Sezon</small></div><div class="m-chip"><b>${pfVal.toFixed(1)}</b><small>Atılan Ort.</small></div><div class="m-chip"><b>${paVal.toFixed(1)}</b><small>Yenen Ort.</small></div><div class="m-chip"><b>${diff >= 0 ? '+' : ''}${diff.toFixed(1)}</b><small>Sayı Farkı</small></div></div>${hasAnyEid ? '<p class="sub">Box score ve maç detayını görmek için herhangi bir maça dokun.</p>' : ''}<div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Skor</th><th>Sonuç</th></tr>${rows}</table></div>`;
+    }
+  }
+
+  modal.innerHTML = `<div class="m-head">${tlogo(code)}<div class="m-title"><h3>${esc(TN[code] || code)} <small style="display:inline;color:var(--mute)">${esc(code)}</small></h3><small>${esc(sub)}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${tabsHtml}${body}`;
+}
+
+async function fetchTeamScheduleLive(code) {
+  const tid = ESPN_TID[code] || LG_FB[code] || code.toLowerCase();
+  const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + tid + '/schedule?seasontype=2');
+  if (!r.ok) throw new Error('Veri alınamadı');
+  const d = await r.json();
+  const list = [];
+  const events = d.events || [];
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    const stObj = ev.seasonType || {};
+    if (String(stObj.type || '') === '1' || /preseason/i.test(stObj.name || '')) continue;
+    const comp = (ev.competitions || [])[0];
+    if (!comp) continue;
+    const cst = (comp.status && comp.status.type) ? comp.status.type : {};
+    const est = (ev.status && ev.status.type) ? ev.status.type : {};
+    const completed = Boolean(cst.completed || cst.state === 'post' || est.completed || est.state === 'post');
+    const cs = comp.competitors || [];
+    const me = cs.find(c => String((c.team && c.team.id) || '') === String(tid) || normCode(c.team && c.team.abbreviation) === code);
+    const op = cs.find(c => c !== me);
+    if (!me || !op) continue;
+    const readSc = c => {
+      if (c.score && typeof c.score === 'object') {
+        const v = (c.score.value !== undefined && c.score.value !== null) ? c.score.value : c.score.displayValue;
+        return Number(v) || 0;
+      }
+      return Number(c.score) || 0;
+    };
+    const ms = readSc(me);
+    const os = readSc(op);
+    if (!completed && !(ms > 0 && os > 0)) continue;
+    if (ms === 0 && os === 0) continue;
+    list.push({
+      ts: Date.parse(ev.date || 0) || 0,
+      row: [fmtShortDate(ev.date), normCode(op.team && op.team.abbreviation), me.homeAway === 'home' ? 1 : 0, ms, os, ms > os ? 1 : 0, String(ev.id || '')]
+    });
+  }
+  list.sort((a, b) => b.ts - a.ts);
+  const full = list.map(x => x.row);
+  if (full.length) teamCache[code] = full;
+  return full;
+}
+
+async function fetchTeamRosterLive(code) {
+  const tid = ESPN_TID[code] || LG_FB[code] || code.toLowerCase();
+  const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + tid + '/roster');
+  if (!r.ok) throw new Error('Kadro alınamadı');
+  const d = await r.json();
+  const raw = d.athletes || [];
+  const flat = [];
+  raw.forEach(a => {
+    if (a && Array.isArray(a.items)) a.items.forEach(x => flat.push(x));
+    else if (a) flat.push(a);
+  });
+  const injMap = {};
+  const injBuckets = (DATA.injuries ? [].concat(DATA.injuries.daily || [], DATA.injuries.stars || []) : []);
+  injBuckets.forEach(ir => {
+    if (ir && ir[2] === code) {
+      if (ir[0]) injMap[ir[0]] = [ir[5], ir[6], ir[8]];
+      injMap[foldNameJs(ir[1])] = [ir[5], ir[6], ir[8]];
+    }
+  });
+  const rows = [];
+  flat.forEach(a => {
+    const pid = String(a.id || '').trim();
+    const nm = String(a.displayName || a.fullName || '').trim();
+    if (!nm) return;
+    const hCm = inToCm(a.height, a.displayHeight);
+    const bioE = (DATA.bio && pid) ? DATA.bio[pid] : null;
+    const pos = norm5Pos((bioE ? bioE[0] : '') || (a.position && a.position.abbreviation) || '', hCm || (bioE ? bioE[1] : 0));
+    const inj = injMap[pid] || injMap[foldNameJs(nm)] || ['', '', ''];
+    rows.push([pid, nm, pos, 0, '-', '-', '-', '-', '-', '-', inj[0], inj[1], inj[2]]);
+  });
+  if (rows.length) rosterCache[code] = rows;
+  return rows;
+}
+
+async function openTeamModal(code, tab = 'games') {
+  modalBackFn = null;
+  teamModalState = { code, tab };
+  const games = getTeamGamesData(code);
+  const roster = getTeamRosterData(code);
+  const needGames = !games || !games.length;
+  const needEids = !needGames && !games.some(g => g[6]);
+  const needRoster = tab === 'roster' && (!roster || !roster.length);
+
+  renderTeamModal(code, needGames, '', needRoster, '');
+  if (!modal.open) modal.showModal();
+
+  if (needGames || needEids) {
+    fetchTeamScheduleLive(code).then(full => {
+      if (modal.open && teamModalState.code === code) {
+        renderTeamModal(code, false, full.length ? '' : 'Bu takım için tamamlanmış sezon maçı bulunamadı.', false, '');
+      }
+    }).catch(() => {
+      if (modal.open && teamModalState.code === code && needGames) {
+        renderTeamModal(code, false, 'Sezon maçları şu an alınamadı. Günlük güncelleme çalıştığında otomatik kaydedilir.', false, '');
+      }
+    });
+  }
+  if (needRoster) {
+    fetchTeamRosterLive(code).then(rows => {
+      if (modal.open && teamModalState.code === code) {
+        renderTeamModal(code, false, '', false, rows.length ? '' : 'Takım kadrosu bulunamadı.');
+      }
+    }).catch(() => {
+      if (modal.open && teamModalState.code === code) {
+        renderTeamModal(code, false, '', false, 'Takım kadrosu şu an alınamadı. Günlük güncelleme çalıştığında otomatik kaydedilir.');
+      }
+    });
+  }
+}
+
+function parseEspnSummaryToBox(d) {
+  const header = d.header || {};
+  const comp = (header.competitions || [])[0] || {};
+  const comps = comp.competitors || [];
+  const away = comps.find(c => c.homeAway === 'away') || comps[0] || {};
+  const home = comps.find(c => c.homeAway === 'home') || comps[1] || {};
+  const awayCode = normCode(away.team && away.team.abbreviation);
+  const homeCode = normCode(home.team && home.team.abbreviation);
+  const readQs = c => (c.linescores || []).map(ls => Math.round(Number(ls.displayValue ?? ls.value ?? 0)) || 0);
+  let awayQ = readQs(away);
+  let homeQ = readQs(home);
+  if (!awayQ.length) awayQ = [Math.round(Number(away.score || 0)) || 0];
+  if (!homeQ.length) homeQ = [Math.round(Number(home.score || 0)) || 0];
+  const dateLbl = fmtShortDate(comp.date || header.date || '');
+
+  const bx = d.boxscore || {};
+  const bxTeams = bx.teams || [];
+  const bxPlayers = bx.players || [];
+  const matchBy = (items, code, ha) => items.find(it => it.homeAway === ha) || items.find(it => normCode(it.team && it.team.abbreviation) === code) || null;
+
+  const readTeamLine = tObj => {
+    const m = {};
+    ((tObj && tObj.statistics) || []).forEach(st => { if (st.name) m[st.name] = st.displayValue || ''; });
+    const sl = s => String(s || '0-0').replace(/-/g, '/');
+    return [
+      sl(m['fieldGoalsMade-fieldGoalsAttempted']),
+      sl(m['threePointFieldGoalsMade-threePointFieldGoalsAttempted']),
+      sl(m['freeThrowsMade-freeThrowsAttempted']),
+      m.totalRebounds || m.rebounds || '0',
+      m.assists || '0',
+      m.totalTurnovers || m.turnovers || '0',
+      m.steals || '0',
+      m.blocks || '0',
+      m.pointsInPaint || '0'
+    ];
+  };
+
+  const injByTeam = {};
+  (d.injuries || []).forEach(grp => {
+    const tc = normCode(grp.team && grp.team.abbreviation);
+    if (!tc) return;
+    const map = injByTeam[tc] = injByTeam[tc] || {};
+    (grp.injuries || []).forEach(inj => {
+      const ath = inj.athlete || {};
+      const pid = String(ath.id || '').trim();
+      const nm = String(ath.displayName || ath.shortName || '').trim();
+      const det = inj.details || {};
+      const comment = String(inj.shortComment || inj.longComment || '');
+      const [lbl] = classifyInjJs(det.type || '', det.detail || '', det.side || '', comment);
+      if (pid) map[pid] = lbl;
+      if (nm) map[foldNameJs(nm)] = lbl;
+    });
+  });
+
+  const parsePairJs = s => {
+    const p = String(s || '0-0').replace(/\//g, '-').split('-');
+    return [parseInt(p[0], 10) || 0, parseInt(p[1], 10) || 0];
+  };
+  const parsePlayersBlock = (pObj, tcode) => {
+    const sg = ((pObj && pObj.statistics) || [])[0];
+    const rows = [];
+    const dnp = [];
+    let bestName = '', bestGmSc = -1e9, bestStats = null, bestPid = '', bestPos = '';
+    if (!sg) return { rows, dnp, bestName, bestGmSc, bestStats, bestPid, bestPos };
+    const labels = (sg.labels || sg.names || []).map(x => String(x).toUpperCase());
+    const tInj = injByTeam[tcode] || {};
+    (sg.athletes || []).forEach(a => {
+      const ath = a.athlete || {};
+      const nm = String(ath.displayName || '').trim();
+      if (!nm) return;
+      const pid = String(ath.id || '').trim();
+      const bioE = (DATA.bio && pid) ? DATA.bio[pid] : null;
+      const pos = norm5Pos((bioE ? bioE[0] : '') || (ath.position && ath.position.abbreviation) || '', bioE ? bioE[1] : 0);
+      const rawSt = a.stats || [];
+      const sm = {};
+      for (let i = 0; i < Math.min(labels.length, rawSt.length); i++) sm[labels[i]] = rawSt[i];
+      const minRaw = String(sm.MIN || '0').trim();
+      const isDnp = Boolean(a.didNotPlay) || rawSt.length < 5 || minRaw === '' || minRaw === '--' || minRaw === '0' || minRaw === '0:00';
+      if (isDnp) {
+        const reasonRaw = String(a.reason || '').trim();
+        const injLbl = tInj[pid] || tInj[foldNameJs(nm)];
+        if (injLbl) {
+          dnp.push([pid, nm, pos, 'inj', injLbl]);
+        } else if (reasonRaw && !/coach|not with team|trade|g league/i.test(reasonRaw)) {
+          const [lbl] = classifyInjJs(reasonRaw, '', '', reasonRaw);
+          dnp.push([pid, nm, pos, 'inj', lbl]);
+        } else {
+          dnp.push([pid, nm, pos, 'cd', "Coach's Decision"]);
+        }
+        return;
+      }
+      const min = minRaw.includes(':') ? Math.round((parseInt(minRaw.split(':')[0], 10) || 0) + (parseInt(minRaw.split(':')[1], 10) || 0) / 60) : (parseInt(minRaw, 10) || 0);
+      const pts = parseInt(sm.PTS, 10) || 0;
+      const reb = parseInt(sm.REB || sm.TREB, 10) || 0;
+      const oreb = sm.OREB != null ? (parseInt(sm.OREB, 10) || 0) : Math.round(reb * 0.25);
+      const dreb = sm.DREB != null ? (parseInt(sm.DREB, 10) || 0) : Math.max(0, reb - oreb);
+      const ast = parseInt(sm.AST, 10) || 0;
+      const stl = parseInt(sm.STL, 10) || 0;
+      const blk = parseInt(sm.BLK, 10) || 0;
+      const tov = parseInt(sm.TO || sm.TOV, 10) || 0;
+      const pf = parseInt(sm.PF, 10) || 0;
+      const fgRaw = sm.FG || '0-0', tpRaw = sm['3PT'] || sm['3P'] || '0-0', ftRaw = sm.FT || '0-0';
+      const [fgm, fga] = parsePairJs(fgRaw);
+      const [ftm, fta] = parsePairJs(ftRaw);
+      const pm = (sm['+/-'] && sm['+/-'] !== '--') ? String(sm['+/-']) : '0';
+      const gmsc = pts + 0.4 * fgm - 0.7 * fga - 0.4 * (fta - ftm) + 0.7 * oreb + 0.3 * dreb + stl + 0.7 * ast + 0.7 * blk - 0.4 * pf - tov;
+      const row = [nm, String(min), String(pts), String(reb), String(ast), String(stl), String(blk), String(tov), String(fgRaw).replace(/-/g, '/'), String(tpRaw).replace(/-/g, '/'), String(ftRaw).replace(/-/g, '/'), pm, pid, pos];
+      if (gmsc > bestGmSc) {
+        bestGmSc = gmsc; bestName = nm; bestStats = row; bestPid = pid; bestPos = pos;
+      }
+      rows.push({ min, pts, row });
+    });
+    rows.sort((a, b) => (b.min - a.min) || (b.pts - a.pts));
+    dnp.sort((a, b) => (a[3] === 'cd' ? 0 : 1) - (b[3] === 'cd' ? 0 : 1) || a[1].localeCompare(b[1]));
+    return { rows: rows.map(x => x.row), dnp, bestName, bestGmSc, bestStats, bestPid, bestPos };
+  };
+
+  const tAway = matchBy(bxTeams, awayCode, 'away');
+  const tHome = matchBy(bxTeams, homeCode, 'home');
+  const pAway = parsePlayersBlock(matchBy(bxPlayers, awayCode, 'away'), awayCode);
+  const pHome = parsePlayersBlock(matchBy(bxPlayers, homeCode, 'home'), homeCode);
+  const mvpFromAway = pAway.bestGmSc >= pHome.bestGmSc;
+  const mvpObj = mvpFromAway
+    ? { name: pAway.bestName, pid: pAway.bestPid, pos: pAway.bestPos, team: awayCode, row: pAway.bestStats }
+    : { name: pHome.bestName, pid: pHome.bestPid, pos: pHome.bestPos, team: homeCode, row: pHome.bestStats };
+
+  return {
+    awayCode, homeCode, awayQ, homeQ, dateLbl,
+    teamStats: [readTeamLine(tAway), readTeamLine(tHome)],
+    players: [pAway.rows, pHome.rows],
+    dnp: [pAway.dnp, pHome.dnp],
+    mvp: mvpObj
+  };
+}
+
+function renderGameBoxModal(eid, box, backTeamCode, loading, err) {
+  modal.classList.add('wide');
+  const backBtn = backTeamCode
+    ? `<button class="m-back" data-backteam="${esc(backTeamCode)}">‹ ${esc(TN[backTeamCode] || backTeamCode)}’a dön</button>`
+    : '';
+  if (loading) {
+    modal.innerHTML = `<div class="m-head"><div class="m-title"><h3>Maç Box Score</h3><small>Veriler yükleniyor…</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backBtn}<p class="m-msg">Maç istatistikleri yükleniyor…</p>`;
+    return;
+  }
+  if (!box) {
+    modal.innerHTML = `<div class="m-head"><div class="m-title"><h3>Maç Box Score</h3></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backBtn}<p class="m-msg">${esc(err || 'Bu maç için box score verisi alınamadı.')}</p>`;
+    return;
+  }
+
+  const star = '<i class="star">★</i>';
+  const sum = q => q.reduce((a, b) => a + (+b || 0), 0);
+  const cols = Math.max(box.awayQ.length, box.homeQ.length, 4);
+  const heads = [];
+  for (let i = 0; i < cols; i++) heads.push(i < 4 ? ('P' + (i + 1)) : ('OT' + (i - 3)));
+  const mkRow = (code, q, win) => {
+    const wl = wlOf(code);
+    const tmCell = `<span class="tm">${tlogo(code)}<span class="tm-txt"><span class="tm-main"><b>${esc(code)}</b> <small>${TN[code] || ''}</small></span>${wl ? `<span class="wl">${esc(wl)}</span>` : ''}</span></span>`;
+    const qCells = [];
+    for (let i = 0; i < cols; i++) qCells.push(`<td class="q">${i < q.length ? q[i] : '-'}</td>`);
+    return `<tr class="${win ? 'win' : ''}"><td>${tmCell}</td>${qCells.join('')}<th>${sum(q)}</th></tr>`;
+  };
+  const aTot = sum(box.awayQ), hTot = sum(box.homeQ);
+  const boardHtml = `<table><tr class="qhd"><th>Takım</th>${heads.map(h => `<th>${h}</th>`).join('')}<th>T</th></tr>${mkRow(box.awayCode, box.awayQ, aTot > hTot)}${mkRow(box.homeCode, box.homeQ, hTot > aTot)}</table>`;
+
+  let mvpHtml = '';
+  if (box.mvp && box.mvp.name) {
+    const r = box.mvp.row || [];
+    const items = r.length ? [[r[2], 'SAY'], [r[3], 'RİB'], [r[4], 'AST']] : [];
+    if (r.length && Number(r[5]) >= 2) items.push([r[5], 'TÇ']);
+    if (r.length && Number(r[6]) >= 2) items.push([r[6], 'BLK']);
+    const pills = items.length ? `<div class="mvp-pills">${items.map(([v, l]) => `<span class="mvp-pill"><b>${esc(v)}</b>${l}</span>`).join('')}</div>` : '';
+    mvpHtml = `<div class="mvp-bar"><button class="pl-btn" data-pid="${esc(box.mvp.pid || '')}" data-pname="${esc(box.mvp.name)}" data-pteam="${esc(box.mvp.team || '')}" data-ppos="${esc(box.mvp.pos || '')}" data-frommodal="game">${phead(box.mvp.pid)}<small>${star} Maçın oyuncusu: <b>${esc(box.mvp.name)}</b>${posTag(box.mvp.pos)} ›</small></button>${pills}</div>`;
+  }
+
+  const pct = v => {
+    const p = String(v).split('/');
+    return p[1] ? `${esc(v)} <small>%${Math.round(p[0] / p[1] * 100) || 0}</small>` : esc(v);
+  };
+  const cmpLabels = ['Saha içi','3 sayı','Serbest atış','Ribaund','Asist','Top kaybı','Top çalma','Blok','Boyalı alan'];
+  const cmpRows = cmpLabels.map((l, i) => `<tr><td>${pct(box.teamStats[0][i] ?? '-')}</td><td>${l}</td><td>${pct(box.teamStats[1][i] ?? '-')}</td></tr>`).join('');
+
+  const hd = ['Oyuncu','DK','SAY','RİB','AST','TÇ','BLK','TK','Şut','3’lük','SA','+/-'];
+  const renderTeamTable = (idx, tcode) => {
+    const pRows = (box.players[idx] || []).map(c => {
+      const hid = c[12] || '', pos = c[13] || '';
+      const isMvp = box.mvp && c[0] === box.mvp.name;
+      return `<tr>${c.slice(0, 12).map((v, j) => j === 0
+        ? `<td><button class="pl-btn" data-pid="${esc(hid)}" data-pname="${esc(v)}" data-pteam="${esc(tcode)}" data-ppos="${esc(pos)}" data-frommodal="game" title="Sezon istatistikleri">${phead(hid)}<span>${esc(v)}${posTag(pos)}${isMvp ? ' ' + star : ''}</span></button></td>`
+        : `<td>${esc(v)}</td>`
+      ).join('')}</tr>`;
+    }).join('');
+    const dnpRows = (box.dnp[idx] || []).map((item, di) => {
+      const [hid, nm, pos, kind, reason] = item;
+      const isInj = kind === 'inj';
+      const noteHtml = isInj
+        ? `<span class="dnp-wrap"><span class="med-ic" title="Sakat">✚</span><span>${esc(reason || 'Sakat')}</span></span>`
+        : `<span>${esc(reason || "Coach's Decision")}</span>`;
+      return `<tr class="dnp-row${di === 0 ? ' dnp-first' : ''}"><td><button class="pl-btn" data-pid="${esc(hid || '')}" data-pname="${esc(nm)}" data-pteam="${esc(tcode)}" data-ppos="${esc(pos || '')}" data-frommodal="game" title="Sezon istatistikleri">${phead(hid)}<span>${esc(nm)}${posTag(pos)}</span></button></td><td colspan="11" class="dnp-cell${isInj ? ' dnp-inj' : ''}">${noteHtml}</td></tr>`;
+    }).join('');
+    return `<h4>${tlogo(tcode)}<span>${esc(TN[tcode] || tcode)}</span></h4><div class="scroll"><table class="pf"><tr>${hd.map(x => `<th>${x}</th>`).join('')}</tr>${pRows}${dnpRows}</table></div>`;
+  };
+
+  const titleTxt = `${box.awayCode} ${aTot} – ${hTot} ${box.homeCode}`;
+  modal.innerHTML = `<div class="m-head"><div class="m-title"><h3>${esc(titleTxt)}</h3><small>${esc(box.dateLbl ? (box.dateLbl + ' · Maç Özeti & Box Score') : 'Maç Özeti & Box Score')}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backBtn}<div class="m-box"><div class="box sb">${boardHtml}${mvpHtml}</div><h4>Takım karşılaştırması</h4><table class="cmp"><tr><th><span class="tm">${tlogo(box.awayCode)}<b>${esc(box.awayCode)}</b></span></th><th></th><th><span class="tm">${tlogo(box.homeCode)}<b>${esc(box.homeCode)}</b></span></th></tr>${cmpRows}</table>${renderTeamTable(0, box.awayCode)}${renderTeamTable(1, box.homeCode)}</div>`;
+  modal.scrollTop = 0;
+}
+
+async function openGameBoxModal(eid, backTeamCode) {
+  modalBackFn = backTeamCode ? () => openTeamModal(backTeamCode, 'games') : null;
+  if (gameBoxCache[eid]) {
+    renderGameBoxModal(eid, gameBoxCache[eid], backTeamCode, false, '');
+    if (!modal.open) modal.showModal();
+    return;
+  }
+  renderGameBoxModal(eid, null, backTeamCode, true, '');
+  if (!modal.open) modal.showModal();
+  try {
+    const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + encodeURIComponent(eid));
+    if (!r.ok) throw new Error('Maç verisi alınamadı');
+    const d = await r.json();
+    const box = parseEspnSummaryToBox(d);
+    gameBoxCache[eid] = box;
+    if (modal.open) renderGameBoxModal(eid, box, backTeamCode, false, '');
   } catch (e) {
-    if (modal.open) renderTeamModal(code, [], false, 'Sezon maçları şu an alınamadı. Günlük güncelleme çalıştığında otomatik kaydedilir.');
+    if (modal.open) renderGameBoxModal(eid, null, backTeamCode, false, 'Bu maçın box score verisi şu an ESPN üzerinden alınamadı.');
   }
 }
 
@@ -781,7 +1149,9 @@ function getLocalBio(pid, fallbackPos, fallbackTeam) {
   return { pos: fallbackPos || '', h: 0, w: 0, team: fallbackTeam || '' };
 }
 
-function renderPlayerModal(pid, name, team, bio, games, loading, err) {
+function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel) {
+  modal.classList.remove('wide');
+  const backHtml = (modalBackFn && backLabel) ? `<button class="m-back" data-mback>‹ ${esc(backLabel)}</button>` : '';
   const bioChips = [];
   if (bio && bio.pos) bioChips.push(`<div class="m-chip bio"><b>${esc(bio.pos)}</b><small>Pozisyon</small></div>`);
   if (bio && bio.h) bioChips.push(`<div class="m-chip bio"><b>${bio.h} cm</b><small>Boy</small></div>`);
@@ -815,7 +1185,7 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err) {
   }
   const tCode = team || (bio && bio.team) || '';
   const subTeam = tCode ? `${tlogo(tCode)}<span>${esc(TN[tCode] || tCode)} · 2026–27 Sezonu</span>` : '2026–27 Sezonu';
-  modal.innerHTML = `<div class="m-head">${phead(pid)}<div class="m-title"><h3>${esc(name)}</h3><small>${subTeam}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${body}`;
+  modal.innerHTML = `<div class="m-head">${phead(pid)}<div class="m-title"><h3>${esc(name)}</h3><small>${subTeam}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backHtml}${body}`;
 }
 
 async function fetchPlayerBio(pid, base) {
@@ -837,25 +1207,25 @@ async function fetchPlayerBio(pid, base) {
   }
 }
 
-async function openPlayerModal(pid, name, team, pos) {
+async function openPlayerModal(pid, name, team, pos, backLabel) {
   const key = pid || name;
   let bio = getLocalBio(pid, pos || '', team);
   const local = DATA.playerHist ? (DATA.playerHist[key] || DATA.playerHist[name]) : null;
   if (!pid) {
-    renderPlayerModal(pid, name, team, bio, local || [], false, 'Oyuncu ID verisi günlük güncelleme sonrası dolduğunda sezon istatistikleri otomatik açılır.');
-    modal.showModal();
+    renderPlayerModal(pid, name, team, bio, local || [], false, 'Oyuncu ID verisi günlük güncelleme sonrası dolduğunda sezon istatistikleri otomatik açılır.', backLabel);
+    if (!modal.open) modal.showModal();
     return;
   }
   if (playerCache[key]) {
-    renderPlayerModal(pid, name, team, bio, playerCache[key], false, '');
-    modal.showModal();
+    renderPlayerModal(pid, name, team, bio, playerCache[key], false, '', backLabel);
+    if (!modal.open) modal.showModal();
     if (!bio.h || !bio.w || !bio.pos) {
-      fetchPlayerBio(pid, bio).then(b => { if (b && modal.open) renderPlayerModal(pid, name, team, b, playerCache[key], false, ''); });
+      fetchPlayerBio(pid, bio).then(b => { if (b && modal.open) renderPlayerModal(pid, name, team, b, playerCache[key], false, '', backLabel); });
     }
     return;
   }
-  renderPlayerModal(pid, name, team, bio, null, true, '');
-  modal.showModal();
+  renderPlayerModal(pid, name, team, bio, null, true, '', backLabel);
+  if (!modal.open) modal.showModal();
   const bioPromise = (!bio.h || !bio.w || !bio.pos) ? fetchPlayerBio(pid, bio) : Promise.resolve(bio);
   try {
     const results = await Promise.all([
@@ -919,26 +1289,76 @@ async function openPlayerModal(pid, name, team, pos) {
     const fullSeason = rows.map(x => x.row);
     if (fullSeason.length) {
       playerCache[key] = fullSeason;
-      if (modal.open) renderPlayerModal(pid, name, team, bio, fullSeason, false, '');
+      if (modal.open) renderPlayerModal(pid, name, team, bio, fullSeason, false, '', backLabel);
       return;
     }
     if (local && local.length) {
-      if (modal.open) renderPlayerModal(pid, name, team, bio, local, false, '');
+      if (modal.open) renderPlayerModal(pid, name, team, bio, local, false, '', backLabel);
       return;
     }
-    if (modal.open) renderPlayerModal(pid, name, team, bio, [], false, 'Bu sezon için kayıtlı maç istatistiği bulunamadı.');
+    if (modal.open) renderPlayerModal(pid, name, team, bio, [], false, 'Bu sezon için kayıtlı maç istatistiği bulunamadı.', backLabel);
   } catch (e) {
     const fbBio = await bioPromise.catch(() => bio);
     if (local && local.length) {
-      if (modal.open) renderPlayerModal(pid, name, team, fbBio || bio, local, false, '');
+      if (modal.open) renderPlayerModal(pid, name, team, fbBio || bio, local, false, '', backLabel);
       return;
     }
-    if (modal.open) renderPlayerModal(pid, name, team, fbBio || bio, [], false, 'Oyuncu geçmişi şu an ESPN üzerinden alınamadı (reklam engelleyici veya ağ kısıtlaması olabilir).');
+    if (modal.open) renderPlayerModal(pid, name, team, fbBio || bio, [], false, 'Oyuncu geçmişi şu an ESPN üzerinden alınamadı (reklam engelleyici veya ağ kısıtlaması olabilir).', backLabel);
   }
 }
 
+let lastOpenedGame = null;
 modal.addEventListener('click', e => {
-  if (e.target === modal || e.target.closest('[data-mclose]')) modal.close();
+  if (e.target === modal || e.target.closest('[data-mclose]')) {
+    modalBackFn = null;
+    modal.close();
+    return;
+  }
+  const backBtn = e.target.closest('[data-mback]');
+  if (backBtn && modalBackFn) {
+    const fn = modalBackFn;
+    fn();
+    return;
+  }
+  const backTeam = e.target.closest('[data-backteam]');
+  if (backTeam) {
+    openTeamModal(backTeam.dataset.backteam, 'games');
+    return;
+  }
+  const tabBtn = e.target.closest('[data-mtab]');
+  if (tabBtn && teamModalState.code) {
+    const nextTab = tabBtn.dataset.mtab;
+    if (nextTab !== teamModalState.tab) {
+      openTeamModal(teamModalState.code, nextTab);
+    }
+    return;
+  }
+  const gRow = e.target.closest('[data-geid]');
+  if (gRow) {
+    const eid = gRow.dataset.geid;
+    const bt = gRow.dataset.gteam || teamModalState.code || '';
+    lastOpenedGame = { eid, bt };
+    openGameBoxModal(eid, bt);
+    return;
+  }
+  const pl = e.target.closest('[data-pname]');
+  if (pl) {
+    const origin = pl.dataset.frommodal;
+    let backLabel = '';
+    if (origin === 'team' && teamModalState.code) {
+      const savedCode = teamModalState.code;
+      const savedTab = teamModalState.tab;
+      modalBackFn = () => openTeamModal(savedCode, savedTab);
+      backLabel = (TN[savedCode] || savedCode) + ' kadrosuna dön';
+    } else if (origin === 'game' && lastOpenedGame) {
+      const lg = lastOpenedGame;
+      modalBackFn = () => openGameBoxModal(lg.eid, lg.bt);
+      backLabel = 'Maç box score’una dön';
+    } else {
+      modalBackFn = null;
+    }
+    openPlayerModal(pl.dataset.pid || '', pl.dataset.pname, pl.dataset.pteam || '', pl.dataset.ppos || '', backLabel);
+  }
 });
 
 main.addEventListener('click', e => {
@@ -954,12 +1374,13 @@ main.addEventListener('click', e => {
   }
   const pl = e.target.closest('[data-pname]');
   if (pl) {
-    openPlayerModal(pl.dataset.pid || '', pl.dataset.pname, pl.dataset.pteam || '', pl.dataset.ppos || '');
+    modalBackFn = null;
+    openPlayerModal(pl.dataset.pid || '', pl.dataset.pname, pl.dataset.pteam || '', pl.dataset.ppos || '', '');
     return;
   }
   const tmEl = e.target.closest('[data-team]');
   if (tmEl) {
-    openTeamModal(tmEl.dataset.team);
+    openTeamModal(tmEl.dataset.team, 'games');
     return;
   }
   const t = e.target.closest('[data-gm]');
