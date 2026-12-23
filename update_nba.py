@@ -352,6 +352,7 @@ def fetch_depth_positions(team_map):
 
 def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
     bio = dict(fallback_bio or {})
+    roster_by_team = {}
     ok = 0
 
     def worker(item):
@@ -380,21 +381,26 @@ def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
                     or depth_by_name.get(norm_name_key(nm))
                     or normalize_5pos(raw_pos, h_cm)
                 )
-                entries.append((pid, [pos, h_cm, w_kg, code]))
-            return True, entries
+                entries.append((pid, nm, [pos, h_cm, w_kg, code]))
+            return True, code, entries
         except Exception as exc:
             print(f"Roster skipped ({code}/{tid}): {exc}")
-            return False, []
+            return False, code, []
 
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for success, entries in pool.map(worker, list(team_map.items())):
+        for success, code, entries in pool.map(worker, list(team_map.items())):
             if success:
                 ok += 1
-            for pid, info in entries:
+            t_list = []
+            for pid, nm, info in entries:
                 bio[pid] = info
+                if nm:
+                    t_list.append((pid, nm, info[0]))
+            if t_list:
+                roster_by_team[code] = t_list
 
     print(f"Rosters fetched: {ok}/30 teams, {len(bio)} players in bio")
-    return bio
+    return bio, roster_by_team
 
 
 def extract_team_stats_line(stats_list) -> str:
@@ -497,7 +503,7 @@ def extract_players(player_block, bio_map=None, depth_by_id=None, depth_by_name=
                 lbl, _ = classify_injury_tr(reason_raw, "", "", reason_raw)
                 dnp_rows.append([head_ref, name, pos, "inj", lbl])
             else:
-                dnp_rows.append([head_ref, name, pos, "cd", "Koçun kararı"])
+                dnp_rows.append([head_ref, name, pos, "cd", "Coach's Decision"])
             continue
 
         pts = to_int(sm.get("PTS", 0))
@@ -567,7 +573,7 @@ def parse_summary_injuries(summary, away_code, home_code, bio_map=None):
     return by_team
 
 
-def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_name=None, league_inj_by_team=None):
+def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_name=None, league_inj_by_team=None, roster_by_team=None):
     base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
     for days_ago in range(1, 5):
         target = (now_tr - timedelta(days=days_ago)).strftime("%Y%m%d")
@@ -638,23 +644,39 @@ def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_
                         nk = norm_name_key(nm)
                         if nk and nk not in by_name:
                             by_name[nk] = lbl
-                        if st_key == "out":
-                            extra_list.append((pid, nm, pos, lbl))
+                        # Include BOTH out and dtd: if the game is finished and they didn't play, they sat out injured
+                        extra_list.append((pid, nm, pos, lbl))
                     return by_pid, by_name, extra_list
 
-                def merge_missing_inj(played_str, dnp_list, extra_list):
+                def merge_missing_dnp(tcode, played_str, dnp_list, extra_list):
                     played_names = {norm_name_key(r.split(",")[0]) for r in str(played_str).split(";") if r}
+                    played_pids = {r.split(",")[12] for r in str(played_str).split(";") if r and len(r.split(",")) > 12 and r.split(",")[12]}
                     dnp_pids = {x[0] for x in dnp_list if x[0]}
                     dnp_names = {norm_name_key(x[1]) for x in dnp_list}
                     out = list(dnp_list)
+
+                    # 1. Add ALL injured players on this team who did not play
                     for pid, nm, pos, lbl in extra_list:
                         nk = norm_name_key(nm)
-                        if nk in played_names or nk in dnp_names or (pid and pid in dnp_pids):
+                        if nk in played_names or (pid and pid in played_pids) or nk in dnp_names or (pid and pid in dnp_pids):
                             continue
                         if pid:
                             dnp_pids.add(pid)
                         dnp_names.add(nk)
                         out.append([pid, nm, pos, "inj", lbl])
+
+                    # 2. If ESPN boxscore had no Coach's Decision rows, fill remaining healthy roster players
+                    has_cd = any(x[3] == "cd" for x in out)
+                    if not has_cd and roster_by_team and tcode in roster_by_team:
+                        for pid, nm, pos in roster_by_team[tcode]:
+                            nk = norm_name_key(nm)
+                            if nk in played_names or (pid and pid in played_pids) or nk in dnp_names or (pid and pid in dnp_pids):
+                                continue
+                            if pid:
+                                dnp_pids.add(pid)
+                            dnp_names.add(nk)
+                            out.append([pid, nm, pos, "cd", "Coach's Decision"])
+
                     out.sort(key=lambda x: (0 if x[3] == "cd" else 1, x[1]))
                     return out
 
@@ -671,8 +693,9 @@ def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_
                 pl_away, best_a, gm_a, dnp_a = extract_players(p_away, bio_map, depth_by_id, depth_by_name, inj_a_pid, inj_a_name)
                 pl_home, best_h, gm_h, dnp_h = extract_players(p_home, bio_map, depth_by_id, depth_by_name, inj_h_pid, inj_h_name)
 
-                dnp_a = merge_missing_inj(pl_away, dnp_a, inj_a_extra)
-                dnp_h = merge_missing_inj(pl_home, dnp_h, inj_h_extra)
+                dnp_a = merge_missing_dnp(away_code, pl_away, dnp_a, inj_a_extra)
+                dnp_h = merge_missing_dnp(home_code, pl_home, dnp_h, inj_h_extra)
+                print(f"Boxscore {away_code}@{home_code}: DNP/inj {len(dnp_a)} + {len(dnp_h)}")
 
                 star = best_a if gm_a >= gm_h else best_h
                 if pl_away or pl_home:
@@ -1747,7 +1770,7 @@ def main():
     now_tr = datetime.now(TR_TZ)
     team_map = fetch_espn_team_map()
     depth_by_id, depth_by_name = fetch_depth_positions(team_map)
-    bio_map = fetch_rosters_bio(team_map, depth_by_id, depth_by_name, existing.get("bio"))
+    bio_map, roster_by_team = fetch_rosters_bio(team_map, depth_by_id, depth_by_name, existing.get("bio"))
 
     next_day, next_str, upcoming_tuples = fetch_next_games(now_tr)
     leaders, all_stats_map = fetch_leaders_and_player_stats(bio_map, existing)
@@ -1759,7 +1782,9 @@ def main():
         all_stats_map,
         existing,
     )
-    prev_games, det_list = fetch_prev_games(now_tr, bio_map, depth_by_id, depth_by_name, league_inj_by_team)
+    prev_games, det_list = fetch_prev_games(
+        now_tr, bio_map, depth_by_id, depth_by_name, league_inj_by_team, roster_by_team
+    )
 
     if not prev_games and not next_str:
         raise RuntimeError("ESPN'den maç verisi alınamadı, mevcut nba-data.json korundu.")
