@@ -1,7 +1,9 @@
+import html
 import json
 import os
 import re
 import time
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
@@ -15,10 +17,16 @@ except Exception:
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/plain, /",
+    "Accept": "application/json, text/plain, */*",
     "Accept-Language": "en-US,en;q=0.9",
     "Referer": "https://www.espn.com/",
     "Origin": "https://www.espn.com/",
+}
+
+RSS_HEADERS = {
+    "User-Agent": HEADERS["User-Agent"],
+    "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
 }
 
 AY = [
@@ -110,6 +118,15 @@ def to_int(val, default=0) -> int:
 
 def clean_name(name: str) -> str:
     return re.sub(r"[,;]+", " ", str(name or "")).strip()
+
+
+def strip_html(text: str) -> str:
+    if not text:
+        return ""
+    s = re.sub(r"<[^>]+>", " ", str(text))
+    s = html.unescape(s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
 
 
 def extract_team_stats_line(stats_list) -> str:
@@ -315,7 +332,6 @@ def fetch_next_games(now_tr: datetime):
                 continue
             dt_utc = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
             dt_tr = dt_utc.astimezone(TR_TZ)
-            # Include games starting soon or in the future (skip stale games from >4h ago)
             if dt_tr < now_tr - timedelta(hours=4):
                 continue
             away_code = norm_abbr((away.get("team") or {}).get("abbreviation", ""))
@@ -333,13 +349,175 @@ def fetch_next_games(now_tr: datetime):
     return fmt_tr_day(now_tr + timedelta(days=1)), ""
 
 
+def source_label(url: str, byline: str, default: str = "ESPN") -> str:
+    host = (urlparse(url).netloc or "").lower()
+    if "yahoo." in host:
+        return "Yahoo Sports"
+    if "espn." in host:
+        return "ESPN"
+    if "nba.com" in host:
+        return "NBA.com"
+    if "apnews.com" in host:
+        return "AP"
+    if byline:
+        return byline.split(",")[0][:24].strip() or default
+    return default
+
+
+def fetch_espn_news(limit: int = 4):
+    url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news"
+    items = []
+    try:
+        data = fetch_json(url, params={"limit": 12})
+        for art in data.get("articles") or []:
+            headline = strip_html(art.get("headline") or "")
+            desc = strip_html(art.get("description") or "")
+            link = (((art.get("links") or {}).get("web") or {}).get("href") or "").strip()
+            if not headline or not link.startswith("https://"):
+                continue
+            items.append({
+                "title": headline,
+                "summary": desc,
+                "src": source_label(link, art.get("byline", ""), "ESPN"),
+                "url": link,
+            })
+            if len(items) >= limit:
+                break
+    except Exception as exc:
+        print(f"ESPN news error: {exc}")
+    return items
+
+
+def fetch_yahoo_news(limit: int = 4):
+    urls = [
+        "https://sports.yahoo.com/nba/rss.xml",
+        "https://sports.yahoo.com/nba/rss/",
+    ]
+    xml_text = ""
+    for u in urls:
+        try:
+            r = requests.get(u, headers=RSS_HEADERS, timeout=20)
+            r.raise_for_status()
+            if "<item>" in r.text:
+                xml_text = r.text
+                break
+        except Exception as exc:
+            print(f"Yahoo RSS error ({u}): {exc}")
+
+    if not xml_text:
+        return []
+
+    items = []
+    try:
+        root = ET.fromstring(xml_text)
+        for item in root.findall(".//item"):
+            headline = strip_html(item.findtext("title") or "")
+            desc = strip_html(item.findtext("description") or "")
+            link = (item.findtext("link") or "").strip()
+            if not headline or not link.startswith("https://"):
+                continue
+            if desc.lower().startswith(headline.lower()):
+                desc = desc[len(headline):].lstrip(" .:-–—")
+            items.append({
+                "title": headline,
+                "summary": desc,
+                "src": "Yahoo Sports",
+                "url": link,
+            })
+            if len(items) >= limit:
+                break
+    except Exception as exc:
+        print(f"Yahoo RSS parse error: {exc}")
+    return items
+
+
+def interleave_news(espn_items, yahoo_items, total_limit: int = 8):
+    merged = []
+    seen_urls = set()
+    seen_titles = set()
+    max_len = max(len(espn_items), len(yahoo_items))
+    for i in range(max_len):
+        for bucket in (espn_items, yahoo_items):
+            if i < len(bucket):
+                it = bucket[i]
+                norm_t = re.sub(r"[^a-z0-9]+", "", it["title"].lower())[:36]
+                if it["url"] in seen_urls or (norm_t and norm_t in seen_titles):
+                    continue
+                seen_urls.add(it["url"])
+                seen_titles.add(norm_t)
+                merged.append(it)
+                if len(merged) >= total_limit:
+                    return merged
+    return merged
+
+
+def make_teaser_tr(summary_tr: str, title_tr: str) -> str:
+    s = re.sub(r"\s+", " ", (summary_tr or "").strip())
+    if not s:
+        return f"{title_tr.rstrip('.!?')} — ayrıntılar ve perde arkası haberin devamında."
+    if len(s) > 205:
+        cut = s[:200].rsplit(" ", 1)[0].rstrip(" ,;:-")
+        if not cut.endswith((".", "!", "?")):
+            cut += "…"
+        return cut
+    if not s.endswith((".", "!", "?", "…")):
+        s += "."
+    return s
+
+
+def translate_text_tr(text: str) -> str:
+    text = (text or "").strip()
+    if not text:
+        return ""
+
+    # 1. Direct Google Translate gtx endpoint (fast, reliable on GitHub Actions)
+    try:
+        r = requests.get(
+            "https://translate.googleapis.com/translate_a/single",
+            params={"client": "gtx", "sl": "en", "tl": "tr", "dt": "t", "q": text},
+            headers={"User-Agent": HEADERS["User-Agent"]},
+            timeout=15,
+        )
+        r.raise_for_status()
+        arr = r.json()
+        if isinstance(arr, list) and arr and isinstance(arr[0], list):
+            joined = "".join(seg[0] for seg in arr[0] if isinstance(seg, list) and seg and seg[0])
+            if joined.strip():
+                return joined.strip()
+    except Exception as exc:
+        print(f"GTX translate failed: {exc}")
+
+    # 2. deep_translator GoogleTranslator
+    try:
+        from deep_translator import GoogleTranslator
+        out = GoogleTranslator(source="en", target="tr").translate(text)
+        if out and out.strip():
+            return out.strip()
+    except Exception as exc:
+        print(f"deep_translator Google failed: {exc}")
+
+    # 3. deep_translator MyMemoryTranslator
+    try:
+        from deep_translator import MyMemoryTranslator
+        out = MyMemoryTranslator(source="en-US", target="tr-TR").translate(text[:480])
+        if out and out.strip():
+            return out.strip()
+    except Exception as exc:
+        print(f"MyMemory translate failed: {exc}")
+
+    return text
+
+
 def translate_with_gemini(items, api_key: str):
-    """Optional higher-quality Turkish summaries if GEMINI_API_KEY secret is set."""
+    """Engaging, journalistic Turkish headlines + click-worthy teasers via Gemini."""
     prompt = (
-        "Aşağıdaki NBA haberlerini akıcı, doğal ve kısa Türkçe haber başlığı + 1-2 cümlelik özet haline getir. "
+        "Aşağıdaki NBA haberlerini Türk basketbol takipçileri için akıcı ve vurucu Türkçeye çevir.\n"
+        "- Başlık: kısa, dikkat çekici ve doğal Türkçe olsun.\n"
+        "- Özet: 1-2 cümlelik akıcı bir özet yaz; tüm detayı vermek yerine merak uyandırıp alttaki haber linkine tıklamaya teşvik etsin.\n"
+        "- Oyuncu, takım ve NBA terimlerini doğal kullan.\n"
         "Sadece JSON dizisi döndür: [{\"title\": \"...\", \"summary\": \"...\"}].\n\n"
         + json.dumps(
-            [{"title": it["title"], "summary": it["summary"]} for it in items],
+            [{"title": it["title"], "summary": it["summary"], "source": it["src"]} for it in items],
             ensure_ascii=False,
         )
     )
@@ -348,9 +526,9 @@ def translate_with_gemini(items, api_key: str):
         url,
         json={
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3},
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.45},
         },
-        timeout=30,
+        timeout=35,
     )
     resp.raise_for_status()
     data = resp.json()
@@ -364,59 +542,23 @@ def translate_with_gemini(items, api_key: str):
     ]
 
 
-def translate_with_deep_translator(items):
-    from deep_translator import GoogleTranslator
-    tr = GoogleTranslator(source="en", target="tr")
+def translate_news_fallback(items):
     out = []
     for it in items:
-        title = it["title"]
-        summary = it["summary"]
-        try:
-            if title:
-                title = tr.translate(title) or title
-            time.sleep(0.25)
-            if summary:
-                summary = tr.translate(summary) or summary
-            time.sleep(0.25)
-        except Exception as exc:
-            print(f"Translate fallback for '{title[:30]}': {exc}")
-        out.append([title.strip(), summary.strip(), it["src"], it["url"]])
+        title_tr = translate_text_tr(it["title"])
+        time.sleep(0.2)
+        summary_tr = translate_text_tr(it["summary"]) if it["summary"] else ""
+        time.sleep(0.2)
+        teaser_tr = make_teaser_tr(summary_tr, title_tr)
+        out.append([title_tr, teaser_tr, it["src"], it["url"]])
     return out
 
 
-def source_label(url: str, byline: str) -> str:
-    host = (urlparse(url).netloc or "").lower()
-    if "espn." in host:
-        return "ESPN"
-    if "nba.com" in host:
-        return "NBA.com"
-    if "apnews.com" in host:
-        return "AP"
-    if byline:
-        return byline.split(",")[0][:24].strip() or "ESPN"
-    return "ESPN"
-
-
 def fetch_news(fallback_news):
-    url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news"
     try:
-        data = fetch_json(url, params={"limit": 10})
-        articles = data.get("articles") or []
-        raw_items = []
-        for art in articles:
-            headline = (art.get("headline") or "").strip()
-            desc = (art.get("description") or "").strip()
-            link = (((art.get("links") or {}).get("web") or {}).get("href") or "").strip()
-            if not headline or not link.startswith("https://"):
-                continue
-            raw_items.append({
-                "title": headline,
-                "summary": desc,
-                "src": source_label(link, art.get("byline", "")),
-                "url": link,
-            })
-            if len(raw_items) >= 6:
-                break
+        espn_items = fetch_espn_news(limit=4)
+        yahoo_items = fetch_yahoo_news(limit=4)
+        raw_items = interleave_news(espn_items, yahoo_items, total_limit=8)
 
         if not raw_items:
             return fallback_news
@@ -426,9 +568,9 @@ def fetch_news(fallback_news):
             try:
                 return translate_with_gemini(raw_items, gemini_key)
             except Exception as exc:
-                print(f"Gemini translate failed, falling back to GoogleTranslator: {exc}")
+                print(f"Gemini translate failed, falling back to translator chain: {exc}")
 
-        return translate_with_deep_translator(raw_items)
+        return translate_news_fallback(raw_items)
     except Exception as exc:
         print(f"News fetch failed, preserving previous news: {exc}")
         return fallback_news
