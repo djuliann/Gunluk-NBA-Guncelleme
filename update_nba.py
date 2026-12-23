@@ -1993,6 +1993,27 @@ def fetch_news(fallback_news):
         return fallback_news
 
 
+def fetch_fixtures(now_tr: datetime):
+    """8 gün öncesinden 8 gün sonrasına fikstür; sayfa 01.00 geçişini bununla yapar."""
+    url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
+    out = []
+    for k in range(-8, 9):
+        day = (now_tr + timedelta(days=k)).strftime("%Y%m%d")
+        for ev in fetch_json(url, params={"dates": day}).get("events") or []:
+            teams = [{
+                "homeAway": c.get("homeAway"),
+                "team": {"abbreviation": (c.get("team") or {}).get("abbreviation", "")},
+                "score": c.get("score", ""),
+                "linescores": [{"value": q.get("value")} for q in c.get("linescores") or []],
+            } for c in ev["competitions"][0]["competitors"]]
+            out.append({
+                "date": ev["date"],
+                "status": {"type": {"state": ev["status"]["type"]["state"]}},
+                "competitions": [{"competitors": teams}],
+            })
+    return out
+
+
 def main():
     existing = {}
     if os.path.exists("nba-data.json"):
@@ -2055,6 +2076,13 @@ def main():
         "playerHist": player_hist,
         "news": news,
     }
+
+    try:
+        payload["fikstur"] = fetch_fixtures(now_tr)
+    except Exception as exc:
+        print(f"Fixtures fetch failed, preserving previous: {exc}")
+        payload["fikstur"] = existing.get("fikstur", [])
+    print(f"Fikstür: {len(payload['fikstur'])} maç")
 
     with open("nba-data.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
