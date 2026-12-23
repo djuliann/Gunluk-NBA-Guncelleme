@@ -638,7 +638,8 @@ def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_
                             by_name[nk] = lbl
                         if st_low in ("out", "doubtful", "day-to-day", "questionable", "suspension", "suspended"):
                             extra_list.append((pid, nm, pos, lbl))
-                    for pid, nm, pos, lbl, st_key in (league_inj_by_team or {}).get(tcode) or []:
+                    for item in (league_inj_by_team or {}).get(tcode) or []:
+                        pid, nm, pos, lbl, st_key = item[:5]
                         if pid and pid not in by_pid:
                             by_pid[pid] = lbl
                         nk = norm_name_key(nm)
@@ -1001,7 +1002,8 @@ def fetch_single_team_history(code: str, tid: str):
             ts = int(datetime.fromisoformat(raw_dt.replace("Z", "+00:00")).timestamp())
         except Exception:
             pass
-        games.append((ts, [fmt_short_date_tr(raw_dt), opp_code, is_home, ms, os_, 1 if ms > os_ else 0]))
+        eid = str(ev.get("id") or "").strip()
+        games.append((ts, [fmt_short_date_tr(raw_dt), opp_code, is_home, ms, os_, 1 if ms > os_ else 0, eid]))
 
     games.sort(key=lambda x: x[0], reverse=True)
     return code, [g[1] for g in games]
@@ -1449,8 +1451,67 @@ def fetch_injuries(now_tr: datetime, prev_games, upcoming_tuples, bio_map, all_s
     by_team = {}
     for e in all_entries:
         if e["team"]:
-            by_team.setdefault(e["team"], []).append((e["pid"], e["name"], e["pos"], e["type"], e["statusKey"]))
+            by_team.setdefault(e["team"], []).append((e["pid"], e["name"], e["pos"], e["type"], e["statusKey"], e["ret"]))
     return {"daily": daily_list, "stars": stars_list}, by_team
+
+
+
+def build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team):
+    """Build per-team roster lists with season averages and current injury status."""
+    rosters = {}
+    for code, players in (roster_by_team or {}).items():
+        inj_by_pid = {}
+        inj_by_name = {}
+        for item in (league_inj_by_team or {}).get(code) or []:
+            ipid, inm, _, itype, ist_key = item[:5]
+            iret = item[5] if len(item) > 5 else ""
+            if ipid:
+                inj_by_pid[ipid] = (ist_key, itype, iret)
+            nk = norm_name_key(inm)
+            if nk:
+                inj_by_name[nk] = (ist_key, itype, iret)
+
+        entries = []
+        seen = set()
+        for pid, nm, pos in players:
+            key = pid or norm_name_key(nm)
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            st = (all_stats_map or {}).get(pid) if pid else None
+            gp = int(st["gp"]) if st else 0
+            mpg = float(st["min"]) if st else 0.0
+            pts = float(st["pts"]) if st else 0.0
+            reb = float(st["reb"]) if st else 0.0
+            ast = float(st["ast"]) if st else 0.0
+            stl = float(st["stl"]) if st else 0.0
+            blk = float(st["blk"]) if st else 0.0
+            inj = inj_by_pid.get(pid) or inj_by_name.get(norm_name_key(nm))
+            inj_key = inj[0] if inj else ""
+            inj_type = inj[1] if inj else ""
+            inj_ret = inj[2] if inj else ""
+            row = [
+                pid,
+                nm,
+                pos,
+                gp,
+                f"{mpg:.1f}" if gp else "-",
+                f"{pts:.1f}" if gp else "-",
+                f"{reb:.1f}" if gp else "-",
+                f"{ast:.1f}" if gp else "-",
+                f"{stl:.1f}" if gp else "-",
+                f"{blk:.1f}" if gp else "-",
+                inj_key,
+                inj_type,
+                inj_ret,
+            ]
+            entries.append((pts, mpg, gp, nm, row))
+
+        entries.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
+        rosters[code] = [x[4] for x in entries]
+
+    print(f"Team rosters built: {len(rosters)} teams")
+    return rosters
 
 
 def update_player_history(existing_phist, prev_games, det_list, now_tr: datetime):
@@ -1792,6 +1853,7 @@ def main():
     tr_tv = fetch_tr_broadcasts(upcoming_tuples)
     standings = fetch_standings(existing.get("standings"))
     team_hist = fetch_team_histories(team_map, existing.get("teamHist"))
+    rosters = build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team) or existing.get("rosters", {})
     player_hist = update_player_history(
         existing.get("playerHist"),
         prev_games if prev_games else existing.get("prev", []),
@@ -1812,6 +1874,7 @@ def main():
         "injuries": injuries,
         "leaders": leaders,
         "teamHist": team_hist,
+        "rosters": rosters,
         "bio": bio_map,
         "playerHist": player_hist,
         "news": news,
