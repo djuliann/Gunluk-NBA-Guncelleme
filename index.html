@@ -71,6 +71,9 @@ h2{margin:32px 0 14px;font-size:23px}
 .tbtn:active{transform:scale(.97)}
 .pos-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--ac) 20%,transparent);color:var(--ac);letter-spacing:.3px;line-height:1.35;margin-left:5px;vertical-align:middle}
 .sb{display:block;width:100%;text-align:left}
+.sb[data-gm]{cursor:pointer;transition:transform .2s cubic-bezier(.3,2,.5,1)}
+.sb[data-gm]:hover{transform:scale(1.03)}
+.sb[data-gm]:active{transform:scale(.95)}
 .sb table{width:100%;border-collapse:collapse;margin:8px 0 6px}
 .sb td,.sb th{padding:5px 4px;text-align:right}
 .sb td:first-child{text-align:left}
@@ -320,7 +323,9 @@ function fmtShortDate(iso) {
   const d = new Date(iso);
   return isNaN(d.getTime()) ? '' : (d.getDate() + ' ' + AY_S[d.getMonth()]);
 }
+const p5 = p => ['PG','SG','SF','PF','C'].includes(p) ? p : '';
 function posTag(p) {
+  p = p5(p);
   return p ? `<span class="pos-tag">${esc(p)}</span>` : '';
 }
 function inToCm(val, disp) {
@@ -434,7 +439,7 @@ function nbaView() {
   const tmBtn = a => `<button class="tbtn" data-team="${esc(a)}" title="${esc(TN[a] || a)} sezon maçları">${tlogo(a)}<span><b>${esc(a)}</b> <small>${TN[a] || ''}</small></span></button>`;
   const tmShortBtn = a => `<button class="tbtn" data-team="${esc(a)}" title="${esc(TN[a] || a)} sezon maçları">${tlogo(a)}<b>${esc(a)}</b></button>`;
   const sum = q => q.reduce((a, b) => a + (+b || 0), 0);
-  const row = (t, q, w) => `<tr class="${w ? 'win' : ''}"><td>${tm(t)}</td>${q.map(c => `<td class="q">${+c}</td>`).join('')}<th>${sum(q)}</th></tr>`;
+  const row = (t, q, w) => `<tr class="${w ? 'win' : ''}"><td>${tmBtn(t)}</td>${q.map(c => `<td class="q">${+c}</td>`).join('')}<th>${sum(q)}</th></tr>`;
   const board = ([a, h, x, y]) => `<table>${row(a, x, sum(x) > sum(y))}${row(h, y, sum(y) > sum(x))}</table>`;
   const star = '<i class="star">★</i>';
   const g = (gm !== null && n.prev) ? n.prev[gm] : null;
@@ -456,7 +461,7 @@ function nbaView() {
       const pRows = String(d.p[i] || '').split(';').filter(Boolean).map(r => {
         const c = r.split(',');
         const hid = c[12] || '';
-        const pos = c[13] || (n.bio && n.bio[hid] ? n.bio[hid][0] : '') || '';
+        const pos = p5(n.bio && n.bio[hid] ? n.bio[hid][0] : '') || p5(c[13]);
         if (c[0] === d.s) {
           if (hid) mvpPhoto = hid;
           mvpTeam = g[i];
@@ -477,7 +482,7 @@ function nbaView() {
 
   const prevList = n.prev || [];
   const games = prevList.length
-    ? prevList.map((x, i) => `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${n.det && n.det[i] && n.det[i].s ? `<small>${star} ${esc(n.det[i].s)}</small>` : ''}</button>`).join('')
+    ? prevList.map((x, i) => `<div class="box sb" role="button" tabindex="0" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${n.det && n.det[i] && n.det[i].s ? `<small>${star} ${esc(n.det[i].s)}</small>` : ''}</div>`).join('')
     : '<p class="box">Veriler yükleniyor…</p>';
   const nextList = (n.next || '').trim() ? n.next.split(',').filter(Boolean) : [];
   const next = nextList.length
@@ -594,8 +599,8 @@ async function openTeamModal(code) {
 function getLocalBio(pid, fallbackPos, fallbackTeam) {
   if (bioCache[pid]) return bioCache[pid];
   const b = (DATA.bio && pid) ? DATA.bio[pid] : null;
-  if (b) return { pos: b[0] || fallbackPos || '', h: b[1] || 0, w: b[2] || 0, team: b[3] || fallbackTeam || '' };
-  return { pos: fallbackPos || '', h: 0, w: 0, team: fallbackTeam || '' };
+  if (b) return { pos: p5(b[0]) || p5(fallbackPos), h: b[1] || 0, w: b[2] || 0, team: b[3] || fallbackTeam || '' };
+  return { pos: p5(fallbackPos), h: 0, w: 0, team: fallbackTeam || '' };
 }
 
 function renderPlayerModal(pid, name, team, bio, games, loading, err) {
@@ -640,7 +645,7 @@ async function fetchPlayerBio(pid, base) {
     const d = await r.json();
     const a = d.athlete || d || {};
     const next = {
-      pos: ((a.position && a.position.abbreviation) || base.pos || '').toUpperCase(),
+      pos: p5(base.pos) || p5(String((a.position && a.position.abbreviation) || '').toUpperCase()),
       h: inToCm(a.height, a.displayHeight) || base.h || 0,
       w: lbsToKg(a.weight, a.displayWeight) || base.w || 0,
       team: normCode((a.team && a.team.abbreviation) || base.team || '')
@@ -771,6 +776,14 @@ main.addEventListener('click', e => {
   if (t) {
     gm = t.dataset.gm === '' ? null : Number(t.dataset.gm);
     openDetail(t);
+  }
+});
+
+// Klavye: odaktaki maç kartı Enter/Boşluk ile açılır
+main.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('div[data-gm]')) {
+    e.preventDefault();
+    e.target.click();
   }
 });
 
