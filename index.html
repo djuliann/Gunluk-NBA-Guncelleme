@@ -82,7 +82,6 @@ h2{margin:32px 0 14px;font-size:23px}
 .tv-b{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;letter-spacing:.2px;line-height:1.4}
 .tv-b svg{width:12px;height:12px;flex:none}
 .tv-ss{background:#e5393524;color:#ff7b78;border:1px solid #e5393555}
-.tv-pv{background:#00a8e124;color:#4fd1ff;border:1px solid #00a8e155}
 .inj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px}
 .inj-card h3{font-size:17px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .inj-card h3 small{font-size:12px;color:var(--mute);font-weight:500}
@@ -183,7 +182,10 @@ h2{margin:32px 0 14px;font-size:23px}
 .news p{margin:2px 0 6px;line-height:1.5;color:var(--ink);opacity:.92}
 .news a{margin-top:auto;display:inline-flex;align-items:center;gap:5px;color:var(--ac);font-weight:700;text-decoration:none}
 .news a:hover{text-decoration:underline}
-.star{color:var(--ac);font-style:normal;text-shadow:0 0 9px var(--ac)}
+.star{color:#ffd24c;font-style:normal;text-shadow:0 0 8px #ffd24c88}
+.mvp-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:4px;font-size:12.5px;color:var(--ink)}
+.mvp-st{color:var(--mute);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.mvp-bar .mvp-st{margin-left:4px;font-size:13px;color:var(--ink);opacity:.9}
 .cmp{width:100%;border-collapse:collapse;text-align:center}
 .cmp td,.cmp th{padding:7px;border-bottom:1px solid var(--line)}
 .cmp td:nth-child(2){color:var(--mute);font-size:13px}
@@ -371,6 +373,22 @@ function norm5Pos(raw, hCm) {
   if (p === 'F-C' || p === 'C-F') return (hCm && hCm >= 210) ? 'C' : 'PF';
   return '';
 }
+function mvpStatsSummary(det) {
+  if (!det || !det.s || !det.p) return '';
+  for (let ti = 0; ti < det.p.length; ti++) {
+    const rows = String(det.p[ti] || '').split(';').filter(Boolean);
+    for (let ri = 0; ri < rows.length; ri++) {
+      const c = rows[ri].split(',');
+      if (c[0] === det.s) {
+        const parts = [`${c[2]} SAY`, `${c[3]} RİB`, `${c[4]} AST`];
+        if (Number(c[5]) >= 2) parts.push(`${c[5]} TÇ`);
+        if (Number(c[6]) >= 2) parts.push(`${c[6]} BLK`);
+        return parts.join(' · ');
+      }
+    }
+  }
+  return '';
+}
 function wlOf(code) {
   const rec = findTeamRecord(code);
   return rec ? (rec.w + '-' + rec.l) : '';
@@ -433,14 +451,12 @@ function openDetail(el) {
 function tvBadgesHtml(away, home) {
   const map = DATA.trTv;
   if (!map) return '';
-  const list = map[away + '@' + home] || map[home + '@' + away];
-  if (!list || !list.length) return '';
+  const raw = map[away + '@' + home] || map[home + '@' + away];
+  if (!raw || !raw.length) return '';
+  const list = raw.filter(ch => /s\s*sport/i.test(ch));
+  if (!list.length) return '';
   const tvIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M12 18v3"/></svg>';
-  const pvIcon = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
-  const badges = list.map(ch => {
-    const isPv = /prime/i.test(ch);
-    return `<span class="tv-b ${isPv ? 'tv-pv' : 'tv-ss'}">${isPv ? pvIcon : tvIcon}${esc(ch)}</span>`;
-  }).join('');
+  const badges = list.map(ch => `<span class="tv-b tv-ss">${tvIcon}${esc(ch)}</span>`).join('');
   return `<div class="tv-row">${badges}</div>`;
 }
 
@@ -471,14 +487,15 @@ function renderInjuryCards(rows, emptyMsg) {
     const [pid, name, team, pos, status, statusKey, type, icon, ret] = r;
     const b = (DATA.bio && pid) ? DATA.bio[pid] : null;
     const p5 = norm5Pos(pos || (b ? b[0] : ''), b ? b[1] : 0);
-    return `<button class="inj-row" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri">${phead(pid)}<div class="inj-info"><div class="inj-top"><span>${esc(name)}</span>${posTag(p5)}</div><div class="inj-sub">${team ? tlogo(team) : ''}<span>${esc(team)}</span><span class="inj-type">${injIcon(icon)}<span>${esc(type)}</span></span></div></div><div class="inj-right"><span class="inj-st ${statusKey === 'out' ? 'out' : 'dtd'}">${esc(status)}</span><span class="inj-ret">Dönüş: ${esc(ret || 'Belirsiz')}</span></div></button>`;
+    const stLabel = statusKey === 'out' ? 'OUT' : 'Day to Day';
+    return `<button class="inj-row" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri">${phead(pid)}<div class="inj-info"><div class="inj-top"><span>${esc(name)}</span>${posTag(p5)}</div><div class="inj-sub">${team ? tlogo(team) : ''}<span>${esc(team)}</span><span class="inj-type">${injIcon(icon)}<span>${esc(type)}</span></span></div></div><div class="inj-right"><span class="inj-st ${statusKey === 'out' ? 'out' : 'dtd'}">${esc(stLabel)}</span><span class="inj-ret">Dönüş: ${esc(ret || 'Belirsiz')}</span></div></button>`;
   }).join('')}</div>`;
 }
 
 function dailyInjuriesHtml(inj) {
   const daily = (inj && inj.daily) ? inj.daily : [];
   const meta = daily.length ? (daily.length + ' oyuncu') : 'Günün maçları';
-  const body = `<p class="sub">Günün maçlarındaki takımlar ve son 36–72 saatteki yeni sakatlık bildirimleri · Detay için oyuncuya dokun.</p>${renderInjuryCards(daily, 'Bugünkü maçlarda yeni sakatlık bildirimi yok.')}`;
+  const body = `<p class="sub">Son 24 saatteki yeni sakatlık bildirimleri · Detay için oyuncuya dokun.</p>${renderInjuryCards(daily, 'Son 24 saatte yeni sakatlık bildirimi yok.')}`;
   return sectionWrap('injDaily', 'Günlük sakatlık raporu', meta, body);
 }
 
@@ -587,12 +604,16 @@ function nbaView() {
     };
     const t0 = team(0);
     const t1 = team(1);
-    return `<div class="nba-det"><button class="pill" data-gm="">‹ Tüm maçlar</button><div class="box sb" style="margin:14px 0">${board(g)}<div class="mvp-bar"><button class="pl-btn" data-pid="${esc(mvpPhoto)}" data-pname="${esc(d.s)}" data-pteam="${esc(mvpTeam)}" data-ppos="${esc(mvpPos)}">${phead(mvpPhoto)}<small>${star} Maçın oyuncusu: <b>${esc(d.s)}</b>${posTag(mvpPos)} ›</small></button></div></div><p class="sub">Sezon başından beri istatistikler için oyuncu veya takım adına dokun.</p><h2>Takım karşılaştırması</h2><table class="cmp"><tr><th>${tmShortBtn(g[0])}</th><th></th><th>${tmShortBtn(g[1])}</th></tr>${cmp}</table>${t0}${t1}</div>`;
+    return `<div class="nba-det"><button class="pill" data-gm="">‹ Tüm maçlar</button><div class="box sb" style="margin:14px 0">${board(g)}<div class="mvp-bar"><button class="pl-btn" data-pid="${esc(mvpPhoto)}" data-pname="${esc(d.s)}" data-pteam="${esc(mvpTeam)}" data-ppos="${esc(mvpPos)}">${phead(mvpPhoto)}<small>${star} Maçın oyuncusu: <b>${esc(d.s)}</b>${posTag(mvpPos)}${mvpStatsSummary(d) ? `<span class="mvp-st">(${esc(mvpStatsSummary(d))})</span>` : ''} ›</small></button></div></div><p class="sub">Sezon başından beri istatistikler için oyuncu veya takım adına dokun.</p><h2>Takım karşılaştırması</h2><table class="cmp"><tr><th>${tmShortBtn(g[0])}</th><th></th><th>${tmShortBtn(g[1])}</th></tr>${cmp}</table>${t0}${t1}</div>`;
   }
 
   const prevList = n.prev || [];
   const games = prevList.length
-    ? prevList.map((x, i) => `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${n.det && n.det[i] && n.det[i].s ? `<small>${star} ${esc(n.det[i].s)}</small>` : ''}</button>`).join('')
+    ? prevList.map((x, i) => {
+        const dt = n.det && n.det[i];
+        const ms = dt ? mvpStatsSummary(dt) : '';
+        return `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${dt && dt.s ? `<div class="mvp-line"><span>${star} <b>${esc(dt.s)}</b></span>${ms ? `<span class="mvp-st">${esc(ms)}</span>` : ''}</div>` : ''}</button>`;
+      }).join('')
     : '<p class="box">Veriler yükleniyor…</p>';
   const nextList = (n.next || '').trim() ? n.next.split(',').filter(Boolean) : [];
   const next = nextList.length
@@ -968,7 +989,7 @@ async function loadInjuriesFallback() {
     });
     const nowMs = Date.now();
     const all = [];
-    const stTrMap = { out:'Oynamayacak', 'day-to-day':'Günlük Takip', questionable:'Şüpheli', doubtful:'Zor', probable:'Muhtemel', suspension:'Cezalı', suspended:'Cezalı' };
+    const stTrMap = { out:'OUT', 'day-to-day':'Day to Day', questionable:'Day to Day', doubtful:'Day to Day', probable:'Day to Day', suspension:'OUT', suspended:'OUT' };
     (d.injuries || []).forEach(grp => {
       (grp.injuries || []).forEach(inj => {
         const ath = inj.athlete || {};
@@ -992,7 +1013,7 @@ async function loadInjuriesFallback() {
         });
       });
     });
-    const daily = all.filter(e => e.ageH <= 36 || (e.active && e.ageH <= 72))
+    const daily = all.filter(e => e.ageH <= 24)
       .sort((a, b) => (b.active - a.active) || (b.isStar - a.isStar) || (a.ageH - b.ageH))
       .slice(0, 14).map(e => e.row);
     const stars = all.filter(e => e.isStar)
