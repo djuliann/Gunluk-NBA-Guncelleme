@@ -310,6 +310,7 @@ def fetch_espn_team_map():
 def fetch_depth_positions(team_map):
     by_id = {}
     by_name = {}
+    starters_by_team = {}
     ok = 0
 
     def worker(item):
@@ -318,6 +319,7 @@ def fetch_depth_positions(team_map):
         try:
             data = fetch_json(url, retries=2)
             found = []
+            starters = {}
             for chart in data.get("depthchart") or []:
                 positions = chart.get("positions") or {}
                 pos_items = positions.items() if isinstance(positions, dict) else []
@@ -325,20 +327,25 @@ def fetch_depth_positions(team_map):
                     pos_abbr = str((pval.get("position") or {}).get("abbreviation") or pkey or "").strip().upper()
                     if pos_abbr not in VALID_5POS:
                         continue
-                    for ath in pval.get("athletes") or []:
+                    aths = pval.get("athletes") or []
+                    for idx, ath in enumerate(aths):
                         pid = str(ath.get("id") or "").strip()
                         nm = clean_name(ath.get("displayName") or ath.get("shortName") or "")
                         if pid.isdigit():
                             found.append((pid, nm, pos_abbr))
-            return True, found
+                            if idx == 0 and pos_abbr not in starters:
+                                starters[pos_abbr] = pid
+            return True, code, found, starters
         except Exception as exc:
             print(f"Depth chart skipped ({code}/{tid}): {exc}")
-            return False, []
+            return False, code, [], {}
 
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for success, found in pool.map(worker, list(team_map.items())):
+        for success, code, found, starters in pool.map(worker, list(team_map.items())):
             if success:
                 ok += 1
+            if starters:
+                starters_by_team[code] = starters
             for pid, nm, pos_abbr in found:
                 if pid not in by_id:
                     by_id[pid] = pos_abbr
@@ -346,8 +353,8 @@ def fetch_depth_positions(team_map):
                 if nk and nk not in by_name:
                     by_name[nk] = pos_abbr
 
-    print(f"Depth charts: {ok}/30 teams, {len(by_id)} players mapped to PG/SG/SF/PF/C")
-    return by_id, by_name
+    print(f"Depth charts: {ok}/30 teams, {len(by_id)} players mapped, {len(starters_by_team)} starting-5 maps")
+    return by_id, by_name, starters_by_team
 
 
 def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
@@ -1456,8 +1463,11 @@ def fetch_injuries(now_tr: datetime, prev_games, upcoming_tuples, bio_map, all_s
 
 
 
-def build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team):
-    """Build per-team roster lists with season averages and current injury status."""
+POS_ORDER = {"PG": 0, "SG": 1, "SF": 2, "PF": 3, "C": 4}
+
+
+def build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team, starters_by_team=None):
+    """Build per-team roster lists with Starting 5 first (PG->C) + bench, season averages & injury status."""
     rosters = {}
     for code, players in (roster_by_team or {}).items():
         inj_by_pid = {}
@@ -1470,6 +1480,9 @@ def build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team):
             nk = norm_name_key(inm)
             if nk:
                 inj_by_name[nk] = (ist_key, itype, iret)
+
+        dc_starters = (starters_by_team or {}).get(code) or {}
+        starter_pid_pos = {pid: p for p, pid in dc_starters.items() if pid}
 
         entries = []
         seen = set()
@@ -1490,10 +1503,12 @@ def build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team):
             inj_key = inj[0] if inj else ""
             inj_type = inj[1] if inj else ""
             inj_ret = inj[2] if inj else ""
+            is_st = 1 if (pid and pid in starter_pid_pos) else 0
+            pos_use = starter_pid_pos.get(pid, pos) if is_st else pos
             row = [
                 pid,
                 nm,
-                pos,
+                pos_use,
                 gp,
                 f"{mpg:.1f}" if gp else "-",
                 f"{pts:.1f}" if gp else "-",
@@ -1504,11 +1519,27 @@ def build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team):
                 inj_key,
                 inj_type,
                 inj_ret,
+                is_st,
             ]
-            entries.append((pts, mpg, gp, nm, row))
+            entries.append([is_st, mpg, pts, gp, nm, row])
 
-        entries.sort(key=lambda x: (-x[0], -x[1], -x[2], x[3]))
-        rosters[code] = [x[4] for x in entries]
+        # Ensure exactly 5 starters if depth chart had fewer than 5
+        st_count = sum(1 for e in entries if e[0] == 1)
+        if st_count < 5:
+            non_st = sorted([e for e in entries if e[0] == 0], key=lambda x: (-x[1], -x[2], -x[3], x[4]))
+            for e in non_st[: (5 - st_count)]:
+                e[0] = 1
+                e[5][13] = 1
+
+        starters_sorted = sorted(
+            [e for e in entries if e[0] == 1],
+            key=lambda x: (POS_ORDER.get(x[5][2], 9), -x[2], -x[1]),
+        )
+        bench_sorted = sorted(
+            [e for e in entries if e[0] == 0],
+            key=lambda x: (-x[2], -x[1], -x[3], x[4]),
+        )
+        rosters[code] = [e[5] for e in starters_sorted] + [e[5] for e in bench_sorted]
 
     print(f"Team rosters built: {len(rosters)} teams")
     return rosters
@@ -1830,7 +1861,7 @@ def main():
 
     now_tr = datetime.now(TR_TZ)
     team_map = fetch_espn_team_map()
-    depth_by_id, depth_by_name = fetch_depth_positions(team_map)
+    depth_by_id, depth_by_name, starters_by_team = fetch_depth_positions(team_map)
     bio_map, roster_by_team = fetch_rosters_bio(team_map, depth_by_id, depth_by_name, existing.get("bio"))
 
     next_day, next_str, upcoming_tuples = fetch_next_games(now_tr)
@@ -1853,7 +1884,7 @@ def main():
     tr_tv = fetch_tr_broadcasts(upcoming_tuples)
     standings = fetch_standings(existing.get("standings"))
     team_hist = fetch_team_histories(team_map, existing.get("teamHist"))
-    rosters = build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team) or existing.get("rosters", {})
+    rosters = build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team, starters_by_team) or existing.get("rosters", {})
     player_hist = update_player_history(
         existing.get("playerHist"),
         prev_games if prev_games else existing.get("prev", []),
