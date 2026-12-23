@@ -4,8 +4,8 @@ import os
 import re
 import time
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 import requests
@@ -40,6 +40,7 @@ AY = [
     "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
     "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
 ]
+AY_SHORT = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
 GUN = [
     "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar",
 ]
@@ -57,6 +58,18 @@ ESPN_TO_TN = {
     "CHO": "CHA",
 }
 
+# Verified ESPN numeric team IDs (also refreshed dynamically via /teams endpoint)
+DEFAULT_ESPN_TIDS = {
+    "ATL": "1", "BOS": "2", "NOP": "3", "CHI": "4", "CLE": "5",
+    "DAL": "6", "DEN": "7", "DET": "8", "GSW": "9", "HOU": "10",
+    "IND": "11", "LAC": "12", "LAL": "13", "MIA": "14", "MIL": "15",
+    "MIN": "16", "BKN": "17", "NYK": "18", "ORL": "19", "PHI": "20",
+    "PHX": "21", "POR": "22", "SAC": "23", "SAS": "24", "OKC": "25",
+    "UTA": "26", "WAS": "27", "TOR": "28", "MEM": "29", "CHA": "30",
+}
+
+ALL_TEAMS = sorted(DEFAULT_ESPN_TIDS.keys())
+
 
 def norm_abbr(abbr: str) -> str:
     code = (abbr or "").upper().strip()
@@ -69,6 +82,16 @@ def fmt_tr_full(dt: datetime) -> str:
 
 def fmt_tr_day(dt: datetime) -> str:
     return f"{dt.day} {AY[dt.month - 1]} {GUN[dt.weekday()]}"
+
+
+def fmt_short_date_tr(iso_str: str) -> str:
+    if not iso_str:
+        return ""
+    try:
+        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00")).astimezone(TR_TZ)
+        return f"{dt.day} {AY_SHORT[dt.month - 1]}"
+    except Exception:
+        return ""
 
 
 def fetch_json(url: str, params=None, retries: int = 3):
@@ -123,6 +146,18 @@ def to_int(val, default=0) -> int:
         return default
 
 
+def to_float(val, default=0.0) -> float:
+    if val is None:
+        return default
+    s = str(val).strip().replace(",", "")
+    if s in ("", "--", "-"):
+        return default
+    try:
+        return float(s)
+    except ValueError:
+        return default
+
+
 def clean_name(name: str) -> str:
     return re.sub(r"[,;]+", " ", str(name or "")).strip()
 
@@ -136,6 +171,100 @@ def strip_html(text: str) -> str:
     s = html.unescape(s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
+
+
+def inches_to_cm(height_val, display_height: str = "") -> int:
+    h = to_float(height_val, 0.0)
+    if h > 40:  # inches
+        return int(round(h * 2.54))
+    m = re.search(r"(\d+)\s*'\s*(\d+)", str(display_height or ""))
+    if m:
+        inches = int(m.group(1)) * 12 + int(m.group(2))
+        return int(round(inches * 2.54))
+    return 0
+
+
+def lbs_to_kg(weight_val, display_weight: str = "") -> int:
+    w = to_float(weight_val, 0.0)
+    if w > 90:
+        return int(round(w * 0.45359237))
+    m = re.search(r"(\d+)", str(display_weight or ""))
+    if m:
+        lbs = int(m.group(1))
+        if lbs > 90:
+            return int(round(lbs * 0.45359237))
+    return 0
+
+
+def fetch_espn_team_map():
+    tmap = dict(DEFAULT_ESPN_TIDS)
+    try:
+        data = fetch_json("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams", params={"limit": 50}, retries=2)
+        for sp in data.get("sports") or []:
+            for lg in sp.get("leagues") or []:
+                for tw in lg.get("teams") or []:
+                    t = tw.get("team") or {}
+                    code = norm_abbr(t.get("abbreviation", ""))
+                    tid = str(t.get("id") or "").strip()
+                    if code and tid.isdigit():
+                        tmap[code] = tid
+    except Exception as exc:
+        print(f"Team map fetch fallback to defaults: {exc}")
+    return tmap
+
+
+def fetch_rosters_bio(team_map, fallback_bio=None):
+    """Fetch all 30 team rosters -> compact player bio map + rookie ID set."""
+    bio = dict(fallback_bio or {})
+    rookie_ids = set()
+    ok = 0
+
+    def worker(item):
+        code, tid = item
+        url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}/roster"
+        try:
+            data = fetch_json(url, retries=2)
+            athletes = data.get("athletes") or []
+            # Some roster responses nest athletes inside position groups
+            flat = []
+            for a in athletes:
+                if isinstance(a, dict) and "items" in a:
+                    flat.extend(a.get("items") or [])
+                elif isinstance(a, dict):
+                    flat.append(a)
+            entries = []
+            for a in flat:
+                pid = str(a.get("id") or "").strip()
+                if not pid.isdigit():
+                    continue
+                pos = str((a.get("position") or {}).get("abbreviation") or "").strip().upper()
+                h_cm = inches_to_cm(a.get("height"), a.get("displayHeight", ""))
+                w_kg = lbs_to_kg(a.get("weight"), a.get("displayWeight", ""))
+                exp = (a.get("experience") or {}).get("years")
+                is_rookie = (exp == 0)
+                if exp is None:
+                    # Secondary rookie check via draft year for current season
+                    dy = (a.get("draft") or {}).get("year")
+                    cur_yr = datetime.now(TR_TZ).year
+                    if dy and dy == (cur_yr if datetime.now(TR_TZ).month >= 9 else cur_yr - 1):
+                        is_rookie = True
+                entries.append((pid, [pos, h_cm, w_kg, code], is_rookie))
+            return True, entries
+        except Exception as exc:
+            print(f"Roster skipped ({code}/{tid}): {exc}")
+            return False, []
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for success, entries in pool.map(worker, list(team_map.items())):
+            if success:
+                ok += 1
+            for pid, info, is_rk in entries:
+                bio[pid] = info
+                if is_rk:
+                    rookie_ids.add(pid)
+
+    print(f"Rosters fetched: {ok}/30 teams, {len(bio)} players in bio, {len(rookie_ids)} rookies")
+    return bio, rookie_ids
 
 
 def extract_team_stats_line(stats_list) -> str:
@@ -172,7 +301,7 @@ def game_score(pts, fgm, fga, ftm, fta, oreb, dreb, stl, ast, blk, pf, tov) -> f
     )
 
 
-def extract_players(player_block):
+def extract_players(player_block, bio_map=None):
     rows = []
     best_name = ""
     best_gmsc = -1e9
@@ -197,7 +326,8 @@ def extract_players(player_block):
         if str(minutes_raw).strip() in ("", "--", "0", "0:00"):
             continue
 
-        name = clean_name((a.get("athlete") or {}).get("displayName", ""))
+        ath = a.get("athlete") or {}
+        name = clean_name(ath.get("displayName", ""))
         if not name:
             continue
 
@@ -229,15 +359,19 @@ def extract_players(player_block):
             best_gmsc = gmsc
             best_name = name
 
-        ath = a.get("athlete") or {}
         ath_id = str(ath.get("id") or "").strip()
         hs_href = str((ath.get("headshot") or {}).get("href") or "").strip()
         head_ref = ath_id if ath_id.isdigit() else (hs_href if hs_href.startswith("https://") else "")
         head_ref = re.sub(r"[,;]+", "", head_ref)
 
+        pos = str((ath.get("position") or {}).get("abbreviation") or "").strip().upper()
+        if not pos and bio_map and ath_id in bio_map:
+            pos = str(bio_map[ath_id][0] or "").strip().upper()
+        pos = re.sub(r"[,;]+", "", pos)
+
         row = ",".join([
             name, str(minutes), str(pts), str(reb), str(ast),
-            str(stl), str(blk), str(tov), fg, tp, ft, pm, head_ref,
+            str(stl), str(blk), str(tov), fg, tp, ft, pm, head_ref, pos,
         ])
         rows.append((minutes, pts, row))
 
@@ -245,7 +379,7 @@ def extract_players(player_block):
     return ";".join(r[2] for r in rows), best_name, best_gmsc
 
 
-def fetch_prev_games(now_tr: datetime):
+def fetch_prev_games(now_tr: datetime, bio_map=None):
     base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
     for days_ago in range(1, 5):
         target = (now_tr - timedelta(days=days_ago)).strftime("%Y%m%d")
@@ -303,8 +437,8 @@ def fetch_prev_games(now_tr: datetime):
 
                 ts_away = extract_team_stats_line((t_away or {}).get("statistics"))
                 ts_home = extract_team_stats_line((t_home or {}).get("statistics"))
-                pl_away, best_a, gm_a = extract_players(p_away)
-                pl_home, best_h, gm_h = extract_players(p_home)
+                pl_away, best_a, gm_a = extract_players(p_away, bio_map)
+                pl_home, best_h, gm_h = extract_players(p_home, bio_map)
 
                 star = best_a if gm_a >= gm_h else best_h
                 if pl_away or pl_home:
@@ -362,8 +496,6 @@ def fetch_next_games(now_tr: datetime):
             return next_day, next_str
 
     return fmt_tr_day(now_tr + timedelta(days=1)), ""
-
-
 
 
 def fmt_streak_tr(val: str) -> str:
@@ -455,45 +587,50 @@ def fetch_standings(fallback_standings=None):
     return fallback_standings or {"east": [], "west": []}
 
 
+def fetch_single_team_history(code: str, tid: str):
+    """Fetch ALL completed regular-season games since season start for one team."""
+    url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}/schedule"
+    data = None
+    for params in ({"seasontype": 2}, None):
+        try:
+            d = fetch_json(url, params=params, retries=2)
+            if d and (d.get("events") or []):
+                data = d
+                break
+        except Exception:
+            continue
 
-ALL_TEAMS = [
-    "ATL", "BOS", "BKN", "CHA", "CHI", "CLE", "DAL", "DEN", "DET", "GSW",
-    "HOU", "IND", "LAC", "LAL", "MEM", "MIA", "MIL", "MIN", "NOP", "NYK",
-    "OKC", "ORL", "PHI", "PHX", "POR", "SAC", "SAS", "TOR", "UTA", "WAS",
-]
-TN_TO_ESPN = {
-    "GSW": "gs",
-    "NOP": "no",
-    "NYK": "ny",
-    "SAS": "sa",
-    "UTA": "utah",
-    "WAS": "wsh",
-}
-AY_SHORT = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
+    if not data:
+        return code, []
 
-
-def fmt_short_date_tr(iso_str: str) -> str:
-    if not iso_str:
-        return ""
-    try:
-        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00")).astimezone(TR_TZ)
-        return f"{dt.day} {AY_SHORT[dt.month - 1]}"
-    except Exception:
-        return ""
-
-
-def fetch_single_team_history(code: str):
-    slug = TN_TO_ESPN.get(code, code.lower())
-    url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{slug}/schedule"
-    data = fetch_json(url, retries=2)
     games = []
     for ev in data.get("events") or []:
-        comp = (ev.get("competitions") or [{}])[0]
-        st = (comp.get("status") or {}).get("type") or {}
-        if not st.get("completed") and st.get("state") != "post":
+        # Skip preseason if mixed schedule returned
+        st_obj = ev.get("seasonType") or {}
+        if str(st_obj.get("type") or "") == "1" or "preseason" in str(st_obj.get("name") or "").lower():
             continue
+
+        comp = (ev.get("competitions") or [{}])[0]
+        cst = ((comp.get("status") or {}).get("type") or {})
+        est = ((ev.get("status") or {}).get("type") or {})
+        completed = bool(
+            cst.get("completed")
+            or cst.get("state") == "post"
+            or est.get("completed")
+            or est.get("state") == "post"
+        )
         comps = comp.get("competitors") or []
-        me = next((c for c in comps if norm_abbr((c.get("team") or {}).get("abbreviation", "")) == code), None)
+        if len(comps) < 2:
+            continue
+
+        me = next(
+            (
+                c for c in comps
+                if str((c.get("team") or {}).get("id") or "") == str(tid)
+                or norm_abbr((c.get("team") or {}).get("abbreviation", "")) == code
+            ),
+            None,
+        )
         opp = next((c for c in comps if c is not me), None)
         if not me or not opp:
             continue
@@ -506,32 +643,330 @@ def fetch_single_team_history(code: str):
 
         ms = read_score(me)
         os_ = read_score(opp)
+        if not completed and not (ms > 0 and os_ > 0):
+            continue
+        if ms == 0 and os_ == 0:
+            continue
+
         opp_code = norm_abbr((opp.get("team") or {}).get("abbreviation", ""))
         is_home = 1 if me.get("homeAway") == "home" else 0
-        games.append([fmt_short_date_tr(ev.get("date", "")), opp_code, is_home, ms, os_, 1 if ms > os_ else 0])
+        raw_dt = ev.get("date", "")
+        ts = 0
+        try:
+            ts = int(datetime.fromisoformat(raw_dt.replace("Z", "+00:00")).timestamp())
+        except Exception:
+            pass
+        games.append((ts, [fmt_short_date_tr(raw_dt), opp_code, is_home, ms, os_, 1 if ms > os_ else 0]))
 
-    return code, list(reversed(games[-10:]))
+    games.sort(key=lambda x: x[0], reverse=True)
+    return code, [g[1] for g in games]
 
 
-def fetch_team_histories(fallback_hist=None):
+def fetch_team_histories(team_map, fallback_hist=None):
     hist = dict(fallback_hist or {})
     ok = 0
 
-    def worker(code):
+    def worker(item):
+        code, tid = item
         try:
-            return fetch_single_team_history(code)
+            return fetch_single_team_history(code, tid)
         except Exception as exc:
-            print(f"Team history skipped ({code}): {exc}")
+            print(f"Team history skipped ({code}/{tid}): {exc}")
             return code, None
 
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for code, recent in pool.map(worker, ALL_TEAMS):
-            if recent:
-                hist[code] = recent
+        for code, full_season in pool.map(worker, list(team_map.items())):
+            if full_season:
+                hist[code] = full_season
                 ok += 1
 
-    print(f"Team histories fetched: {ok}/30 teams")
+    print(f"Team histories fetched (full season): {ok}/30 teams")
     return hist
+
+
+def parse_byathlete_page(data):
+    """Parse ESPN statistics/byathlete JSON into a list of standardized player stat dicts."""
+    cat_meta = []
+    for cat in data.get("categories") or []:
+        cname = str(cat.get("name") or "").lower()
+        names = [str(x).lower() for x in (cat.get("names") or [])]
+        labels = [str(x).upper() for x in (cat.get("labels") or [])]
+        cat_meta.append((cname, names, labels))
+
+    out = []
+    for item in data.get("athletes") or []:
+        ath = item.get("athlete") or {}
+        pid = str(ath.get("id") or "").strip()
+        name = clean_name(ath.get("displayName") or ath.get("shortName") or "")
+        if not pid or not name:
+            continue
+
+        team_code = norm_abbr(
+            ath.get("teamShortName")
+            or (ath.get("team") or {}).get("abbreviation")
+            or ""
+        )
+        pos = str((ath.get("position") or {}).get("abbreviation") or "").strip().upper()
+
+        stat_by_name = {}
+        stat_by_label = {}
+        item_cats = item.get("categories") or []
+        for idx, ic in enumerate(item_cats):
+            totals = ic.get("totals") or []
+            if idx < len(cat_meta):
+                _, names, labels = cat_meta[idx]
+                for i, val in enumerate(totals):
+                    if i < len(names) and names[i]:
+                        stat_by_name[names[i]] = val
+                    if i < len(labels) and labels[i]:
+                        stat_by_label[labels[i]] = val
+
+        def get_num(name_keys, label_keys):
+            for k in name_keys:
+                if k in stat_by_name:
+                    return to_float(stat_by_name[k], 0.0)
+            for k in label_keys:
+                if k in stat_by_label:
+                    return to_float(stat_by_label[k], 0.0)
+            return 0.0
+
+        gp = int(round(get_num(["gamesplayed"], ["GP"])))
+        if gp <= 0:
+            continue
+        mpg = get_num(["avgminutes", "minutes"], ["MIN"])
+        pts = get_num(["avgpoints"], ["PTS"])
+        ast = get_num(["avgassists"], ["AST"])
+        reb = get_num(["avgrebounds", "avgtotalrebounds"], ["REB"])
+        blk = get_num(["avgblocks"], ["BLK"])
+        stl = get_num(["avgsteals"], ["STL"])
+        tov = get_num(["avgturnovers"], ["TO", "TOV"])
+        tpm = get_num(["avgthreepointfieldgoalsmade", "avgthreepointmade"], ["3PM"])
+        fgm = get_num(["avgfieldgoalsmade"], ["FGM"])
+        fga = get_num(["avgfieldgoalsattempted"], ["FGA"])
+        ftm = get_num(["avgfreethrowsmade"], ["FTM"])
+        fta = get_num(["avgfreethrowsattempted"], ["FTA"])
+        fg_pct = get_num(["fieldgoalpct"], ["FG%"])
+
+        out.append({
+            "pid": pid,
+            "name": name,
+            "team": team_code,
+            "pos": pos,
+            "gp": gp,
+            "min": mpg,
+            "pts": pts,
+            "ast": ast,
+            "reb": reb,
+            "blk": blk,
+            "stl": stl,
+            "tov": tov,
+            "tpm": tpm,
+            "fgm": fgm,
+            "fga": fga,
+            "ftm": ftm,
+            "fta": fta,
+            "fgPct": fg_pct,
+        })
+    return out
+
+
+def top5_with_ties(players, key):
+    ranked = sorted(players, key=lambda p: (-p[key], -p["pts"], -p["gp"]))
+    top = []
+    prev_val = None
+    cur_rank = 0
+    for idx, p in enumerate(ranked[:5], 1):
+        val = round(p[key], 1)
+        if prev_val is None or val != prev_val:
+            cur_rank = idx
+            prev_val = val
+        top.append([cur_rank, p["pid"], p["name"], p["team"], f"{val:.1f}", p["pos"]])
+    return top
+
+
+def fetch_leaders_and_awards(standings, bio_map, rookie_ids, existing):
+    """Fetch ESPN season stats -> Offensive/Defensive Leaders + MVP Top 5 + Rookie Top 5."""
+    url = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete"
+    qualified_map = {}
+    all_map = {}
+
+    # 1. Fetch ALL qualified players (pages 1..6, 50/page -> ~250-300 qualified NBA players)
+    for page in range(1, 7):
+        try:
+            d = fetch_json(
+                url,
+                params={
+                    "region": "us",
+                    "lang": "en",
+                    "contentorigin": "espn",
+                    "isqualified": "true",
+                    "page": page,
+                    "limit": 50,
+                    "sort": "offensive.avgPoints:desc",
+                },
+                retries=2,
+            )
+            batch = parse_byathlete_page(d)
+            if not batch:
+                break
+            for p in batch:
+                if not p["pos"] and p["pid"] in bio_map:
+                    p["pos"] = bio_map[p["pid"]][0]
+                if not p["team"] and p["pid"] in bio_map:
+                    p["team"] = bio_map[p["pid"]][3]
+                qualified_map[p["pid"]] = p
+                all_map[p["pid"]] = p
+            total_pages = ((d.get("pagination") or {}).get("pages")) or 1
+            if page >= total_pages:
+                break
+        except Exception as exc:
+            print(f"Qualified leaders page {page} error: {exc}")
+            break
+
+    # 2. Fetch top non-qualified players too (captures high-impact rookies with fewer games/mins)
+    for page in range(1, 5):
+        try:
+            d = fetch_json(
+                url,
+                params={
+                    "region": "us",
+                    "lang": "en",
+                    "contentorigin": "espn",
+                    "isqualified": "false",
+                    "page": page,
+                    "limit": 100,
+                    "sort": "offensive.avgPoints:desc",
+                },
+                retries=2,
+            )
+            batch = parse_byathlete_page(d)
+            if not batch:
+                break
+            for p in batch:
+                if not p["pos"] and p["pid"] in bio_map:
+                    p["pos"] = bio_map[p["pid"]][0]
+                if not p["team"] and p["pid"] in bio_map:
+                    p["team"] = bio_map[p["pid"]][3]
+                if p["pid"] not in all_map:
+                    all_map[p["pid"]] = p
+            total_pages = ((d.get("pagination") or {}).get("pages")) or 1
+            if page >= total_pages:
+                break
+        except Exception as exc:
+            print(f"All-players page {page} error: {exc}")
+            break
+
+    qualified = list(qualified_map.values())
+    all_players = list(all_map.values())
+    print(f"Season stats fetched: {len(qualified)} qualified, {len(all_players)} total players")
+
+    if not qualified and not all_players:
+        return (
+            existing.get("leaders"),
+            existing.get("mvp", []),
+            existing.get("rookie", []),
+        )
+
+    pool_for_leaders = qualified if len(qualified) >= 20 else all_players
+    leaders = {
+        "off": {
+            "pts": top5_with_ties(pool_for_leaders, "pts"),
+            "ast": top5_with_ties(pool_for_leaders, "ast"),
+            "tpm": top5_with_ties(pool_for_leaders, "tpm"),
+        },
+        "def": {
+            "reb": top5_with_ties(pool_for_leaders, "reb"),
+            "blk": top5_with_ties(pool_for_leaders, "blk"),
+            "stl": top5_with_ties(pool_for_leaders, "stl"),
+        },
+    }
+
+    # Build team win% & record lookup from standings
+    team_wp = {}
+    team_rec = {}
+    for conf_key in ("east", "west"):
+        for r in (standings or {}).get(conf_key) or []:
+            code, w, l = r[0], int(r[1]), int(r[2])
+            team_wp[code] = (w / (w + l)) if (w + l) > 0 else 0.5
+            team_rec[code] = f"{w}G-{l}M"
+
+    max_gp = max((p["gp"] for p in all_players), default=25) or 25
+
+    def mvp_score(p):
+        impact = (
+            p["pts"] * 1.0
+            + p["reb"] * 0.52
+            + p["ast"] * 0.78
+            + p["stl"] * 1.15
+            + p["blk"] * 1.05
+            - p["tov"] * 0.85
+            - max(0.0, p["fga"] - p["fgm"]) * 0.48
+            - max(0.0, p["fta"] - p["ftm"]) * 0.35
+        )
+        wp = team_wp.get(p["team"], 0.45)
+        avail = min(1.0, p["gp"] / max(1, max_gp * 0.88)) ** 0.45
+        return impact * (0.68 + 0.56 * wp) * avail
+
+    mvp_cands = [p for p in pool_for_leaders if p["gp"] >= max(6, int(max_gp * 0.55))]
+    if len(mvp_cands) < 5:
+        mvp_cands = pool_for_leaders
+    mvp_sorted = sorted(mvp_cands, key=mvp_score, reverse=True)[:5]
+    mvp_top5 = [
+        [
+            idx,
+            p["pid"],
+            p["name"],
+            p["team"],
+            p["pos"],
+            f"{p['pts']:.1f}",
+            f"{p['reb']:.1f}",
+            f"{p['ast']:.1f}",
+            team_rec.get(p["team"], ""),
+        ]
+        for idx, p in enumerate(mvp_sorted, 1)
+    ]
+
+    def rookie_score(p):
+        impact = (
+            p["pts"] * 1.05
+            + p["reb"] * 0.58
+            + p["ast"] * 0.82
+            + p["stl"] * 1.1
+            + p["blk"] * 1.0
+            - p["tov"] * 0.75
+            - max(0.0, p["fga"] - p["fgm"]) * 0.38
+        )
+        wp = team_wp.get(p["team"], 0.45)
+        avail = min(1.0, p["gp"] / max(1, max_gp * 0.75)) ** 0.5
+        return impact * (0.86 + 0.24 * wp) * avail
+
+    rk_cands = [
+        p for p in all_players
+        if p["pid"] in rookie_ids and p["gp"] >= max(4, int(max_gp * 0.35))
+    ]
+    if len(rk_cands) < 5:
+        rk_cands = [p for p in all_players if p["pid"] in rookie_ids]
+    rk_sorted = sorted(rk_cands, key=rookie_score, reverse=True)[:5]
+    rookie_top5 = [
+        [
+            idx,
+            p["pid"],
+            p["name"],
+            p["team"],
+            p["pos"],
+            f"{p['pts']:.1f}",
+            f"{p['reb']:.1f}",
+            f"{p['ast']:.1f}",
+            f"{p['gp']} maç",
+        ]
+        for idx, p in enumerate(rk_sorted, 1)
+    ]
+
+    print(
+        f"Leaders & awards ready: MVP #1={mvp_top5[0][2] if mvp_top5 else '-'}, "
+        f"Rookie #1={rookie_top5[0][2] if rookie_top5 else '-'}"
+    )
+    return leaders, mvp_top5, rookie_top5
 
 
 def update_player_history(existing_phist, prev_games, det_list, now_tr: datetime):
@@ -564,7 +999,7 @@ def update_player_history(existing_phist, prev_games, det_list, now_tr: datetime
                 lst = phist.get(key, [])
                 if not any(x[0] == date_lbl and x[2] == opp for x in lst):
                     lst.insert(0, entry)
-                    phist[key] = lst[:10]
+                    phist[key] = lst[:82]
     return phist
 
 
@@ -584,7 +1019,6 @@ def source_label(url: str, byline: str, default: str = "ESPN") -> str:
 
 
 def extract_snippet_from_html(page_html: str, headline: str = "") -> str:
-    """Extract meta description or first real article paragraph from an article page."""
     if not page_html:
         return ""
 
@@ -604,7 +1038,6 @@ def extract_snippet_from_html(page_html: str, headline: str = "") -> str:
             if len(cand) >= 45 and cand_norm != head_norm and "cookie" not in cand.lower():
                 return cand
 
-    # Fallback: first substantial paragraph in HTML
     for pm in re.finditer(r"<p[^>]*>(.*?)</p>", page_html, flags=re.I | re.S):
         cand = strip_html(pm.group(1))
         if len(cand) >= 65 and not any(
@@ -734,12 +1167,10 @@ def make_teaser_tr(summary_tr: str, title_tr: str) -> str:
 
 
 def translate_text_tr(text: str):
-    """Returns (translated_text, method_used)."""
     text = (text or "").strip()
     if not text:
         return "", "empty"
 
-    # 1. Direct Google Translate gtx endpoint
     try:
         r = requests.get(
             "https://translate.googleapis.com/translate_a/single",
@@ -756,7 +1187,6 @@ def translate_text_tr(text: str):
     except Exception as exc:
         print(f"GTX translate failed: {exc}")
 
-    # 2. deep_translator GoogleTranslator
     try:
         from deep_translator import GoogleTranslator
         out = GoogleTranslator(source="en", target="tr").translate(text)
@@ -765,7 +1195,6 @@ def translate_text_tr(text: str):
     except Exception as exc:
         print(f"deep_translator Google failed: {exc}")
 
-    # 3. deep_translator MyMemoryTranslator
     try:
         from deep_translator import MyMemoryTranslator
         out = MyMemoryTranslator(source="en-US", target="tr-TR").translate(text[:480])
@@ -778,7 +1207,6 @@ def translate_text_tr(text: str):
 
 
 def translate_with_gemini(items, api_key: str):
-    """Engaging, journalistic Turkish headlines + click-worthy teasers via Gemini."""
     prompt = (
         "Aşağıdaki NBA haberlerini Türk basketbol takipçileri için akıcı ve vurucu Türkçeye çevir.\n"
         "- Başlık: kısa, dikkat çekici ve doğal Türkçe olsun.\n"
@@ -861,14 +1289,18 @@ def main():
             existing = {}
 
     now_tr = datetime.now(TR_TZ)
-    prev_games, det_list = fetch_prev_games(now_tr)
+    team_map = fetch_espn_team_map()
+    bio_map, rookie_ids = fetch_rosters_bio(team_map, existing.get("bio"))
+
+    prev_games, det_list = fetch_prev_games(now_tr, bio_map)
     next_day, next_str = fetch_next_games(now_tr)
 
     if not prev_games and not next_str:
         raise RuntimeError("ESPN'den maç verisi alınamadı, mevcut nba-data.json korundu.")
 
     standings = fetch_standings(existing.get("standings"))
-    team_hist = fetch_team_histories(existing.get("teamHist"))
+    team_hist = fetch_team_histories(team_map, existing.get("teamHist"))
+    leaders, mvp_top5, rookie_top5 = fetch_leaders_and_awards(standings, bio_map, rookie_ids, existing)
     player_hist = update_player_history(
         existing.get("playerHist"),
         prev_games if prev_games else existing.get("prev", []),
@@ -885,7 +1317,11 @@ def main():
         "nextDay": next_day,
         "next": next_str,
         "standings": standings,
+        "mvp": mvp_top5,
+        "rookie": rookie_top5,
+        "leaders": leaders,
         "teamHist": team_hist,
+        "bio": bio_map,
         "playerHist": player_hist,
         "news": news,
     }
@@ -897,6 +1333,7 @@ def main():
     print(
         f"Updated nba-data.json: {len(payload['prev'])} prev games, "
         f"{len(payload['next'].split(',')) if payload['next'] else 0} upcoming, "
+        f"{len(payload['teamHist'])} team histories, "
         f"{len(payload['news'])} news items."
     )
 
