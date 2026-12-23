@@ -2045,7 +2045,18 @@ def main():
     if not prev_games and not next_str:
         raise RuntimeError("ESPN'den maç verisi alınamadı, mevcut nba-data.json korundu.")
 
-    tr_tv = fetch_tr_broadcasts(upcoming_tuples)
+    # S Sport eşleşmesi: sonraki 3 günün maçları da aranır (01.00'den sonra 'Sıradaki'ye geçenler)
+    tv_games = list(upcoming_tuples)
+    kod = {"GS": "GSW", "SA": "SAS", "NY": "NYK", "NO": "NOP", "UTAH": "UTA", "WSH": "WAS"}
+    try:
+        for ev in fetch_fixtures(now_tr):
+            tip = datetime.fromisoformat(ev["date"].replace("Z", "+00:00"))
+            if now_tr <= tip <= now_tr + timedelta(days=3):
+                t = {c["homeAway"]: c["team"]["abbreviation"] for c in ev["competitions"][0]["competitors"]}
+                tv_games.append((tip, kod.get(t["away"], t["away"]), kod.get(t["home"], t["home"])))
+    except Exception as exc:
+        print(f"TV fixtures skipped: {exc}")
+    tr_tv = fetch_tr_broadcasts(tv_games)
     standings = fetch_standings(existing.get("standings"))
     team_hist = fetch_team_histories(team_map, existing.get("teamHist"))
     rosters = build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team, starters_by_team) or existing.get("rosters", {})
