@@ -83,11 +83,11 @@ h2{margin:32px 0 14px;font-size:23px}
 .tv-b svg{width:12px;height:12px;flex:none}
 .tv-ss{background:#e5393524;color:#ff7b78;border:1px solid #e5393555}
 .tv-pv{background:#00a8e124;color:#4fd1ff;border:1px solid #00a8e155}
-.inj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:18px}
+.inj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px}
 .inj-card h3{font-size:17px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .inj-card h3 small{font-size:12px;color:var(--mute);font-weight:500}
 .inj-list{display:flex;flex-direction:column;gap:4px}
-.inj-row{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;border-bottom:1px solid var(--line);text-align:left;transition:background .15s}
+.inj-row{width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:18px;background:var(--bg);text-align:left;transition:background .15s,transform .18s}
 .inj-row:last-child{border-bottom:0}
 .inj-row:hover{transform:none;background:color-mix(in srgb,var(--ac) 14%,transparent)}
 .inj-row .pimg{width:36px;height:36px}
@@ -395,7 +395,7 @@ try {
   if (cached && cached.u > DATA.u) DATA = cached;
 } catch (e) {}
 
-let secState = { prev: true, next: true, standings: true, injuries: true, leaders: true, news: true };
+let secState = { prev: true, next: true, standings: true, injDaily: true, injGeneral: true, leaders: true, news: true };
 try {
   const s = JSON.parse(localStorage.nba_sec || 'null');
   if (s && typeof s === 'object') secState = Object.assign({}, secState, s);
@@ -465,21 +465,28 @@ function injIcon(kind) {
   return `<span class="inj-ic" aria-hidden="true">${icons[kind] || icons.general}</span>`;
 }
 
-function injuriesHtml(inj) {
+function renderInjuryCards(rows, emptyMsg) {
+  if (!rows || !rows.length) return `<p class="box inj-empty">${esc(emptyMsg)}</p>`;
+  return `<div class="inj-grid">${rows.map(r => {
+    const [pid, name, team, pos, status, statusKey, type, icon, ret] = r;
+    const b = (DATA.bio && pid) ? DATA.bio[pid] : null;
+    const p5 = norm5Pos(pos || (b ? b[0] : ''), b ? b[1] : 0);
+    return `<button class="inj-row" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri">${phead(pid)}<div class="inj-info"><div class="inj-top"><span>${esc(name)}</span>${posTag(p5)}</div><div class="inj-sub">${team ? tlogo(team) : ''}<span>${esc(team)}</span><span class="inj-type">${injIcon(icon)}<span>${esc(type)}</span></span></div></div><div class="inj-right"><span class="inj-st ${statusKey === 'out' ? 'out' : 'dtd'}">${esc(status)}</span><span class="inj-ret">Dönüş: ${esc(ret || 'Belirsiz')}</span></div></button>`;
+  }).join('')}</div>`;
+}
+
+function dailyInjuriesHtml(inj) {
   const daily = (inj && inj.daily) ? inj.daily : [];
+  const meta = daily.length ? (daily.length + ' oyuncu') : 'Günün maçları';
+  const body = `<p class="sub">Günün maçlarındaki takımlar ve son 36–72 saatteki yeni sakatlık bildirimleri · Detay için oyuncuya dokun.</p>${renderInjuryCards(daily, 'Bugünkü maçlarda yeni sakatlık bildirimi yok.')}`;
+  return sectionWrap('injDaily', 'Günlük sakatlık raporu', meta, body);
+}
+
+function generalInjuriesHtml(inj) {
   const stars = (inj && inj.stars) ? inj.stars : [];
-  const renderRows = (rows, emptyMsg) => {
-    if (!rows.length) return `<p class="inj-empty">${esc(emptyMsg)}</p>`;
-    return `<div class="inj-list">${rows.map(r => {
-      const [pid, name, team, pos, status, statusKey, type, icon, ret] = r;
-      const b = (DATA.bio && pid) ? DATA.bio[pid] : null;
-      const p5 = norm5Pos(pos || (b ? b[0] : ''), b ? b[1] : 0);
-      return `<button class="inj-row" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri">${phead(pid)}<div class="inj-info"><div class="inj-top"><span>${esc(name)}</span>${posTag(p5)}</div><div class="inj-sub">${team ? tlogo(team) : ''}<span>${esc(team)}</span><span class="inj-type">${injIcon(icon)}<span>${esc(type)}</span></span></div></div><div class="inj-right"><span class="inj-st ${statusKey === 'out' ? 'out' : 'dtd'}">${esc(status)}</span><span class="inj-ret">Dönüş: ${esc(ret || 'Belirsiz')}</span></div></button>`;
-    }).join('')}</div>`;
-  };
-  const body = `<p class="sub">Oyuncu detayları için isme dokun · Sakatlık türü ve tahmini dönüşler her sabah güncellenir.</p><div class="inj-grid"><div class="box inj-card"><h3><span>Günün Maçları & Yeni Sakatlıklar</span><small>${daily.length} oyuncu</small></h3>${renderRows(daily, 'Bugünkü maçlarda yeni sakatlık bildirimi yok.')}</div><div class="box inj-card"><h3><span>Genel Sakatlık Raporu (Yıldızlar)</span><small>${stars.length} oyuncu</small></h3>${renderRows(stars, 'Yıldız oyuncu sakatlık verisi günlük güncelleme sonrası burada görünür.')}</div></div>`;
-  const meta = (daily.length || stars.length) ? `${daily.length} günlük · ${stars.length} yıldız` : 'Günlük · Genel';
-  return sectionWrap('injuries', 'Günlük sakatlık raporu', meta, body);
+  const meta = stars.length ? (stars.length + ' yıldız') : 'Lig geneli';
+  const body = `<p class="sub">Ligin önde gelen sakat oyuncuları, sakatlık türü ve tahmini dönüş tarihleri · Detay için oyuncuya dokun.</p>${renderInjuryCards(stars, 'Yıldız oyuncu sakatlık verileri yükleniyor…')}`;
+  return sectionWrap('injGeneral', 'Genel sakatlık raporu', meta, body);
 }
 
 function standingsHtml(st) {
@@ -605,7 +612,8 @@ function nbaView() {
     + sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`)
     + sectionWrap('next', 'Sıradaki maçlar' + (n.nextDay ? ', ' + esc(n.nextDay) : ''), nextList.length ? (nextList.length + ' maç') : '', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${next}</div>`)
     + standingsHtml(n.standings)
-    + injuriesHtml(n.injuries)
+    + dailyInjuriesHtml(n.injuries)
+    + generalInjuriesHtml(n.injuries)
     + leadersHtml(n.leaders)
     + sectionWrap('news', 'Haberler', newsList.length ? (newsList.length + ' haber') : '', `<div class="nb news-grid">${news}</div>`);
 }
@@ -885,6 +893,118 @@ main.addEventListener('click', e => {
   }
 });
 
+const INJ_PARTS_JS = [
+  [['achilles'], 'Aşil Tendonu', 'achilles'],
+  [['knee','acl','mcl','meniscus','patella'], 'Diz', 'knee'],
+  [['ankle'], 'Ayak Bileği', 'ankle'],
+  [['foot','toe','heel','plantar','metatarsal'], 'Ayak', 'foot'],
+  [['hamstring'], 'Arka Adale', 'muscle'],
+  [['calf'], 'Baldır', 'muscle'],
+  [['quad','thigh'], 'Üst Bacak', 'muscle'],
+  [['groin','adductor'], 'Kasık', 'muscle'],
+  [['hip','pelvis','glute'], 'Kalça', 'hip'],
+  [['back','spine','lumbar','neck'], 'Bel / Sırt', 'back'],
+  [['shoulder','rotator','clavicle','collarbone'], 'Omuz', 'shoulder'],
+  [['wrist'], 'El Bileği', 'hand'],
+  [['hand','thumb','finger','knuckle'], 'El / Parmak', 'hand'],
+  [['elbow','arm','bicep','tricep','forearm'], 'Dirsek / Kol', 'arm'],
+  [['concussion','head','nose','face','eye','jaw','orbital','mouth'], 'Baş / Yüz', 'head'],
+  [['rib','chest','abdominal','oblique','core','sternum'], 'Gövde / Kaburga', 'torso'],
+  [['illness','flu','sick','virus','respiratory','stomach','migraine'], 'Hastalık', 'illness'],
+  [['rest','load','personal','conditioning'], 'Dinlenme / Kişisel', 'rest']
+];
+const INJ_DET_JS = [
+  ['acl','Ön Çapraz Bağ'],['mcl','İç Yan Bağ'],['meniscus','Menisküs'],['concussion','Beyin Sarsıntısı'],
+  ['surgery','Ameliyat'],['tear','Yırtık'],['torn','Yırtık'],['fracture','Kırık'],['broken','Kırık'],
+  ['sprain','Burkulma'],['strain','Zorlanma'],['soreness','Ağrı'],['contusion','Ezilme'],
+  ['inflammation','İltihaplanma'],['tendinitis','Tendinit'],['tendonitis','Tendinit'],
+  ['spasm','Spazm'],['tightness','Gerginlik'],['swelling','Şişlik']
+];
+const KNOWN_STARS_JS = new Set([
+  'nikola jokic','luka doncic','shai gilgeous alexander','giannis antetokounmpo','victor wembanyama',
+  'jayson tatum','anthony edwards','stephen curry','lebron james','kevin durant','joel embiid',
+  'anthony davis','jaylen brown','donovan mitchell','devin booker','jalen brunson','tyrese haliburton',
+  'paolo banchero','ja morant','kawhi leonard','kyrie irving','damian lillard','jimmy butler',
+  'trae young','cade cunningham','alperen sengun','karl anthony towns','domantas sabonis',
+  'bam adebayo','de aaron fox','lamelo ball','zion williamson','chet holmgren','jalen williams',
+  'franz wagner','evan mobley','scottie barnes','tyrese maxey','paul george','james harden',
+  'cooper flagg','lauri markkanen','jaren jackson jr','darius garland','desmond bane','jamal murray'
+]);
+function foldNameJs(s) {
+  return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function classifyInjJs(rawType, rawDet, side, comment) {
+  const comb = (rawType + ' ' + rawDet + ' ' + comment).toLowerCase();
+  let part = 'Sakatlık', ic = 'general';
+  for (let i = 0; i < INJ_PARTS_JS.length; i++) {
+    if (INJ_PARTS_JS[i][0].some(k => comb.includes(k))) { part = INJ_PARTS_JS[i][1]; ic = INJ_PARTS_JS[i][2]; break; }
+  }
+  let det = '';
+  for (let i = 0; i < INJ_DET_JS.length; i++) {
+    if (comb.includes(INJ_DET_JS[i][0])) { det = INJ_DET_JS[i][1]; break; }
+  }
+  const sLow = String(side || '').toLowerCase();
+  const sTr = sLow === 'left' ? 'Sol ' : (sLow === 'right' ? 'Sağ ' : '');
+  const lbl = (ic === 'illness' || ic === 'rest') ? part : (det ? (sTr + part + ' (' + det + ')') : (sTr + part));
+  return [lbl, ic];
+}
+function fmtRetJs(retDate, comment, stLow) {
+  const cLow = String(comment || '').toLowerCase();
+  if (cLow.includes('out for the season') || cLow.includes('out for season') || cLow.includes('season-ending')) return 'Sezonu kapattı';
+  if (retDate) { const d = fmtShortDate(retDate); if (d) return '~' + d; }
+  if (stLow.includes('day-to-day') || stLow.includes('questionable') || stLow.includes('probable')) return 'Maç saatinde netleşir';
+  return 'Belirsiz';
+}
+async function loadInjuriesFallback() {
+  if (DATA.injuries && ((DATA.injuries.daily && DATA.injuries.daily.length) || (DATA.injuries.stars && DATA.injuries.stars.length))) return;
+  try {
+    const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries');
+    if (!r.ok) return;
+    const d = await r.json();
+    const activeTeams = new Set();
+    (DATA.prev || []).forEach(g => { activeTeams.add(g[0]); activeTeams.add(g[1]); });
+    ((DATA.next || '').trim() ? DATA.next.split(',').filter(Boolean) : []).forEach(x => {
+      const p = x.split(' '); if (p[1]) activeTeams.add(p[1]); if (p[2]) activeTeams.add(p[2]);
+    });
+    const nowMs = Date.now();
+    const all = [];
+    const stTrMap = { out:'Oynamayacak', 'day-to-day':'Günlük Takip', questionable:'Şüpheli', doubtful:'Zor', probable:'Muhtemel', suspension:'Cezalı', suspended:'Cezalı' };
+    (d.injuries || []).forEach(grp => {
+      (grp.injuries || []).forEach(inj => {
+        const ath = inj.athlete || {};
+        const pid = String(ath.id || '');
+        const name = String(ath.displayName || ath.shortName || '').trim();
+        if (!name) return;
+        const bioE = (DATA.bio && pid) ? DATA.bio[pid] : null;
+        const tcode = normCode((ath.team && ath.team.abbreviation) || (bioE ? bioE[3] : '') || '');
+        const pos = norm5Pos((bioE ? bioE[0] : '') || (ath.position && ath.position.abbreviation) || '', bioE ? bioE[1] : 0);
+        const det = inj.details || {};
+        const comment = String(inj.shortComment || inj.longComment || '');
+        const stLow = String(inj.status || '').toLowerCase();
+        const stTr = stTrMap[stLow] || inj.status || 'Sakat';
+        const [lbl, ic] = classifyInjJs(det.type || '', det.detail || '', det.side || '', comment);
+        const ret = fmtRetJs(det.returnDate || '', comment, stLow);
+        const ageH = inj.date ? Math.max(0, (nowMs - Date.parse(inj.date)) / 3600000) : 9999;
+        const isStar = KNOWN_STARS_JS.has(foldNameJs(name));
+        all.push({
+          row: [pid, name, tcode, pos, stTr, (stLow === 'out' || stLow.includes('suspend')) ? 'out' : 'dtd', lbl, ic, ret],
+          ageH, active: activeTeams.has(tcode), isStar
+        });
+      });
+    });
+    const daily = all.filter(e => e.ageH <= 36 || (e.active && e.ageH <= 72))
+      .sort((a, b) => (b.active - a.active) || (b.isStar - a.isStar) || (a.ageH - b.ageH))
+      .slice(0, 14).map(e => e.row);
+    const stars = all.filter(e => e.isStar)
+      .sort((a, b) => (a.row[5] === 'out' ? 0 : 1) - (b.row[5] === 'out' ? 0 : 1))
+      .slice(0, 14).map(e => e.row);
+    if (daily.length || stars.length) {
+      DATA.injuries = { daily, stars };
+      render();
+    }
+  } catch (e) {}
+}
+
 async function loadFresh() {
   try {
     const r = await fetch('./nba-data.json?t=' + Date.now(), { cache: 'no-store' });
@@ -897,6 +1017,7 @@ async function loadFresh() {
       render();
     }
   } catch (e) {}
+  loadInjuriesFallback();
 }
 
 let lastCheck = Date.now();
