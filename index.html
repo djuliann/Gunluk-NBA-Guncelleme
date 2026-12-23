@@ -710,7 +710,7 @@ function nbaView() {
     const saat = g.tip.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
     const oynandi = g.st.state !== 'pre';
     const durum = g.st.state === 'post' ? 'Maç sonu' : g.st.state === 'in' ? 'Canlı' : '';
-    const row = (t, at) => `<div class="nx-row"><span class="nx-at">${at}</span>${tmBtn(t.ab)}${oynandi ? `<span class="wl-pill">${esc(t.score)}</span>` : ''}</div>`;
+    const row = (t, at) => `<div class="nx-row"><span class="nx-at">${at}</span>${tmBtn(t.ab)}${oynandi ? `<span class="wl-pill">${esc(t.score)}</span>` : wlOf(t.ab) ? `<span class="wl-pill">${esc(wlOf(t.ab))}</span>` : ''}</div>`;
     return `<div class="box nx-wrap"><div class="nx-main"><b>${esc(durum || saat)}</b><div class="nx-teams">${row(g.a, '')}${row(g.h, '@')}</div></div>${oynandi ? '' : tvBadgesHtml(g.a.ab, g.h.ab)}</div>`;
   };
   // Biten maçın ayrıntısı nba-data.json'da varsa istatistikli kart gösterilir
@@ -735,9 +735,8 @@ function nbaView() {
     : '<p class="box">Haber bulunamadı.</p>';
 
   return `<header><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></header>`
-    + (slateErr ? `<p class="sub">Canlı fikstür alınamadı (${esc(slateErr)}). Sabahki veri gösteriliyor.</p>` : '')
     + (SLATES
-      ? sectionWrap('prev', 'Son maçlar, ' + gunAdi(SLATES.son.day), SLATES.son.games.length + ' maç', `<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
+      ? sectionWrap('prev', 'Son maçlar', SLATES.son.games.length + ' maç', `<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
       : sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`))
     + (SLATES && SLATES.next
       ? sectionWrap('next', 'Sıradaki maçlar, ' + gunAdi(SLATES.next.day), SLATES.next.games.length + ' maç', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${SLATES.next.games.map(fixCard).join('')}</div>`)
@@ -1729,7 +1728,7 @@ async function loadInjuriesFallback() {
 }
 
 // ---- Fikstür: gün, Türkiye saatiyle 01.00'de değişir ----
-let SLATES = null, slateDay = '', slateAt = 0, slateErr = '';
+let SLATES = null, slateDay = '', slateAt = 0;
 const ESPN_KOD = { GS: 'GSW', SA: 'SAS', NY: 'NYK', NO: 'NOP', UTAH: 'UTA', WSH: 'WAS' };
 const addDays = (d, k) => new Date(Date.parse(d + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10);
 const dayIn = (date, zone) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(date);
@@ -1768,14 +1767,10 @@ async function loadSlates() {
     }));
     const i = list.map(x => x.day <= D).lastIndexOf(true);
     if (i < 0) throw new Error('maç bulunamadı');
-    slateErr = '';
     SLATES = { son: list[i], next: list[i + 1] || null };
     slateDay = D;
     render();
-  } catch (e) {
-    slateErr = e.message;
-    render();
-  }
+  } catch (e) {}
 }
 setInterval(() => {
   if (!document.hidden && (activeDay() !== slateDay || Date.now() - slateAt > 300000)) loadSlates();
