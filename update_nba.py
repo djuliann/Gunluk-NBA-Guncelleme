@@ -213,6 +213,87 @@ def fetch_espn_team_map():
     return tmap
 
 
+POS5 = ("PG", "SG", "SF", "PF", "C")
+ROSTER_NAMES = {}
+
+
+def fetch_depth_positions(team_map):
+    """ESPN derinlik şeması -> {oyuncu_id: PG/SG/SF/PF/C}. En üst sıradaki yeri esas alınır."""
+    now = datetime.now(TR_TZ)
+    season = now.year + 1 if now.month >= 9 else now.year
+    best, ok = {}, 0
+    for code, tid in team_map.items():
+        urls = (
+            f"https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/seasons/{season}/teams/{tid}/depthcharts",
+            f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}/depthcharts",
+        )
+        for url in urls:
+            found = False
+            try:
+                data = fetch_json(url, retries=2)
+                for chart in data.get("items") or data.get("depthchart") or []:
+                    for key, slot in (chart.get("positions") or {}).items():
+                        pos = key.upper()
+                        if pos not in POS5:
+                            continue
+                        for i, entry in enumerate(slot.get("athletes") or []):
+                            ath = entry.get("athlete") or entry
+                            m = re.search(r"athletes/(\d+)", str(ath.get("$ref", "")))
+                            pid = str(ath.get("id") or (m.group(1) if m else ""))
+                            if not pid:
+                                continue
+                            cand = (to_int(entry.get("rank"), i + 1), POS5.index(pos), pos)
+                            best[pid] = min(best.get(pid, cand), cand)
+                            found = True
+            except Exception as exc:
+                print(f"Depth chart skipped ({code}): {exc}")
+            if found:
+                ok += 1
+                break
+    print(f"Depth charts: {ok}/30 teams, {len(best)} players")
+    return {pid: v[2] for pid, v in best.items()}
+
+
+def apply_positions(payload, depth, old_bio):
+    """Tüm pozisyonları 5'li sisteme çevirir; çözülemeyenleri raporlar."""
+    bio = payload.get("bio") or {}
+    missing = []
+    for pid, info in bio.items():
+        raw = info[0]
+        prev = ((old_bio or {}).get(pid) or [""])[0]
+        final = depth.get(pid) or (prev if prev in POS5 else "") or (raw if raw in POS5 else "")
+        if not final:
+            missing.append([pid, ROSTER_NAMES.get(pid, ""), info[3], raw])
+        info[0] = final
+
+    def pos_of(pid):
+        return (bio.get(pid) or [""])[0] or depth.get(pid, "")
+
+    for det in payload.get("det") or []:
+        teams = []
+        for block in det.get("p") or []:
+            rows = []
+            for row in str(block).split(";"):
+                c = row.split(",")
+                if len(c) >= 13:
+                    c[13:14] = [pos_of(c[12])]
+                rows.append(",".join(c))
+            teams.append(";".join(rows))
+        det["p"] = teams
+    for key in ("mvp", "rookie"):
+        for r in payload.get(key) or []:
+            r[4] = pos_of(r[1])
+    for group in (payload.get("leaders") or {}).values():
+        for rows in group.values():
+            for r in rows:
+                r[5] = pos_of(r[1])
+
+    payload["posMissing"] = missing
+    print(f"Pozisyonu çözülemeyen oyuncu: {len(missing)}")
+    for pid, name, team, raw in missing:
+        print(f"  - {name or pid} ({team}), ESPN: {raw or 'boş'}")
+
+
 def fetch_rosters_bio(team_map, fallback_bio=None):
     """Fetch all 30 team rosters -> compact player bio map + rookie ID set."""
     bio = dict(fallback_bio or {})
@@ -248,6 +329,7 @@ def fetch_rosters_bio(team_map, fallback_bio=None):
                     cur_yr = datetime.now(TR_TZ).year
                     if dy and dy == (cur_yr if datetime.now(TR_TZ).month >= 9 else cur_yr - 1):
                         is_rookie = True
+                ROSTER_NAMES[pid] = a.get("displayName") or a.get("fullName") or ""
                 entries.append((pid, [pos, h_cm, w_kg, code], is_rookie))
             return True, entries
         except Exception as exc:
@@ -1325,6 +1407,9 @@ def main():
         "playerHist": player_hist,
         "news": news,
     }
+
+    old_bio = {k: list(v) for k, v in (existing.get("bio") or {}).items()}
+    apply_positions(payload, fetch_depth_positions(team_map), old_bio)
 
     with open("nba-data.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
