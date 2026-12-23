@@ -228,9 +228,15 @@ def extract_players(player_block):
             best_gmsc = gmsc
             best_name = name
 
+        ath = a.get("athlete") or {}
+        ath_id = str(ath.get("id") or "").strip()
+        hs_href = str((ath.get("headshot") or {}).get("href") or "").strip()
+        head_ref = ath_id if ath_id.isdigit() else (hs_href if hs_href.startswith("https://") else "")
+        head_ref = re.sub(r"[,;]+", "", head_ref)
+
         row = ",".join([
             name, str(minutes), str(pts), str(reb), str(ast),
-            str(stl), str(blk), str(tov), fg, tp, ft, pm,
+            str(stl), str(blk), str(tov), fg, tp, ft, pm, head_ref,
         ])
         rows.append((minutes, pts, row))
 
@@ -355,6 +361,97 @@ def fetch_next_games(now_tr: datetime):
             return next_day, next_str
 
     return fmt_tr_day(now_tr + timedelta(days=1)), ""
+
+
+
+
+def fmt_streak_tr(val: str) -> str:
+    s = str(val or "").strip().upper()
+    if s.startswith("W"):
+        return "G" + s[1:]
+    if s.startswith("L"):
+        return "M" + s[1:]
+    return s or "-"
+
+
+def fetch_standings(fallback_standings=None):
+    url = "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings"
+    try:
+        data = fetch_json(url)
+        result = {"east": [], "west": []}
+        children = data.get("children") or []
+        for conf in children:
+            cname = (conf.get("name") or conf.get("shortName") or conf.get("abbreviation") or "").lower()
+            if "east" in cname:
+                key = "east"
+            elif "west" in cname:
+                key = "west"
+            else:
+                continue
+
+            entries = (conf.get("standings") or {}).get("entries") or []
+            parsed = []
+            for entry in entries:
+                team = entry.get("team") or {}
+                code = norm_abbr(team.get("abbreviation", ""))
+                if not code:
+                    continue
+
+                stats_by_name = {}
+                stats_by_type = {}
+                for st in entry.get("stats") or []:
+                    n = str(st.get("name") or "").lower()
+                    t = str(st.get("type") or "").lower()
+                    if n:
+                        stats_by_name[n] = st
+                    if t:
+                        stats_by_type[t] = st
+
+                def get_stat(*keys):
+                    for k in keys:
+                        kl = k.lower()
+                        if kl in stats_by_name:
+                            return stats_by_name[kl]
+                        if kl in stats_by_type:
+                            return stats_by_type[kl]
+                    return {}
+
+                w = to_int(get_stat("wins").get("value", get_stat("wins").get("displayValue", 0)))
+                l = to_int(get_stat("losses").get("value", get_stat("losses").get("displayValue", 0)))
+
+                wp_st = get_stat("winpercent", "winpct")
+                wp_val = wp_st.get("value")
+                if wp_val is None:
+                    wp_val = (w / (w + l)) if (w + l) > 0 else 0.0
+                else:
+                    wp_val = float(wp_val)
+                pct_str = wp_st.get("displayValue") or (f"{wp_val:.3f}".lstrip("0") if wp_val < 1 else "1.000")
+
+                gb_st = get_stat("gamesbehind", "gb")
+                gb_str = str(gb_st.get("displayValue") or "-").strip()
+                if gb_str in ("", "0", "0.0", "--"):
+                    gb_str = "-"
+
+                strk_st = get_stat("streak")
+                strk_str = fmt_streak_tr(strk_st.get("displayValue", ""))
+
+                l10_st = get_stat("last ten games", "lasttengames", "l10")
+                l10_str = str(l10_st.get("displayValue") or "-").strip()
+
+                seed_st = get_stat("playoffseed", "rank")
+                seed_val = to_int(seed_st.get("value", seed_st.get("displayValue", 0)), 0)
+
+                parsed.append((seed_val if seed_val > 0 else 99, -wp_val, -w, l, [code, w, l, pct_str, gb_str, strk_str, l10_str]))
+
+            parsed.sort(key=lambda x: (x[0], x[1], x[2], x[3]))
+            result[key] = [x[4] for x in parsed]
+
+        if result["east"] or result["west"]:
+            print(f"Standings fetched: {len(result['east'])} East, {len(result['west'])} West")
+            return result
+    except Exception as exc:
+        print(f"Standings fetch failed, preserving previous standings: {exc}")
+    return fallback_standings or {"east": [], "west": []}
 
 
 def source_label(url: str, byline: str, default: str = "ESPN") -> str:
@@ -656,6 +753,7 @@ def main():
     if not prev_games and not next_str:
         raise RuntimeError("ESPN'den maç verisi alınamadı, mevcut nba-data.json korundu.")
 
+    standings = fetch_standings(existing.get("standings"))
     news = fetch_news(existing.get("news", []))
 
     payload = {
@@ -665,6 +763,7 @@ def main():
         "det": det_list if prev_games else existing.get("det", []),
         "nextDay": next_day,
         "next": next_str,
+        "standings": standings,
         "news": news,
     }
 
