@@ -23,6 +23,12 @@ HEADERS = {
     "Origin": "https://www.espn.com/",
 }
 
+HTML_HEADERS = {
+    "User-Agent": HEADERS["User-Agent"],
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
 RSS_HEADERS = {
     "User-Agent": HEADERS["User-Agent"],
     "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
@@ -123,7 +129,9 @@ def clean_name(name: str) -> str:
 def strip_html(text: str) -> str:
     if not text:
         return ""
-    s = re.sub(r"<[^>]+>", " ", str(text))
+    s = re.sub(r"<script[^>]*>.*?</script>", " ", str(text), flags=re.I | re.S)
+    s = re.sub(r"<style[^>]*>.*?</style>", " ", s, flags=re.I | re.S)
+    s = re.sub(r"<[^>]+>", " ", s)
     s = html.unescape(s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
@@ -364,6 +372,47 @@ def source_label(url: str, byline: str, default: str = "ESPN") -> str:
     return default
 
 
+def extract_snippet_from_html(page_html: str, headline: str = "") -> str:
+    """Extract meta description or first real article paragraph from an article page."""
+    if not page_html:
+        return ""
+
+    head_norm = re.sub(r"[^a-z0-9]+", "", headline.lower())[:40]
+    meta_patterns = [
+        r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:description["\']',
+        r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+name=["\']description["\']',
+        r'<meta[^>]+name=["\']twitter:description["\'][^>]+content=["\']([^"\']+)["\']',
+    ]
+    for pat in meta_patterns:
+        m = re.search(pat, page_html, flags=re.I)
+        if m:
+            cand = strip_html(m.group(1))
+            cand_norm = re.sub(r"[^a-z0-9]+", "", cand.lower())[:40]
+            if len(cand) >= 45 and cand_norm != head_norm and "cookie" not in cand.lower():
+                return cand
+
+    # Fallback: first substantial paragraph in HTML
+    for pm in re.finditer(r"<p[^>]*>(.*?)</p>", page_html, flags=re.I | re.S):
+        cand = strip_html(pm.group(1))
+        if len(cand) >= 65 and not any(
+            bad in cand.lower() for bad in ("cookie", "subscribe", "sign up", "terms of", "privacy policy")
+        ):
+            return cand[:260]
+    return ""
+
+
+def fetch_article_snippet(url: str, headline: str = "") -> str:
+    try:
+        r = requests.get(url, headers=HTML_HEADERS, timeout=12, allow_redirects=True)
+        if r.status_code == 200 and r.text:
+            return extract_snippet_from_html(r.text, headline)
+    except Exception as exc:
+        print(f"Snippet fetch skipped ({url[:45]}): {exc}")
+    return ""
+
+
 def fetch_espn_news(limit: int = 4):
     url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news"
     items = []
@@ -375,6 +424,10 @@ def fetch_espn_news(limit: int = 4):
             link = (((art.get("links") or {}).get("web") or {}).get("href") or "").strip()
             if not headline or not link.startswith("https://"):
                 continue
+            if len(desc) < 45:
+                extra = fetch_article_snippet(link, headline)
+                if extra:
+                    desc = extra
             items.append({
                 "title": headline,
                 "summary": desc,
@@ -418,6 +471,10 @@ def fetch_yahoo_news(limit: int = 4):
                 continue
             if desc.lower().startswith(headline.lower()):
                 desc = desc[len(headline):].lstrip(" .:-–—")
+            if len(desc) < 45:
+                extra = fetch_article_snippet(link, headline)
+                if extra:
+                    desc = extra
             items.append({
                 "title": headline,
                 "summary": desc,
@@ -454,9 +511,9 @@ def interleave_news(espn_items, yahoo_items, total_limit: int = 8):
 def make_teaser_tr(summary_tr: str, title_tr: str) -> str:
     s = re.sub(r"\s+", " ", (summary_tr or "").strip())
     if not s:
-        return f"{title_tr.rstrip('.!?')} — ayrıntılar ve perde arkası haberin devamında."
-    if len(s) > 205:
-        cut = s[:200].rsplit(" ", 1)[0].rstrip(" ,;:-")
+        return "Gelişmenin tüm ayrıntıları ve perde arkası haberin devamında."
+    if len(s) > 220:
+        cut = s[:215].rsplit(" ", 1)[0].rstrip(" ,;:-")
         if not cut.endswith((".", "!", "?")):
             cut += "…"
         return cut
@@ -465,12 +522,13 @@ def make_teaser_tr(summary_tr: str, title_tr: str) -> str:
     return s
 
 
-def translate_text_tr(text: str) -> str:
+def translate_text_tr(text: str):
+    """Returns (translated_text, method_used)."""
     text = (text or "").strip()
     if not text:
-        return ""
+        return "", "empty"
 
-    # 1. Direct Google Translate gtx endpoint (fast, reliable on GitHub Actions)
+    # 1. Direct Google Translate gtx endpoint
     try:
         r = requests.get(
             "https://translate.googleapis.com/translate_a/single",
@@ -483,7 +541,7 @@ def translate_text_tr(text: str) -> str:
         if isinstance(arr, list) and arr and isinstance(arr[0], list):
             joined = "".join(seg[0] for seg in arr[0] if isinstance(seg, list) and seg and seg[0])
             if joined.strip():
-                return joined.strip()
+                return joined.strip(), "gtx"
     except Exception as exc:
         print(f"GTX translate failed: {exc}")
 
@@ -492,7 +550,7 @@ def translate_text_tr(text: str) -> str:
         from deep_translator import GoogleTranslator
         out = GoogleTranslator(source="en", target="tr").translate(text)
         if out and out.strip():
-            return out.strip()
+            return out.strip(), "deep_google"
     except Exception as exc:
         print(f"deep_translator Google failed: {exc}")
 
@@ -501,11 +559,11 @@ def translate_text_tr(text: str) -> str:
         from deep_translator import MyMemoryTranslator
         out = MyMemoryTranslator(source="en-US", target="tr-TR").translate(text[:480])
         if out and out.strip():
-            return out.strip()
+            return out.strip(), "mymemory"
     except Exception as exc:
         print(f"MyMemory translate failed: {exc}")
 
-    return text
+    return text, "none"
 
 
 def translate_with_gemini(items, api_key: str):
@@ -536,6 +594,7 @@ def translate_with_gemini(items, api_key: str):
     parsed = json.loads(text)
     if len(parsed) != len(items):
         raise ValueError("Gemini output length mismatch")
+    print(f"News translated via Gemini ({len(parsed)} items)")
     return [
         [parsed[i]["title"].strip(), parsed[i]["summary"].strip(), items[i]["src"], items[i]["url"]]
         for i in range(len(items))
@@ -544,13 +603,17 @@ def translate_with_gemini(items, api_key: str):
 
 def translate_news_fallback(items):
     out = []
+    methods = set()
     for it in items:
-        title_tr = translate_text_tr(it["title"])
+        title_tr, m1 = translate_text_tr(it["title"])
+        methods.add(m1)
         time.sleep(0.2)
-        summary_tr = translate_text_tr(it["summary"]) if it["summary"] else ""
+        summary_tr, m2 = translate_text_tr(it["summary"]) if it["summary"] else ("", "empty")
+        methods.add(m2)
         time.sleep(0.2)
         teaser_tr = make_teaser_tr(summary_tr, title_tr)
         out.append([title_tr, teaser_tr, it["src"], it["url"]])
+    print(f"News translated via fallback methods: {sorted(methods)}")
     return out
 
 
@@ -558,6 +621,7 @@ def fetch_news(fallback_news):
     try:
         espn_items = fetch_espn_news(limit=4)
         yahoo_items = fetch_yahoo_news(limit=4)
+        print(f"News fetched: {len(espn_items)} ESPN, {len(yahoo_items)} Yahoo Sports")
         raw_items = interleave_news(espn_items, yahoo_items, total_limit=8)
 
         if not raw_items:
