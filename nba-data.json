@@ -1,5 +1,5 @@
 {
-  "u": 1798050880826,
+  "u": 1798051570681,
   "when": "23 Aralık 2026 Çarşamba",
   "prev": [
     [
@@ -90,50 +90,7 @@
   "next": "03:00 DET ATL,03:00 CHA ORL,03:00 CLE WAS,03:30 POR BOS,03:30 SAS BKN,03:30 CHI MIA,03:30 UTA NYK,03:30 HOU PHI,04:00 TOR MEM,04:00 MIN MIL,04:00 OKC NOP,05:00 IND PHX,06:00 DEN LAL,06:00 DAL SAC,06:30 GSW LAC",
   "trTv": {
     "HOU@PHI": [
-      "S Sport",
-      "Prime Video"
-    ],
-    "SAS@BKN": [
-      "Prime Video"
-    ],
-    "DEN@LAL": [
-      "Prime Video"
-    ],
-    "DAL@SAC": [
-      "Prime Video"
-    ],
-    "DET@ATL": [
-      "Prime Video"
-    ],
-    "OKC@NOP": [
-      "Prime Video"
-    ],
-    "CLE@WAS": [
-      "Prime Video"
-    ],
-    "CHA@ORL": [
-      "Prime Video"
-    ],
-    "POR@BOS": [
-      "Prime Video"
-    ],
-    "MIN@MIL": [
-      "Prime Video"
-    ],
-    "UTA@NYK": [
-      "Prime Video"
-    ],
-    "TOR@MEM": [
-      "Prime Video"
-    ],
-    "GSW@LAC": [
-      "Prime Video"
-    ],
-    "CHI@MIA": [
-      "Prime Video"
-    ],
-    "IND@PHX": [
-      "Prime Video"
+      "S Sport"
     ]
   },
   "standings": {
@@ -415,46 +372,13 @@
   "injuries": {
     "daily": [
       [
-        "4594268",
-        "Anthony Edwards",
-        "MIN",
-        "SG",
-        "Oynamayacak",
-        "out",
-        "Sağ Diz (Ameliyat)",
-        "knee",
-        "~28 Ara"
-      ],
-      [
-        "4433134",
-        "Scottie Barnes",
-        "TOR",
-        "PG",
-        "Oynamayacak",
-        "out",
-        "Sağ Diz",
-        "knee",
-        "~28 Ara"
-      ],
-      [
         "4566434",
         "Franz Wagner",
         "ORL",
         "SF",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Sol Ayak Bileği (Burkulma)",
-        "ankle",
-        "~29 Ara"
-      ],
-      [
-        "4432573",
-        "Paolo Banchero",
-        "ORL",
-        "PF",
-        "Oynamayacak",
-        "out",
-        "Sağ Ayak Bileği (Burkulma)",
         "ankle",
         "~29 Ara"
       ],
@@ -463,7 +387,7 @@
         "Stephen Curry",
         "GSW",
         "PG",
-        "Günlük Takip",
+        "Day to Day",
         "dtd",
         "Sağ Dirsek / Kol",
         "arm",
@@ -474,7 +398,7 @@
         "Anthony Davis",
         "WAS",
         "PF",
-        "Günlük Takip",
+        "Day to Day",
         "dtd",
         "Bel / Sırt (Ağrı)",
         "back",
@@ -485,29 +409,18 @@
         "Jalen Brunson",
         "NYK",
         "PG",
-        "Günlük Takip",
+        "Day to Day",
         "dtd",
         "Sol El Bileği (Ağrı)",
         "hand",
         "~23 Ara"
       ],
       [
-        "3059318",
-        "Joel Embiid",
-        "PHI",
-        "C",
-        "Oynamayacak",
-        "out",
-        "Sol Ayak Bileği (Burkulma)",
-        "ankle",
-        "~29 Ara"
-      ],
-      [
         "4395628",
         "Zion Williamson",
         "NOP",
         "PF",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Dinlenme / Kişisel",
         "rest",
@@ -518,29 +431,18 @@
         "LeBron James",
         "PHI",
         "SF",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Bel / Sırt",
         "back",
         "~25 Ara"
       ],
       [
-        "6442",
-        "Kyrie Irving",
-        "DAL",
-        "PG",
-        "Oynamayacak",
-        "out",
-        "Sol Diz",
-        "knee",
-        "~26 Ara"
-      ],
-      [
         "3155942",
         "Domantas Sabonis",
         "SAC",
         "PF",
-        "Günlük Takip",
+        "Day to Day",
         "dtd",
         "Sol Üst Bacak (Ağrı)",
         "muscle",
@@ -551,7 +453,7 @@
         "Ja Morant",
         "POR",
         "PG",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Baş / Yüz (Morarma)",
         "head",
@@ -562,11 +464,66 @@
         "Tyler Herro",
         "MIL",
         "SG",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Bel / Sırt (Spazm)",
         "back",
         "~23 Ara"
+      ],
+      [
+        "4903027",
+        "Cedric Coward",
+        "MEM",
+        "SG",
+        "Day to Day",
+        "dtd",
+        "Bel / Sırt",
+        "back",
+        "~23 Ara"
+      ],
+      [
+        "5095151",
+        "Caleb Wilson",
+        "CHI",
+        "SF",
+        "OUT",
+        "out",
+        "Sağ El / Parmak",
+        "hand",
+        "~26 Ara"
+      ],
+      [
+        "4066383",
+        "Miles Bridges",
+        "PHX",
+        "PF",
+        "Day to Day",
+        "dtd",
+        "Ayak Bileği",
+        "ankle",
+        "~23 Ara"
+      ],
+      [
+        "3155526",
+        "Dillon Brooks",
+        "PHX",
+        "SF",
+        "OUT",
+        "out",
+        "Sol Diz (Zorlanma)",
+        "knee",
+        "~26 Ara"
+      ],
+      [
+        "4432848",
+        "Jaime Jaquez Jr.",
+        "MIL",
+        "SF",
+        "OUT",
+        "out",
+        "Sol Ayak Bileği (İltihaplanma)",
+        "ankle",
+        "~27 Ara"
       ]
     ],
     "stars": [
@@ -575,7 +532,7 @@
         "Anthony Edwards",
         "MIN",
         "SG",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Sağ Diz (Ameliyat)",
         "knee",
@@ -586,7 +543,7 @@
         "Scottie Barnes",
         "TOR",
         "PG",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Sağ Diz",
         "knee",
@@ -597,7 +554,7 @@
         "Franz Wagner",
         "ORL",
         "SF",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Sol Ayak Bileği (Burkulma)",
         "ankle",
@@ -608,7 +565,7 @@
         "Paolo Banchero",
         "ORL",
         "PF",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Sağ Ayak Bileği (Burkulma)",
         "ankle",
@@ -619,7 +576,7 @@
         "Stephen Curry",
         "GSW",
         "PG",
-        "Günlük Takip",
+        "Day to Day",
         "dtd",
         "Sağ Dirsek / Kol",
         "arm",
@@ -630,7 +587,7 @@
         "Cade Cunningham",
         "DET",
         "PG",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Sağ Diz",
         "knee",
@@ -641,7 +598,7 @@
         "Anthony Davis",
         "WAS",
         "PF",
-        "Günlük Takip",
+        "Day to Day",
         "dtd",
         "Bel / Sırt (Ağrı)",
         "back",
@@ -652,7 +609,7 @@
         "Jalen Brunson",
         "NYK",
         "PG",
-        "Günlük Takip",
+        "Day to Day",
         "dtd",
         "Sol El Bileği (Ağrı)",
         "hand",
@@ -663,7 +620,7 @@
         "Joel Embiid",
         "PHI",
         "C",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Sol Ayak Bileği (Burkulma)",
         "ankle",
@@ -674,7 +631,7 @@
         "Tyrese Haliburton",
         "IND",
         "PG",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Sol Arka Adale (Zorlanma)",
         "muscle",
@@ -685,7 +642,7 @@
         "Zion Williamson",
         "NOP",
         "PF",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Dinlenme / Kişisel",
         "rest",
@@ -696,7 +653,7 @@
         "LeBron James",
         "PHI",
         "SF",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Bel / Sırt",
         "back",
@@ -707,7 +664,7 @@
         "Damian Lillard",
         "POR",
         "PG",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Sağ Baldır (Ağrı)",
         "muscle",
@@ -718,7 +675,7 @@
         "Kyrie Irving",
         "DAL",
         "PG",
-        "Oynamayacak",
+        "OUT",
         "out",
         "Sol Diz",
         "knee",
@@ -12216,50 +12173,50 @@
   },
   "news": [
     [
-      "76ers' Wade says team not panicking ahead of game vs. Rockets",
-      "As the 76ers look to avoid losing six of their last seven games, forward Dean Wade said the team isn't panicking ahead of Wednesday night's game against the Rockets.",
+      "76ers'tan Wade, takımın Rockets maçı öncesinde paniğe kapılmadığını söyledi",
+      "76ers son yedi maçın altısını kaybetmekten kaçınmaya çalışırken, forvet Dean Wade takımın Çarşamba gecesi Rockets'a karşı oynayacağı maç öncesinde paniğe kapılmadığını söyledi.",
       "ESPN",
       "https://www.espn.com/nba/story/_/id/50867702/76ers-wade-says-team-not-panicking-ahead-game-vs-rockets"
     ],
     [
-      "A Kevin O’Christmas Carol: 30 NBA teams, 3 ghosts & 1 naughty list",
-      "It’s a Kevin O’Christmas Carol as KOC is visited by the NBA Ghosts of Christmas Past, Present & Yet To Come.",
+      "Kevin O'Christmas Carol: 30 NBA takımı, 3 hayalet ve 1 yaramaz liste",
+      "Bu, NBA'in Geçmiş, Şimdiki ve Gelecek Noel Hayaletleri'nin KOC'u ziyaret ettiği Kevin O'Noel Şarkısı.",
       "Yahoo Sports",
       "https://sports.yahoo.com/nba/article/a-kevin-ochristmas-carol-30-nba-teams-3-ghosts--1-naughty-list-180626728.html"
     ],
     [
-      "NBA buzz: Latest on trades, news, roster moves and intel for the 2026-27 season",
-      "We have the latest NBA trade news, rumblings and analysis from ESPN's insiders, with daily updates until the Feb. 11 deadline.",
+      "NBA dedikoduları: 2026-27 sezonuna ilişkin takaslar, haberler, kadro hareketleri ve istihbaratla ilgili son gelişmeler",
+      "11 Şubat'a kadar günlük güncellemelerle birlikte, ESPN'den en son NBA takas haberlerine, söylentilere ve analizlere sahibiz.",
       "ESPN",
       "https://www.espn.com/nba/story/_/id/50028196/2026-27-nba-buzz-latest-live-updates-news-intel-trades-deals"
     ],
     [
-      "Cavs Jaylon Tyson to miss time with ankle injury",
-      "The Cavs will be without the scuffling Tyson for at least the next two weeks.",
+      "Cavs Jaylon Tyson ayak bileğinden sakatlandığı için süreyi kaçıracak",
+      "Cavs, en azından önümüzdeki iki hafta boyunca Tyson'la çekişmeden uzak kalacak.",
       "Yahoo Sports",
       "https://sports.yahoo.com/nba/articles/jaylon-tyson-miss-time-ankle-174300608.html"
     ],
     [
-      "LA Clippers turn fans' old jerseys into thousands of holiday stockings",
-      "The LA Clippers created over 5,000 holiday stockings out of old jerseys that fans turned in at two games this season.",
+      "LA Clippers, taraftarların eski formalarını binlerce tatil çorabına dönüştürüyor",
+      "LA Clippers, bu sezon iki maçta taraftarların teslim ettiği eski formalardan 5.000'den fazla tatil çorabı yarattı.",
       "ESPN",
       "https://www.espn.com/nba/story/_/id/50862918/la-clippers-old-jerseys-holiday-stockings"
     ],
     [
-      "Former Lakers guard Shannon Brown's rant leads Monica to reveal his schizophrenia diagnosis",
-      "Former Lakers guard Shannon Brown posted profane, rambling messages on social media, prompting concern from his family and ex-wife Monica, a Grammy-winning R&B singer.",
+      "Eski Lakers guardı Shannon Brown'ın bağırması Monica'nın şizofreni teşhisini açıklamasına yol açtı",
+      "Eski Lakers guardı Shannon Brown, sosyal medyada küfürlü, başıboş mesajlar paylaşarak ailesinin ve Grammy ödüllü R&B şarkıcısı eski eşi Monica'nın endişe duymasına neden oldu.",
       "Yahoo Sports",
       "https://sports.yahoo.com/nba/articles/former-lakers-guard-shannon-browns-173654486.html"
     ],
     [
-      "NBA Power Rankings: The holiday wish list for every team",
-      "What does your favorite team have on its wish list this holiday season? Our NBA Insiders cover it in this week's Power Rankings.",
+      "NBA Güç Sıralaması: Her takımın tatil dilek listesi",
+      "Favori takımınızın bu tatil sezonunda istek listesinde ne var? NBA Insider'larımız bu haftanın Güç Sıralamasında bu konuyu ele alıyor.",
       "ESPN",
       "https://www.espn.com/nba/story/_/id/50861617/nba-power-rankings-holiday-wish-list-every-team"
     ],
     [
-      "Pro Blue Hoops: Michigan rookies making big impacts to begin NBA careers",
-      "Michigan’s trio of lottery picks have been in the pros for a few months now, and they are all making an impact at the next level. We break down the start of their rookie seasons in this Pro Blue Hoops update:.",
+      "Pro Blue Hoops: Michigan'daki çaylaklar NBA kariyerlerine başlamak için büyük etkiler yaratıyor",
+      "Michigan'ın üçlü piyango tahminleri birkaç aydır profesyoneller arasında yer alıyor ve hepsi bir sonraki seviyede etki yaratıyor. Bu Pro Blue Hoops güncellemesinde çaylak sezonlarının başlangıcını ayrıntılı olarak…",
       "Yahoo Sports",
       "https://sports.yahoo.com/nba/articles/pro-blue-hoops-michigan-rookies-170000815.html"
     ]
