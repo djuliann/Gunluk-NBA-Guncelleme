@@ -735,6 +735,7 @@ function nbaView() {
     : '<p class="box">Haber bulunamadı.</p>';
 
   return `<header><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></header>`
+    + (slateErr ? `<p class="sub">Canlı fikstür alınamadı (${esc(slateErr)}). Sabahki veri gösteriliyor.</p>` : '')
     + (SLATES
       ? sectionWrap('prev', 'Son maçlar, ' + gunAdi(SLATES.son.day), SLATES.son.games.length + ' maç', `<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
       : sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`))
@@ -1728,7 +1729,7 @@ async function loadInjuriesFallback() {
 }
 
 // ---- Fikstür: gün, Türkiye saatiyle 01.00'de değişir ----
-let SLATES = null, slateDay = '', slateAt = 0;
+let SLATES = null, slateDay = '', slateAt = 0, slateErr = '';
 const ESPN_KOD = { GS: 'GSW', SA: 'SAS', NY: 'NYK', NO: 'NOP', UTAH: 'UTA', WSH: 'WAS' };
 const addDays = (d, k) => new Date(Date.parse(d + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10);
 const dayIn = (date, zone) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(date);
@@ -1739,11 +1740,12 @@ async function loadSlates() {
   const D = activeDay();
   slateAt = Date.now();
   try {
-    const range = addDays(D, -10).replace(/-/g, '') + '-' + addDays(D, 10).replace(/-/g, '');
-    const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?limit=300&dates=' + range);
-    if (!r.ok) return;
+    // Tarih aralığı yerine gün gün istenir (update_nba.py ile aynı biçim)
+    const gunler = await Promise.all(Array.from({ length: 17 }, (_, k) =>
+      fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, k - 8).replace(/-/g, ''))
+        .then(r => r.ok ? r.json() : Promise.reject(new Error('ESPN ' + r.status)))));
     const byEt = {};
-    ((await r.json()).events || []).sort((x, y) => x.date.localeCompare(y.date)).forEach(ev => {
+    gunler.flatMap(g => g.events || []).sort((x, y) => x.date.localeCompare(y.date)).forEach(ev => {
       const c = ev.competitions[0].competitors;
       const side = k => {
         const t = c.find(x => x.homeAway === k);
@@ -1759,11 +1761,15 @@ async function loadSlates() {
       games: byEt[et]
     }));
     const i = list.map(x => x.day <= D).lastIndexOf(true);
-    if (i < 0) return;
+    if (i < 0) throw new Error('maç bulunamadı');
+    slateErr = '';
     SLATES = { son: list[i], next: list[i + 1] || null };
     slateDay = D;
     render();
-  } catch (e) {}
+  } catch (e) {
+    slateErr = e.message;
+    render();
+  }
 }
 setInterval(() => {
   if (!document.hidden && (activeDay() !== slateDay || Date.now() - slateAt > 300000)) loadSlates();
