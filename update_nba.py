@@ -28,7 +28,7 @@ HEADERS = {
 HTML_HEADERS = {
     "User-Agent": HEADERS["User-Agent"],
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
 }
 
 RSS_HEADERS = {
@@ -69,36 +69,52 @@ DEFAULT_ESPN_TIDS = {
 }
 
 TEAM_NAME_TO_CODE = {
-    "atlanta hawks": "ATL", "hawks": "ATL",
-    "boston celtics": "BOS", "celtics": "BOS",
-    "brooklyn nets": "BKN", "nets": "BKN",
-    "charlotte hornets": "CHA", "hornets": "CHA",
-    "chicago bulls": "CHI", "bulls": "CHI",
-    "cleveland cavaliers": "CLE", "cavaliers": "CLE",
-    "dallas mavericks": "DAL", "mavericks": "DAL",
-    "denver nuggets": "DEN", "nuggets": "DEN",
-    "detroit pistons": "DET", "pistons": "DET",
-    "golden state warriors": "GSW", "warriors": "GSW",
-    "houston rockets": "HOU", "rockets": "HOU",
-    "indiana pacers": "IND", "pacers": "IND",
+    "atlanta hawks": "ATL", "hawks": "ATL", "atlanta": "ATL",
+    "boston celtics": "BOS", "celtics": "BOS", "boston": "BOS",
+    "brooklyn nets": "BKN", "nets": "BKN", "brooklyn": "BKN",
+    "charlotte hornets": "CHA", "hornets": "CHA", "charlotte": "CHA",
+    "chicago bulls": "CHI", "bulls": "CHI", "chicago": "CHI",
+    "cleveland cavaliers": "CLE", "cavaliers": "CLE", "cleveland": "CLE",
+    "dallas mavericks": "DAL", "mavericks": "DAL", "dallas": "DAL",
+    "denver nuggets": "DEN", "nuggets": "DEN", "denver": "DEN",
+    "detroit pistons": "DET", "pistons": "DET", "detroit": "DET",
+    "golden state warriors": "GSW", "gs warriors": "GSW", "warriors": "GSW", "golden state": "GSW",
+    "houston rockets": "HOU", "rockets": "HOU", "houston": "HOU",
+    "indiana pacers": "IND", "pacers": "IND", "indiana": "IND",
     "la clippers": "LAC", "los angeles clippers": "LAC", "clippers": "LAC",
     "los angeles lakers": "LAL", "la lakers": "LAL", "lakers": "LAL",
-    "memphis grizzlies": "MEM", "grizzlies": "MEM",
-    "miami heat": "MIA", "heat": "MIA",
-    "milwaukee bucks": "MIL", "bucks": "MIL",
-    "minnesota timberwolves": "MIN", "timberwolves": "MIN",
-    "new orleans pelicans": "NOP", "pelicans": "NOP",
-    "new york knicks": "NYK", "knicks": "NYK",
-    "oklahoma city thunder": "OKC", "thunder": "OKC",
-    "orlando magic": "ORL", "magic": "ORL",
-    "philadelphia 76ers": "PHI", "76ers": "PHI",
-    "phoenix suns": "PHX", "suns": "PHX",
-    "portland trail blazers": "POR", "trail blazers": "POR",
-    "sacramento kings": "SAC", "kings": "SAC",
-    "san antonio spurs": "SAS", "spurs": "SAS",
-    "toronto raptors": "TOR", "raptors": "TOR",
-    "utah jazz": "UTA", "jazz": "UTA",
-    "washington wizards": "WAS", "wizards": "WAS",
+    "memphis grizzlies": "MEM", "grizzlies": "MEM", "memphis": "MEM",
+    "miami heat": "MIA", "heat": "MIA", "miami": "MIA",
+    "milwaukee bucks": "MIL", "bucks": "MIL", "milwaukee": "MIL",
+    "minnesota timberwolves": "MIN", "minnesota tw": "MIN", "timberwolves": "MIN", "minnesota": "MIN",
+    "new orleans pelicans": "NOP", "no pelicans": "NOP", "pelicans": "NOP", "new orleans": "NOP",
+    "new york knicks": "NYK", "ny knicks": "NYK", "knicks": "NYK", "new york": "NYK",
+    "oklahoma city thunder": "OKC", "okc thunder": "OKC", "thunder": "OKC", "oklahoma city": "OKC",
+    "orlando magic": "ORL", "magic": "ORL", "orlando": "ORL",
+    "philadelphia 76ers": "PHI", "76ers": "PHI", "philadelphia": "PHI",
+    "phoenix suns": "PHX", "suns": "PHX", "phoenix": "PHX",
+    "portland trail blazers": "POR", "trail blazers": "POR", "portland": "POR",
+    "sacramento kings": "SAC", "kings": "SAC", "sacramento": "SAC",
+    "san antonio spurs": "SAS", "sa spurs": "SAS", "spurs": "SAS", "san antonio": "SAS",
+    "toronto raptors": "TOR", "raptors": "TOR", "toronto": "TOR",
+    "utah jazz": "UTA", "jazz": "UTA", "utah": "UTA",
+    "washington wizards": "WAS", "wizards": "WAS", "washington": "WAS",
+}
+
+# Star players fallback set (ensures season-long injured superstars with 0 GP still appear in Genel Sakatlık)
+KNOWN_STARS = {
+    "nikola jokic", "luka doncic", "shai gilgeous alexander", "giannis antetokounmpo",
+    "victor wembanyama", "jayson tatum", "anthony edwards", "stephen curry",
+    "lebron james", "kevin durant", "joel embiid", "anthony davis", "jaylen brown",
+    "donovan mitchell", "devin booker", "jalen brunson", "tyrese haliburton",
+    "paolo banchero", "ja morant", "kawhi leonard", "kyrie irving", "damian lillard",
+    "jimmy butler", "trae young", "cade cunningham", "alperen sengun",
+    "karl anthony towns", "domantas sabonis", "bam adebayo", "de aaron fox",
+    "lamelo ball", "zion williamson", "chetholmgren", "chet holmgren",
+    "jalen williams", "franz wagner", "evan mobley", "scottie barnes",
+    "tyrese maxey", "paul george", "james harden", "cooper flagg",
+    "lauri markkanen", "jaren jackson jr", "darius garland", "desmond bane",
+    "jamal murray", "kristaps porzingis", "brandon ingram", "pascal siakam",
 }
 
 VALID_5POS = {"PG", "SG", "SF", "PF", "C"}
@@ -129,8 +145,16 @@ def fmt_tr_day(dt: datetime) -> str:
 def fmt_short_date_tr(iso_str: str) -> str:
     if not iso_str:
         return ""
+    s = str(iso_str).strip()
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", s)
+    if m:
+        try:
+            dt = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            return f"{dt.day} {AY_SHORT[dt.month - 1]}"
+        except Exception:
+            return ""
     try:
-        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00")).astimezone(TR_TZ)
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(TR_TZ)
         return f"{dt.day} {AY_SHORT[dt.month - 1]}"
     except Exception:
         return ""
@@ -284,7 +308,6 @@ def fetch_espn_team_map():
 
 
 def fetch_depth_positions(team_map):
-    """Fetch ESPN depth charts for all 30 teams -> exact PG/SG/SF/PF/C map by player ID & name."""
     by_id = {}
     by_name = {}
     ok = 0
@@ -329,7 +352,6 @@ def fetch_depth_positions(team_map):
 
 def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
     bio = dict(fallback_bio or {})
-    rookie_ids = set()
     ok = 0
 
     def worker(item):
@@ -358,14 +380,7 @@ def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
                     or depth_by_name.get(norm_name_key(nm))
                     or normalize_5pos(raw_pos, h_cm)
                 )
-                exp = (a.get("experience") or {}).get("years")
-                is_rookie = (exp == 0)
-                if exp is None:
-                    dy = (a.get("draft") or {}).get("year")
-                    cur_yr = datetime.now(TR_TZ).year
-                    if dy and dy == (cur_yr if datetime.now(TR_TZ).month >= 9 else cur_yr - 1):
-                        is_rookie = True
-                entries.append((pid, [pos, h_cm, w_kg, code], is_rookie))
+                entries.append((pid, [pos, h_cm, w_kg, code]))
             return True, entries
         except Exception as exc:
             print(f"Roster skipped ({code}/{tid}): {exc}")
@@ -375,13 +390,11 @@ def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
         for success, entries in pool.map(worker, list(team_map.items())):
             if success:
                 ok += 1
-            for pid, info, is_rk in entries:
+            for pid, info in entries:
                 bio[pid] = info
-                if is_rk:
-                    rookie_ids.add(pid)
 
-    print(f"Rosters fetched: {ok}/30 teams, {len(bio)} players in bio, {len(rookie_ids)} rookies")
-    return bio, rookie_ids
+    print(f"Rosters fetched: {ok}/30 teams, {len(bio)} players in bio")
+    return bio
 
 
 def extract_team_stats_line(stats_list) -> str:
@@ -616,9 +629,103 @@ def fetch_next_games(now_tr: datetime):
             next_str = ",".join(
                 f"{dt.strftime('%H:%M')} {a} {h}" for dt, a, h in upcoming
             )
-            return next_day, next_str
+            return next_day, next_str, upcoming
 
-    return fmt_tr_day(now_tr + timedelta(days=1)), ""
+    return fmt_tr_day(now_tr + timedelta(days=1)), "", []
+
+
+def extract_matchup_pairs_from_html(page_html: str):
+    """Extract unordered NBA team-code pairs mentioned in a broadcast schedule page."""
+    if not page_html:
+        return set()
+    vis = re.sub(r"<script[^>]*>.*?</script>", "\n", page_html, flags=re.I | re.S)
+    vis = re.sub(r"<style[^>]*>.*?</style>", "\n", vis, flags=re.I | re.S)
+    vis = re.sub(r"</?(?:p|li|h[1-6]|div|br|tr|td|section|article)[^>]*>", "\n", vis, flags=re.I)
+    vis = html.unescape(re.sub(r"<[^>]+>", " ", vis))
+
+    team_names_sorted = sorted(TEAM_NAME_TO_CODE.keys(), key=len, reverse=True)
+    team_alt = "|".join(re.escape(tn) for tn in team_names_sorted)
+    pair_re = re.compile(rf"\b({team_alt})\s*(?:[-–—@]|vs\.?)\s*({team_alt})\b", re.I)
+
+    pairs = set()
+    for m in pair_re.finditer(vis):
+        c1 = TEAM_NAME_TO_CODE.get(re.sub(r"\s+", " ", m.group(1)).strip().lower())
+        c2 = TEAM_NAME_TO_CODE.get(re.sub(r"\s+", " ", m.group(2)).strip().lower())
+        if c1 and c2 and c1 != c2:
+            pairs.add(frozenset((c1, c2)))
+    return pairs
+
+
+def fetch_tr_broadcasts(upcoming_tuples):
+    """Match upcoming NBA fixtures with Turkish TV/streaming schedules (S Sport & Prime Video)."""
+    if not upcoming_tuples:
+        return {}
+
+    target_pairs = {}
+    for _, a, h in upcoming_tuples:
+        target_pairs[frozenset((a, h))] = f"{a}@{h}"
+
+    channel_sources = [
+        ("S Sport", [
+            "https://www.ssportplus.com/nba/",
+            "https://www.sporekrani.com/home/channel/s-sport",
+            "https://www.sporekrani.com/home/channel/s-sport-plus",
+            "https://www.sporekrani.com/home/channel/s-sport-2",
+        ]),
+        ("Prime Video", [
+            "https://www.sporekrani.com/home/channel/prime-video",
+        ]),
+    ]
+
+    found_map = {}
+
+    def fetch_page(url):
+        try:
+            r = requests.get(url, headers=HTML_HEADERS, timeout=15, allow_redirects=True)
+            if r.status_code == 200 and r.text:
+                return extract_matchup_pairs_from_html(r.text)
+        except Exception as exc:
+            print(f"Broadcast source skipped ({url}): {exc}")
+        return set()
+
+    for label, urls in channel_sources:
+        matched_pairs = set()
+        for u in urls:
+            matched_pairs |= fetch_page(u)
+        for pair in matched_pairs:
+            if pair in target_pairs:
+                key = target_pairs[pair]
+                lst = found_map.setdefault(key, [])
+                if label not in lst:
+                    lst.append(label)
+
+    # Secondary check on nereden-izlenir.com/lig/nba/ if either channel missed
+    if len(found_map) < len(upcoming_tuples):
+        try:
+            r = requests.get("https://nereden-izlenir.com/lig/nba/", headers=HTML_HEADERS, timeout=15)
+            if r.status_code == 200 and r.text:
+                vis = re.sub(r"<script[^>]*>.*?</script>", "\n", r.text, flags=re.I | re.S)
+                vis = re.sub(r"<style[^>]*>.*?</style>", "\n", vis, flags=re.I | re.S)
+                vis = re.sub(r"</?(?:tr|li|div|p|article)[^>]*>", "\n", vis, flags=re.I)
+                vis = html.unescape(re.sub(r"<[^>]+>", " ", vis))
+                for line in vis.splitlines():
+                    low = line.lower()
+                    if "s sport" not in low and "prime video" not in low:
+                        continue
+                    pairs = extract_matchup_pairs_from_html(line)
+                    for pair in pairs:
+                        if pair in target_pairs:
+                            key = target_pairs[pair]
+                            lst = found_map.setdefault(key, [])
+                            if "s sport" in low and "S Sport" not in lst:
+                                lst.append("S Sport")
+                            if "prime video" in low and "Prime Video" not in lst:
+                                lst.append("Prime Video")
+        except Exception as exc:
+            print(f"nereden-izlenir check skipped: {exc}")
+
+    print(f"TR broadcasts matched: {len(found_map)}/{len(upcoming_tuples)} fixtures")
+    return found_map
 
 
 def fmt_streak_tr(val: str) -> str:
@@ -861,11 +968,6 @@ def parse_byathlete_page(data):
         stl = get_num(["avgsteals"], ["STL"])
         tov = get_num(["avgturnovers"], ["TO", "TOV"])
         tpm = get_num(["avgthreepointfieldgoalsmade", "avgthreepointmade"], ["3PM"])
-        fgm = get_num(["avgfieldgoalsmade"], ["FGM"])
-        fga = get_num(["avgfieldgoalsattempted"], ["FGA"])
-        ftm = get_num(["avgfreethrowsmade"], ["FTM"])
-        fta = get_num(["avgfreethrowsattempted"], ["FTA"])
-        fg_pct = get_num(["fieldgoalpct"], ["FG%"])
 
         out.append({
             "pid": pid,
@@ -881,11 +983,6 @@ def parse_byathlete_page(data):
             "stl": stl,
             "tov": tov,
             "tpm": tpm,
-            "fgm": fgm,
-            "fga": fga,
-            "ftm": ftm,
-            "fta": fta,
-            "fgPct": fg_pct,
         })
     return out
 
@@ -904,198 +1001,7 @@ def top5_with_ties(players, key):
     return top
 
 
-def discover_nba_ladder_url(kind: str) -> str:
-    """Discover the latest official NBA.com Kia MVP Ladder or Kia Rookie Ladder article URL."""
-    slug = "kia-mvp-ladder" if kind == "mvp" else "kia-rookie-ladder"
-    cat_urls = [
-        f"https://www.nba.com/news/category/{slug}",
-        f"https://www.nba.com/news/{slug}",
-    ]
-    link_re = re.compile(rf'(?:https://www\.nba\.com)?(/news/{slug}-[a-z0-9-]+)', re.I)
-
-    for cat_url in cat_urls:
-        try:
-            r = requests.get(cat_url, headers=HTML_HEADERS, timeout=20, allow_redirects=True)
-            if r.status_code != 200 or not r.text:
-                continue
-            m_next = re.search(r'<script[^>]+id=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>', r.text, re.S)
-            if m_next:
-                for path in link_re.findall(m_next.group(1)):
-                    if "/category/" not in path:
-                        return "https://www.nba.com" + path
-            for path in link_re.findall(r.text):
-                if "/category/" not in path:
-                    return "https://www.nba.com" + path
-        except Exception as exc:
-            print(f"NBA.com category check failed ({cat_url}): {exc}")
-
-    q = 'site:nba.com/news "Kia MVP Ladder"' if kind == "mvp" else 'site:nba.com/news "Kia Rookie Ladder"'
-    try:
-        r = requests.get(
-            "https://news.google.com/rss/search",
-            params={"q": q, "hl": "en-US", "gl": "US", "ceid": "US:en"},
-            headers=RSS_HEADERS,
-            timeout=15,
-        )
-        if r.status_code == 200 and "<item>" in r.text:
-            root = ET.fromstring(r.text)
-            for item in root.findall(".//item")[:5]:
-                link = (item.findtext("link") or "").strip()
-                if link.startswith("https://"):
-                    try:
-                        rr = requests.get(link, headers=HTML_HEADERS, timeout=15, allow_redirects=True)
-                        if "nba.com/news/" in rr.url and slug in rr.url:
-                            return rr.url
-                    except Exception:
-                        continue
-    except Exception as exc:
-        print(f"Google News discovery skipped ({kind}): {exc}")
-
-    return ""
-
-
-def parse_ladder_article_html(page_html: str):
-    """Extract top 5 ranked players [(rank, name, team_code)] and article date from NBA.com HTML."""
-    pub_date = ""
-    for pat in (
-        r'"dateModified"\s*:\s*"([^"]+)"',
-        r'"datePublished"\s*:\s*"([^"]+)"',
-        r'<meta[^>]+property=["\']article:published_time["\'][^>]+content=["\']([^"\']+)["\']',
-    ):
-        m = re.search(pat, page_html, re.I)
-        if m:
-            pub_date = fmt_short_date_tr(m.group(1))
-            if pub_date:
-                break
-
-    chunks = []
-    m_next = re.search(r'<script[^>]+id=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>', page_html, re.S)
-    if m_next:
-        try:
-            nd = json.loads(m_next.group(1))
-            def walk(obj):
-                if isinstance(obj, str):
-                    if len(obj) > 30 and ("1." in obj or "2." in obj):
-                        chunks.append(obj)
-                elif isinstance(obj, list):
-                    for v in obj:
-                        walk(v)
-                elif isinstance(obj, dict):
-                    for v in obj.values():
-                        walk(v)
-            walk(nd)
-        except Exception:
-            pass
-
-    vis = re.sub(r"<script[^>]*>.*?</script>", "\n", page_html, flags=re.I | re.S)
-    vis = re.sub(r"<style[^>]*>.*?</style>", "\n", vis, flags=re.I | re.S)
-    vis = re.sub(r"</?(?:p|li|h[1-6]|div|br|tr)[^>]*>", "\n", vis, flags=re.I)
-    vis = re.sub(r"<[^>]+>", " ", vis)
-    vis = html.unescape(vis)
-    chunks.append(vis)
-
-    team_names_sorted = sorted(TEAM_NAME_TO_CODE.keys(), key=len, reverse=True)
-    team_alt = "|".join(re.escape(tn) for tn in team_names_sorted)
-    entry_re = re.compile(
-        rf"(?:^|\n|\*)\s*([1-5])\.\s+([A-Za-zÀ-ÖØ-öø-ÿŞşĞğİıÇçÖöÜüĆćČčĐđŠšŽž'\.\-\s]{{3,40}}?)\s*,\s*({team_alt})\b",
-        re.I | re.M,
-    )
-
-    best_map = {}
-    for blob in chunks:
-        text = re.sub(r"</?(?:p|li|h[1-6]|div|br)[^>]*>", "\n", blob, flags=re.I)
-        text = html.unescape(re.sub(r"<[^>]+>", " ", text))
-        found = {}
-        for m in entry_re.finditer(text):
-            rk = int(m.group(1))
-            if rk in found:
-                continue
-            pname = re.sub(r"\s+", " ", m.group(2)).strip(" -*")
-            tname = re.sub(r"\s+", " ", m.group(3)).strip().lower()
-            tcode = TEAM_NAME_TO_CODE.get(tname, "")
-            if pname and tcode:
-                found[rk] = (rk, pname, tcode)
-        if len(found) == 5:
-            best_map = found
-            break
-        if len(found) > len(best_map):
-            best_map = found
-
-    ranked = [best_map[k] for k in sorted(best_map.keys())]
-    return ranked, pub_date
-
-
-def fetch_nba_official_ladder(kind: str, all_players, bio_map, team_rec):
-    art_url = discover_nba_ladder_url(kind)
-    if not art_url:
-        print(f"NBA.com {kind} ladder URL not discovered")
-        return None, None
-
-    try:
-        r = requests.get(art_url, headers=HTML_HEADERS, timeout=20, allow_redirects=True)
-        r.raise_for_status()
-        ranked, pub_date = parse_ladder_article_html(r.text)
-    except Exception as exc:
-        print(f"NBA.com {kind} ladder fetch failed ({art_url}): {exc}")
-        return None, None
-
-    if len(ranked) < 5:
-        print(f"NBA.com {kind} ladder parsed only {len(ranked)}/5 entries from {art_url}")
-        return None, None
-
-    by_name = {}
-    for p in all_players:
-        nk = norm_name_key(p["name"])
-        if nk:
-            by_name[nk] = p
-
-    out = []
-    for rk, raw_name, tcode in ranked[:5]:
-        nk = norm_name_key(raw_name)
-        p = by_name.get(nk)
-        if not p:
-            parts = nk.split()
-            last = parts[-1] if parts else ""
-            if last:
-                for cand in all_players:
-                    if cand["team"] == tcode and norm_name_key(cand["name"]).endswith(last):
-                        p = cand
-                        break
-
-        if p:
-            pid = p["pid"]
-            pos = p["pos"] or (bio_map.get(pid, [""])[0] if pid in bio_map else "")
-            extra = team_rec.get(tcode, "") if kind == "mvp" else f"{p['gp']} maç"
-            out.append([
-                rk,
-                pid,
-                p["name"],
-                tcode or p["team"],
-                pos,
-                f"{p['pts']:.1f}",
-                f"{p['reb']:.1f}",
-                f"{p['ast']:.1f}",
-                extra,
-            ])
-        else:
-            out.append([
-                rk,
-                "",
-                raw_name,
-                tcode,
-                "",
-                "-",
-                "-",
-                "-",
-                team_rec.get(tcode, ""),
-            ])
-
-    meta = {"url": art_url, "date": pub_date, "src": "NBA.com"}
-    print(f"NBA.com official {kind} ladder loaded ({pub_date}): #1 {out[0][2]} ({art_url})")
-    return out, meta
-
-
-def fetch_leaders_and_awards(standings, bio_map, rookie_ids, existing):
+def fetch_leaders_and_player_stats(bio_map, existing):
     url = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete"
     qualified_map = {}
     all_map = {}
@@ -1174,73 +1080,256 @@ def fetch_leaders_and_awards(standings, bio_map, rookie_ids, existing):
     all_players = list(all_map.values())
     print(f"Season stats fetched: {len(qualified)} qualified, {len(all_players)} total players")
 
-    team_wp = {}
-    team_rec = {}
-    for conf_key in ("east", "west"):
-        for r in (standings or {}).get(conf_key) or []:
-            code, w, l = r[0], int(r[1]), int(r[2])
-            team_wp[code] = (w / (w + l)) if (w + l) > 0 else 0.5
-            team_rec[code] = f"{w}-{l}"
-
     leaders = existing.get("leaders")
     if qualified or all_players:
-        pool_for_leaders = qualified if len(qualified) >= 20 else all_players
+        pool = qualified if len(qualified) >= 20 else all_players
         leaders = {
             "off": {
-                "pts": top5_with_ties(pool_for_leaders, "pts"),
-                "ast": top5_with_ties(pool_for_leaders, "ast"),
-                "tpm": top5_with_ties(pool_for_leaders, "tpm"),
+                "pts": top5_with_ties(pool, "pts"),
+                "ast": top5_with_ties(pool, "ast"),
+                "tpm": top5_with_ties(pool, "tpm"),
             },
             "def": {
-                "reb": top5_with_ties(pool_for_leaders, "reb"),
-                "blk": top5_with_ties(pool_for_leaders, "blk"),
-                "stl": top5_with_ties(pool_for_leaders, "stl"),
+                "reb": top5_with_ties(pool, "reb"),
+                "blk": top5_with_ties(pool, "blk"),
+                "stl": top5_with_ties(pool, "stl"),
             },
         }
+    return leaders, all_map
 
-    # 1. Primary: Official NBA.com Kia MVP Ladder & Kia Rookie Ladder
-    mvp_top5, mvp_meta = fetch_nba_official_ladder("mvp", all_players, bio_map, team_rec)
-    rookie_top5, rookie_meta = fetch_nba_official_ladder("rookie", all_players, bio_map, team_rec)
 
-    # 2. Fallback: preserve previous official NBA.com ladder if temporarily unreachable
-    if not mvp_top5 and existing.get("mvp"):
-        mvp_top5 = existing.get("mvp")
-        mvp_meta = existing.get("mvpMeta")
-    if not rookie_top5 and existing.get("rookie"):
-        rookie_top5 = existing.get("rookie")
-        rookie_meta = existing.get("rookieMeta")
+INJURY_PARTS = [
+    (("achilles",), "Aşil Tendonu", "achilles"),
+    (("knee", "acl", "mcl", "meniscus", "patella"), "Diz", "knee"),
+    (("ankle",), "Ayak Bileği", "ankle"),
+    (("foot", "toe", "heel", "plantar", "metatarsal"), "Ayak", "foot"),
+    (("hamstring",), "Arka Adale", "muscle"),
+    (("calf",), "Baldır", "muscle"),
+    (("quad", "thigh"), "Üst Bacak", "muscle"),
+    (("groin", "adductor"), "Kasık", "muscle"),
+    (("hip", "pelvis", "glute"), "Kalça", "hip"),
+    (("back", "spine", "lumbar", "neck"), "Bel / Sırt", "back"),
+    (("shoulder", "rotator", "clavicle", "collarbone"), "Omuz", "shoulder"),
+    (("wrist",), "El Bileği", "hand"),
+    (("hand", "thumb", "finger", "knuckle"), "El / Parmak", "hand"),
+    (("elbow", "arm", "bicep", "tricep", "forearm"), "Dirsek / Kol", "arm"),
+    (("concussion", "head", "nose", "face", "eye", "jaw", "orbital", "mouth"), "Baş / Yüz", "head"),
+    (("rib", "chest", "abdominal", "oblique", "core", "sternum"), "Gövde / Kaburga", "torso"),
+    (("illness", "flu", "sick", "virus", "respiratory", "stomach", "migraine", "covid"), "Hastalık", "illness"),
+    (("rest", "load", "personal", "conditioning", "not injury"), "Dinlenme / Kişisel", "rest"),
+]
 
-    # 3. Last-resort statistical fallback only if nothing exists yet
-    if (not mvp_top5 or not rookie_top5) and all_players:
-        pool_for_leaders = qualified if len(qualified) >= 20 else all_players
-        max_gp = max((p["gp"] for p in all_players), default=25) or 25
+INJURY_DETAILS = [
+    ("acl", "Ön Çapraz Bağ"),
+    ("mcl", "İç Yan Bağ"),
+    ("meniscus", "Menisküs"),
+    ("concussion", "Beyin Sarsıntısı"),
+    ("surgery", "Ameliyat"),
+    ("tear", "Yırtık"),
+    ("torn", "Yırtık"),
+    ("fracture", "Kırık"),
+    ("broken", "Kırık"),
+    ("sprain", "Burkulma"),
+    ("strain", "Zorlanma"),
+    ("soreness", "Ağrı"),
+    ("contusion", "Ezilme"),
+    ("bruise", "Morarma"),
+    ("inflammation", "İltihaplanma"),
+    ("tendinitis", "Tendinit"),
+    ("tendonitis", "Tendinit"),
+    ("spasm", "Spazm"),
+    ("tightness", "Gerginlik"),
+    ("swelling", "Şişlik"),
+    ("dislocation", "Çıkık"),
+    ("impingement", "Sıkışma"),
+    ("management", "Yük Yönetimi"),
+]
 
-        if not mvp_top5:
-            def mvp_score(p):
-                impact = (
-                    p["pts"] + p["reb"] * 0.52 + p["ast"] * 0.78
-                    + p["stl"] * 1.15 + p["blk"] * 1.05 - p["tov"] * 0.85
-                    - max(0.0, p["fga"] - p["fgm"]) * 0.48
-                )
-                return impact * (0.68 + 0.56 * team_wp.get(p["team"], 0.45)) * (min(1.0, p["gp"] / max(1, max_gp * 0.88)) ** 0.45)
+STATUS_TR = {
+    "out": "Oynamayacak",
+    "day-to-day": "Günlük Takip",
+    "questionable": "Şüpheli",
+    "doubtful": "Zor",
+    "probable": "Muhtemel",
+    "suspension": "Cezalı",
+    "suspended": "Cezalı",
+}
 
-            mvp_sorted = sorted(pool_for_leaders, key=mvp_score, reverse=True)[:5]
-            mvp_top5 = [
-                [i, p["pid"], p["name"], p["team"], p["pos"], f"{p['pts']:.1f}", f"{p['reb']:.1f}", f"{p['ast']:.1f}", team_rec.get(p["team"], "")]
-                for i, p in enumerate(mvp_sorted, 1)
-            ]
-            mvp_meta = {"url": "https://www.nba.com/news/category/kia-mvp-ladder", "date": "", "src": "İstatistik"}
 
-        if not rookie_top5:
-            rk_cands = [p for p in all_players if p["pid"] in rookie_ids]
-            rk_sorted = sorted(rk_cands, key=lambda p: p["pts"] + p["reb"] * 0.6 + p["ast"] * 0.8, reverse=True)[:5]
-            rookie_top5 = [
-                [i, p["pid"], p["name"], p["team"], p["pos"], f"{p['pts']:.1f}", f"{p['reb']:.1f}", f"{p['ast']:.1f}", f"{p['gp']} maç"]
-                for i, p in enumerate(rk_sorted, 1)
-            ]
-            rookie_meta = {"url": "https://www.nba.com/news/category/kia-rookie-ladder", "date": "", "src": "İstatistik"}
+def classify_injury_tr(raw_type: str, raw_detail: str, raw_side: str, comment: str):
+    """Map ESPN injury fields into (Turkish label, icon_key, estimated_return_tr)."""
+    combined = f"{raw_type} {raw_detail} {comment}".lower()
+    part_tr = "Sakatlık"
+    icon = "general"
+    for kws, lbl, ic in INJURY_PARTS:
+        if any(k in combined for k in kws):
+            part_tr = lbl
+            icon = ic
+            break
 
-    return leaders, mvp_top5 or [], rookie_top5 or [], mvp_meta, rookie_meta
+    det_tr = ""
+    det_src = f"{raw_detail} {raw_type}".lower()
+    for k, lbl in INJURY_DETAILS:
+        if k in det_src:
+            det_tr = lbl
+            break
+    if not det_tr:
+        for k, lbl in INJURY_DETAILS:
+            if k in combined:
+                det_tr = lbl
+                break
+
+    side_tr = ""
+    s_low = str(raw_side or "").strip().lower()
+    if s_low == "left":
+        side_tr = "Sol "
+    elif s_low == "right":
+        side_tr = "Sağ "
+
+    if icon in ("illness", "rest"):
+        label = part_tr
+    elif det_tr and det_tr.lower() not in part_tr.lower():
+        label = f"{side_tr}{part_tr} ({det_tr})"
+    else:
+        label = f"{side_tr}{part_tr}"
+
+    return label.strip(), icon
+
+
+def format_return_tr(return_date: str, comment: str, status_low: str) -> str:
+    c_low = str(comment or "").lower()
+    if any(k in c_low for k in ("out for the season", "out for season", "season-ending", "miss the rest of the season")):
+        return "Sezonu kapattı"
+    if return_date:
+        dt_str = fmt_short_date_tr(return_date)
+        if dt_str:
+            return f"~{dt_str}"
+    if "indefinitely" in c_low:
+        return "Belirsiz"
+    if "day-to-day" in status_low or "questionable" in status_low or "probable" in status_low:
+        return "Maç saatinde netleşir"
+    m_wk = re.search(r"(\d+)(?:\s*(?:-|to)\s*(\d+))?\s*weeks?", c_low)
+    if m_wk:
+        return f"{m_wk.group(1)}-{m_wk.group(2)} hafta" if m_wk.group(2) else f"~{m_wk.group(1)} hafta"
+    m_mo = re.search(r"(\d+)(?:\s*(?:-|to)\s*(\d+))?\s*months?", c_low)
+    if m_mo:
+        return f"{m_mo.group(1)}-{m_mo.group(2)} ay" if m_mo.group(2) else f"~{m_mo.group(1)} ay"
+    return "Belirsiz"
+
+
+def fetch_injuries(now_tr: datetime, prev_games, upcoming_tuples, bio_map, all_stats_map, existing):
+    """Fetch ESPN NBA injuries -> daily report (today's teams/fresh injuries) + general star injuries."""
+    url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
+    try:
+        data = fetch_json(url, retries=2)
+    except Exception as exc:
+        print(f"Injuries fetch failed, preserving previous: {exc}")
+        return existing.get("injuries") or {"daily": [], "stars": []}
+
+    active_teams = set()
+    for g in prev_games or []:
+        active_teams.add(g[0])
+        active_teams.add(g[1])
+    for _, a, h in upcoming_tuples or []:
+        active_teams.add(a)
+        active_teams.add(h)
+
+    all_entries = []
+    for team_grp in data.get("injuries") or []:
+        grp_name = str(team_grp.get("displayName") or "").strip().lower()
+        grp_code = TEAM_NAME_TO_CODE.get(grp_name, "")
+        for inj in team_grp.get("injuries") or []:
+            ath = inj.get("athlete") or {}
+            pid = str(ath.get("id") or "").strip()
+            if not pid:
+                for lk in ath.get("links") or []:
+                    m_id = re.search(r"/id/(\d+)", str(lk.get("href") or ""))
+                    if m_id:
+                        pid = m_id.group(1)
+                        break
+            name = clean_name(ath.get("displayName") or ath.get("shortName") or "")
+            if not name:
+                continue
+
+            bio_e = bio_map.get(pid) if pid else None
+            tcode = norm_abbr(
+                (ath.get("team") or {}).get("abbreviation")
+                or (bio_e[3] if bio_e and len(bio_e) > 3 else "")
+                or grp_code
+            )
+            raw_pos = str((ath.get("position") or {}).get("abbreviation") or "").strip().upper()
+            pos = (bio_e[0] if bio_e and bio_e[0] in VALID_5POS else "") or normalize_5pos(raw_pos, bio_e[1] if bio_e else 0)
+
+            details = inj.get("details") or {}
+            raw_type = str(details.get("type") or "").strip()
+            raw_detail = str(details.get("detail") or "").strip()
+            raw_side = str(details.get("side") or "").strip()
+            ret_raw = str(details.get("returnDate") or "").strip()
+            comment = strip_html(inj.get("shortComment") or inj.get("longComment") or "")
+
+            status_raw = str(inj.get("status") or "").strip()
+            status_low = status_raw.lower()
+            status_tr = STATUS_TR.get(status_low, status_raw or "Sakat")
+
+            inj_label, icon = classify_injury_tr(raw_type, raw_detail, raw_side, comment)
+            ret_tr = format_return_tr(ret_raw, comment, status_low)
+
+            upd_raw = str(inj.get("date") or "").strip()
+            age_hours = 9999.0
+            if upd_raw:
+                try:
+                    dt_u = datetime.fromisoformat(upd_raw.replace("Z", "+00:00")).astimezone(TR_TZ)
+                    age_hours = max(0.0, (now_tr - dt_u).total_seconds() / 3600.0)
+                except Exception:
+                    pass
+
+            st = all_stats_map.get(pid) if pid else None
+            ppg = st["pts"] if st else 0.0
+            impact = (st["pts"] + st["reb"] * 0.6 + st["ast"] * 0.8) if st else 0.0
+            is_known_star = norm_name_key(name) in KNOWN_STARS
+            star_rank = impact + (24.0 if is_known_star else 0.0)
+
+            all_entries.append({
+                "pid": pid,
+                "name": name,
+                "team": tcode,
+                "pos": pos,
+                "status": status_tr,
+                "statusKey": "out" if status_low in ("out", "suspension", "suspended") else "dtd",
+                "type": inj_label,
+                "icon": icon,
+                "ret": ret_tr,
+                "ageHours": age_hours,
+                "inActiveGame": tcode in active_teams,
+                "starRank": star_rank,
+                "ppg": ppg,
+                "isKnownStar": is_known_star,
+            })
+
+    # 1. Daily injuries: fresh updates (<= 36h) or active-game teams updated within 72h
+    daily_cands = [
+        e for e in all_entries
+        if (e["ageHours"] <= 36.0) or (e["inActiveGame"] and e["ageHours"] <= 72.0)
+    ]
+    daily_cands.sort(key=lambda e: (0 if e["inActiveGame"] else 1, -e["starRank"], e["ageHours"]))
+    daily_list = [
+        [e["pid"], e["name"], e["team"], e["pos"], e["status"], e["statusKey"], e["type"], e["icon"], e["ret"]]
+        for e in daily_cands[:14]
+    ]
+
+    # 2. General star injuries: top players across the entire league who are currently injured
+    star_cands = [
+        e for e in all_entries
+        if e["isKnownStar"] or e["ppg"] >= 14.5 or e["starRank"] >= 22.0
+    ]
+    star_cands.sort(key=lambda e: (-e["starRank"], 0 if e["statusKey"] == "out" else 1))
+    stars_list = [
+        [e["pid"], e["name"], e["team"], e["pos"], e["status"], e["statusKey"], e["type"], e["icon"], e["ret"]]
+        for e in star_cands[:14]
+    ]
+
+    print(f"Injuries parsed: {len(all_entries)} total -> {len(daily_list)} daily, {len(stars_list)} stars")
+    return {"daily": daily_list, "stars": stars_list}
 
 
 def update_player_history(existing_phist, prev_games, det_list, now_tr: datetime):
@@ -1558,18 +1647,25 @@ def main():
     now_tr = datetime.now(TR_TZ)
     team_map = fetch_espn_team_map()
     depth_by_id, depth_by_name = fetch_depth_positions(team_map)
-    bio_map, rookie_ids = fetch_rosters_bio(team_map, depth_by_id, depth_by_name, existing.get("bio"))
+    bio_map = fetch_rosters_bio(team_map, depth_by_id, depth_by_name, existing.get("bio"))
 
     prev_games, det_list = fetch_prev_games(now_tr, bio_map, depth_by_id, depth_by_name)
-    next_day, next_str = fetch_next_games(now_tr)
+    next_day, next_str, upcoming_tuples = fetch_next_games(now_tr)
 
     if not prev_games and not next_str:
         raise RuntimeError("ESPN'den maç verisi alınamadı, mevcut nba-data.json korundu.")
 
+    tr_tv = fetch_tr_broadcasts(upcoming_tuples)
     standings = fetch_standings(existing.get("standings"))
     team_hist = fetch_team_histories(team_map, existing.get("teamHist"))
-    leaders, mvp_top5, rookie_top5, mvp_meta, rookie_meta = fetch_leaders_and_awards(
-        standings, bio_map, rookie_ids, existing
+    leaders, all_stats_map = fetch_leaders_and_player_stats(bio_map, existing)
+    injuries = fetch_injuries(
+        now_tr,
+        prev_games if prev_games else existing.get("prev", []),
+        upcoming_tuples,
+        bio_map,
+        all_stats_map,
+        existing,
     )
     player_hist = update_player_history(
         existing.get("playerHist"),
@@ -1586,11 +1682,9 @@ def main():
         "det": det_list if prev_games else existing.get("det", []),
         "nextDay": next_day,
         "next": next_str,
+        "trTv": tr_tv,
         "standings": standings,
-        "mvp": mvp_top5,
-        "mvpMeta": mvp_meta,
-        "rookie": rookie_top5,
-        "rookieMeta": rookie_meta,
+        "injuries": injuries,
         "leaders": leaders,
         "teamHist": team_hist,
         "bio": bio_map,
@@ -1605,7 +1699,8 @@ def main():
     print(
         f"Updated nba-data.json: {len(payload['prev'])} prev games, "
         f"{len(payload['next'].split(',')) if payload['next'] else 0} upcoming, "
-        f"{len(payload['teamHist'])} team histories, "
+        f"{len(payload['trTv'])} TR broadcasts, "
+        f"{len(payload['injuries']['daily'])} daily / {len(payload['injuries']['stars'])} star injuries, "
         f"{len(payload['news'])} news items."
     )
 
