@@ -657,7 +657,7 @@ def extract_matchup_pairs_from_html(page_html: str):
 
 
 def fetch_tr_broadcasts(upcoming_tuples):
-    """Match upcoming NBA fixtures with Turkish TV/streaming schedules (S Sport & Prime Video)."""
+    """Match upcoming NBA fixtures with Turkish TV/streaming schedules (S Sport)."""
     if not upcoming_tuples:
         return {}
 
@@ -671,9 +671,6 @@ def fetch_tr_broadcasts(upcoming_tuples):
             "https://www.sporekrani.com/home/channel/s-sport",
             "https://www.sporekrani.com/home/channel/s-sport-plus",
             "https://www.sporekrani.com/home/channel/s-sport-2",
-        ]),
-        ("Prime Video", [
-            "https://www.sporekrani.com/home/channel/prime-video",
         ]),
     ]
 
@@ -710,17 +707,15 @@ def fetch_tr_broadcasts(upcoming_tuples):
                 vis = html.unescape(re.sub(r"<[^>]+>", " ", vis))
                 for line in vis.splitlines():
                     low = line.lower()
-                    if "s sport" not in low and "prime video" not in low:
+                    if "s sport" not in low:
                         continue
                     pairs = extract_matchup_pairs_from_html(line)
                     for pair in pairs:
                         if pair in target_pairs:
                             key = target_pairs[pair]
                             lst = found_map.setdefault(key, [])
-                            if "s sport" in low and "S Sport" not in lst:
+                            if "S Sport" not in lst:
                                 lst.append("S Sport")
-                            if "prime video" in low and "Prime Video" not in lst:
-                                lst.append("Prime Video")
         except Exception as exc:
             print(f"nereden-izlenir check skipped: {exc}")
 
@@ -1146,13 +1141,13 @@ INJURY_DETAILS = [
 ]
 
 STATUS_TR = {
-    "out": "Oynamayacak",
-    "day-to-day": "Günlük Takip",
-    "questionable": "Şüpheli",
-    "doubtful": "Zor",
-    "probable": "Muhtemel",
-    "suspension": "Cezalı",
-    "suspended": "Cezalı",
+    "out": "OUT",
+    "day-to-day": "Day to Day",
+    "questionable": "Day to Day",
+    "doubtful": "Day to Day",
+    "probable": "Day to Day",
+    "suspension": "OUT",
+    "suspended": "OUT",
 }
 
 
@@ -1306,10 +1301,10 @@ def fetch_injuries(now_tr: datetime, prev_games, upcoming_tuples, bio_map, all_s
                 "isKnownStar": is_known_star,
             })
 
-    # 1. Daily injuries: fresh updates (<= 36h) or active-game teams updated within 72h
+    # 1. Daily injuries: strictly updated within the last 24 hours
     daily_cands = [
         e for e in all_entries
-        if (e["ageHours"] <= 36.0) or (e["inActiveGame"] and e["ageHours"] <= 72.0)
+        if e["ageHours"] <= 24.0
     ]
     daily_cands.sort(key=lambda e: (0 if e["inActiveGame"] else 1, -e["starRank"], e["ageHours"]))
     daily_list = [
