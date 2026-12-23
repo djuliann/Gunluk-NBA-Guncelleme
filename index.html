@@ -75,6 +75,35 @@ h2{margin:32px 0 14px;font-size:23px}
 .wl-pill{margin-left:auto;font-size:12px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--line) 45%,transparent);flex:none}
 .aw-src{font-size:12px;color:var(--ac);font-weight:700;text-decoration:none}
 .aw-src:hover{text-decoration:underline}
+.nx-wrap{display:flex;flex-direction:column;gap:8px}
+.nx-main{display:flex;gap:14px;align-items:center}
+.nx-main>b{font-size:20px;color:var(--ac);min-width:54px}
+.tv-row{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px solid var(--line)}
+.tv-b{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;letter-spacing:.2px;line-height:1.4}
+.tv-b svg{width:12px;height:12px;flex:none}
+.tv-ss{background:#e5393524;color:#ff7b78;border:1px solid #e5393555}
+.tv-pv{background:#00a8e124;color:#4fd1ff;border:1px solid #00a8e155}
+.inj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:18px}
+.inj-card h3{font-size:17px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.inj-card h3 small{font-size:12px;color:var(--mute);font-weight:500}
+.inj-list{display:flex;flex-direction:column;gap:4px}
+.inj-row{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;border-bottom:1px solid var(--line);text-align:left;transition:background .15s}
+.inj-row:last-child{border-bottom:0}
+.inj-row:hover{transform:none;background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.inj-row .pimg{width:36px;height:36px}
+.inj-info{flex:1;min-width:0}
+.inj-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-weight:700;font-size:14.5px}
+.inj-sub{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:3px;font-size:12px;color:var(--mute)}
+.inj-sub .tlg{width:16px;height:16px}
+.inj-type{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--ink);font-weight:600;font-size:12px}
+.inj-ic{display:inline-flex;width:15px;height:15px;color:var(--ac);flex:none}
+.inj-ic svg{width:15px;height:15px}
+.inj-right{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.inj-st{font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.inj-st.out{background:#ff7b9326;color:#ff7b93}
+.inj-st.dtd{background:#ffb74d26;color:#ffca7a}
+.inj-ret{font-size:11.5px;color:var(--mute);white-space:nowrap}
+.inj-empty{padding:14px 6px;color:var(--mute);font-size:14px}
 .tlg{width:26px;height:26px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 3px #0005)}
 .tbtn{display:inline-flex;align-items:center;gap:8px;padding:3px 7px;margin:-3px -7px;border-radius:10px;text-align:left;transition:background .15s}
 .tbtn:hover{transform:none;background:color-mix(in srgb,var(--ac) 18%,transparent)}
@@ -191,7 +220,7 @@ main{padding:16px 12px 28px;border-radius:22px}
 .sec{margin-top:18px}
 .sec-hd{padding:9px 13px;margin-bottom:10px}
 .sec-hd h2{font-size:19px}
-.nb,.nb.news-grid,.st-grid,.aw-grid,.ldr-cols{gap:12px}
+.nb,.nb.news-grid,.st-grid,.inj-grid,.ldr-cols{gap:12px}
 .box,.ldr-box{padding:14px}
 .tlg{width:22px;height:22px}
 .pimg{width:26px;height:26px}
@@ -366,7 +395,7 @@ try {
   if (cached && cached.u > DATA.u) DATA = cached;
 } catch (e) {}
 
-let secState = { prev: true, next: true, standings: true, leaders: true, news: true };
+let secState = { prev: true, next: true, standings: true, injuries: true, leaders: true, news: true };
 try {
   const s = JSON.parse(localStorage.nba_sec || 'null');
   if (s && typeof s === 'object') secState = Object.assign({}, secState, s);
@@ -401,29 +430,59 @@ function openDetail(el) {
   );
 }
 
-function awardsHtml(mvp, rookie, mvpMeta, rookieMeta) {
-  if ((!mvp || !mvp.length) && (!rookie || !rookie.length)) return '';
-  const metaHtml = meta => {
-    if (!meta) return '<small>İlk 5 · NBA.com</small>';
-    const txt = (meta.src || 'NBA.com') + (meta.date ? (' · ' + meta.date) : '');
-    return meta.url && String(meta.url).startsWith('https://')
-      ? `<a class="aw-src" href="${esc(meta.url)}" target="_blank" rel="noopener">${esc(txt)} ↗</a>`
-      : `<small>${esc(txt)}</small>`;
-  };
-  const card = (title, meta, rows) => {
-    if (!rows || !rows.length) return '';
-    const items = rows.map((r, idx) => {
-      const [rk, pid, name, team, pos, pts, reb, ast, extra] = r;
-      const b = (DATA.bio && pid) ? DATA.bio[pid] : null;
-      const p5 = norm5Pos(pos || (b ? b[0] : ''), b ? b[1] : 0);
-      return `<button class="aw-row ${idx === 0 ? 'top1' : ''}" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri"><span class="aw-rk">${rk}</span>${phead(pid)}<div class="aw-info"><div class="aw-name"><span>${esc(name)}</span>${posTag(p5)}</div><div class="aw-sub">${team ? tlogo(team) : ''}<span>${esc(TN[team] || team)}</span>${extra ? `<span>· ${esc(extra)}</span>` : ''}</div></div><div class="aw-stats"><b>${esc(pts)} SAY</b><small>${esc(reb)} RİB · ${esc(ast)} AST</small></div></button>`;
-    }).join('');
-    return `<div class="box aw-card"><h3><span>${title}</span>${metaHtml(meta)}</h3><div class="aw-list">${items}</div></div>`;
-  };
-  return `<div class="aw-grid">${card('🏆 MVP Sıralaması', mvpMeta, mvp)}${card('🌟 Çaylak (Rookie) Sıralaması', rookieMeta, rookie)}</div>`;
+function tvBadgesHtml(away, home) {
+  const map = DATA.trTv;
+  if (!map) return '';
+  const list = map[away + '@' + home] || map[home + '@' + away];
+  if (!list || !list.length) return '';
+  const tvIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8M12 18v3"/></svg>';
+  const pvIcon = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  const badges = list.map(ch => {
+    const isPv = /prime/i.test(ch);
+    return `<span class="tv-b ${isPv ? 'tv-pv' : 'tv-ss'}">${isPv ? pvIcon : tvIcon}${esc(ch)}</span>`;
+  }).join('');
+  return `<div class="tv-row">${badges}</div>`;
 }
 
-function standingsHtml(st, mvp, rookie, mvpMeta, rookieMeta) {
+function injIcon(kind) {
+  const icons = {
+    knee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3l1 7-2 4 1 7"/><path d="M14 3l-1 7 2 4-1 7"/><circle cx="12" cy="12" r="2.6"/></svg>',
+    ankle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10l-4 4a2 2 0 0 0 1.4 3.4H18a2 2 0 0 0 0-4h-3l-1-3V3"/><circle cx="11.5" cy="15.5" r="2"/></svg>',
+    foot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17c0-3 3-5 7-5h4a4 4 0 0 1 0 8H8a3 3 0 0 1-3-3z"/><path d="M9 12V6m4 6V7"/></svg>',
+    achilles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3v12l-5 4h13"/><path d="M14 6l-3 5 3 2-3 4"/></svg>',
+    muscle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16c1-5 4-9 7-9s6 4 7 9"/><path d="M8 15c1-3 2.5-5 4-5s3 2 4 5"/><path d="M12 7v11"/></svg>',
+    hip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8c2-2 12-2 14 0l-2 7c-2 2-8 2-10 0z"/><path d="M9 15l-1 6m7-6l1 6"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M8 6h8M7 10h10M8 14h8M9 18h6"/></svg>',
+    shoulder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="2.5"/><path d="M5 14c0-3 3-5 7-5s7 2 7 5v5H5z"/><circle cx="7.5" cy="12" r="2"/></svg>',
+    hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12V5a1.5 1.5 0 0 1 3 0v5m0-6a1.5 1.5 0 0 1 3 0v6m0-5a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6H9a4 4 0 0 1-4-4v-3a1.5 1.5 0 0 1 3 0"/></svg>',
+    arm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19l5-7-3-7"/><path d="M18 19l-7-7"/><circle cx="11" cy="12" r="2.2"/></svg>',
+    head: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="11" r="6"/><path d="M9 19h6M12 8v3m0 3h.01"/></svg>',
+    torso: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h10l2 6-2 8H7l-2-8z"/><path d="M9 10h6M9 14h6"/></svg>',
+    illness: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 11v5"/></svg>',
+    rest: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></svg>',
+    general: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>'
+  };
+  return `<span class="inj-ic" aria-hidden="true">${icons[kind] || icons.general}</span>`;
+}
+
+function injuriesHtml(inj) {
+  const daily = (inj && inj.daily) ? inj.daily : [];
+  const stars = (inj && inj.stars) ? inj.stars : [];
+  const renderRows = (rows, emptyMsg) => {
+    if (!rows.length) return `<p class="inj-empty">${esc(emptyMsg)}</p>`;
+    return `<div class="inj-list">${rows.map(r => {
+      const [pid, name, team, pos, status, statusKey, type, icon, ret] = r;
+      const b = (DATA.bio && pid) ? DATA.bio[pid] : null;
+      const p5 = norm5Pos(pos || (b ? b[0] : ''), b ? b[1] : 0);
+      return `<button class="inj-row" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri">${phead(pid)}<div class="inj-info"><div class="inj-top"><span>${esc(name)}</span>${posTag(p5)}</div><div class="inj-sub">${team ? tlogo(team) : ''}<span>${esc(team)}</span><span class="inj-type">${injIcon(icon)}<span>${esc(type)}</span></span></div></div><div class="inj-right"><span class="inj-st ${statusKey === 'out' ? 'out' : 'dtd'}">${esc(status)}</span><span class="inj-ret">Dönüş: ${esc(ret || 'Belirsiz')}</span></div></button>`;
+    }).join('')}</div>`;
+  };
+  const body = `<p class="sub">Oyuncu detayları için isme dokun · Sakatlık türü ve tahmini dönüşler her sabah güncellenir.</p><div class="inj-grid"><div class="box inj-card"><h3><span>Günün Maçları & Yeni Sakatlıklar</span><small>${daily.length} oyuncu</small></h3>${renderRows(daily, 'Bugünkü maçlarda yeni sakatlık bildirimi yok.')}</div><div class="box inj-card"><h3><span>Genel Sakatlık Raporu (Yıldızlar)</span><small>${stars.length} oyuncu</small></h3>${renderRows(stars, 'Yıldız oyuncu sakatlık verisi günlük güncelleme sonrası burada görünür.')}</div></div>`;
+  const meta = (daily.length || stars.length) ? `${daily.length} günlük · ${stars.length} yıldız` : 'Günlük · Genel';
+  return sectionWrap('injuries', 'Günlük sakatlık raporu', meta, body);
+}
+
+function standingsHtml(st) {
   if (!st || ((!st.east || !st.east.length) && (!st.west || !st.west.length))) return '';
   const tbl = (title, rows) => {
     if (!rows || !rows.length) return '';
@@ -440,7 +499,7 @@ function standingsHtml(st, mvp, rookie, mvpMeta, rookieMeta) {
     'standings',
     'Puan durumu',
     'Doğu · Batı',
-    `<p class="sub">Sezon başından beri tüm maçları görmek için bir takıma dokun.</p><div class="st-grid">${tbl('Doğu Konferansı', st.east)}${tbl('Batı Konferansı', st.west)}</div>${awardsHtml(mvp, rookie, mvpMeta, rookieMeta)}`
+    `<p class="sub">Sezon başından beri tüm maçları görmek için bir takıma dokun.</p><div class="st-grid">${tbl('Doğu Konferansı', st.east)}${tbl('Batı Konferansı', st.west)}</div>`
   );
 }
 
@@ -533,7 +592,8 @@ function nbaView() {
     ? nextList.map(x => {
         const [t, a, h] = x.split(' ');
         const wla = wlOf(a), wlh = wlOf(h);
-        return `<div class="box nx"><b>${esc(t)}</b><div class="nx-teams"><div class="nx-row"><span class="nx-at"></span>${tmBtn(a)}${wla ? `<span class="wl-pill">${esc(wla)}</span>` : ''}</div><div class="nx-row"><span class="nx-at">@</span>${tmBtn(h)}${wlh ? `<span class="wl-pill">${esc(wlh)}</span>` : ''}</div></div></div>`;
+        const tv = tvBadgesHtml(a, h);
+        return `<div class="box nx-wrap"><div class="nx-main"><b>${esc(t)}</b><div class="nx-teams"><div class="nx-row"><span class="nx-at"></span>${tmBtn(a)}${wla ? `<span class="wl-pill">${esc(wla)}</span>` : ''}</div><div class="nx-row"><span class="nx-at">@</span>${tmBtn(h)}${wlh ? `<span class="wl-pill">${esc(wlh)}</span>` : ''}</div></div></div>${tv}</div>`;
       }).join('')
     : '<p class="box">Yaklaşan maç bulunamadı.</p>';
   const newsList = n.news || [];
@@ -544,7 +604,8 @@ function nbaView() {
   return `<header><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></header>`
     + sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`)
     + sectionWrap('next', 'Sıradaki maçlar' + (n.nextDay ? ', ' + esc(n.nextDay) : ''), nextList.length ? (nextList.length + ' maç') : '', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${next}</div>`)
-    + standingsHtml(n.standings, n.mvp, n.rookie, n.mvpMeta, n.rookieMeta)
+    + standingsHtml(n.standings)
+    + injuriesHtml(n.injuries)
     + leadersHtml(n.leaders)
     + sectionWrap('news', 'Haberler', newsList.length ? (newsList.length + ' haber') : '', `<div class="nb news-grid">${news}</div>`);
 }
