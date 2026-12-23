@@ -148,9 +148,17 @@ h2{margin:32px 0 14px;font-size:23px}
 .st-tbl th:nth-child(1),.st-tbl td:nth-child(1){text-align:center;width:28px;color:var(--mute);font-weight:700}
 .st-tbl th:nth-child(2),.st-tbl td:nth-child(2){text-align:left}
 .st-tbl .tlg{width:22px;height:22px}
-.st-tbl tr.po td:first-child{color:var(--ac)}
-.st-tbl tr.cut-po td{border-bottom:2px dashed color-mix(in srgb,var(--ac) 65%,transparent)}
-.st-tbl tr.cut-pi td{border-bottom:2px dashed var(--mute)}
+.st-leg{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700}
+.st-leg-po{color:#52d3a0;display:inline-flex;align-items:center;gap:5px}
+.st-leg-po::before{content:"";width:8px;height:8px;border-radius:50%;background:#52d3a0;box-shadow:0 0 6px #52d3a088}
+.st-leg-pi{color:#ffca7a;display:inline-flex;align-items:center;gap:5px}
+.st-leg-pi::before{content:"";width:8px;height:8px;border-radius:50%;background:#ffca7a;box-shadow:0 0 6px #ffca7a88}
+.st-tbl tr.po td:first-child{color:#52d3a0;box-shadow:inset 3px 0 0 #52d3a0}
+.st-tbl tr.po{background:#52d3a00b}
+.st-tbl tr.pi td:first-child{color:#ffca7a;box-shadow:inset 3px 0 0 #ffca7a}
+.st-tbl tr.pi{background:#ffca7a0b}
+.st-tbl tr.cut-po td{border-bottom:2px dashed #52d3a099}
+.st-tbl tr.cut-pi td{border-bottom:2px dashed #ffca7a99}
 .st-tbl tr[data-team]{cursor:pointer;transition:background .15s}
 .st-tbl tr[data-team]:hover{background:color-mix(in srgb,var(--ac) 14%,transparent)}
 .st-tbl .sr-w,.res-w{color:#52d3a0;font-weight:700}
@@ -572,11 +580,11 @@ function standingsHtml(st) {
     const body = rows.map((r, idx) => {
       const [code, w, l, pct, gb, strk, l10] = r;
       const rank = idx + 1;
-      const cls = [rank <= 6 ? 'po' : '', rank === 6 ? 'cut-po' : '', rank === 10 ? 'cut-pi' : ''].filter(Boolean).join(' ');
+      const cls = [rank <= 6 ? 'po' : (rank <= 10 ? 'pi' : ''), rank === 6 ? 'cut-po' : '', rank === 10 ? 'cut-pi' : ''].filter(Boolean).join(' ');
       const sc = String(strk || '').startsWith('G') ? 'sr-w' : (String(strk || '').startsWith('M') ? 'sr-l' : '');
       return `<tr class="${cls}" data-team="${esc(code)}" title="${esc(TN[code] || code)} sezon maçları"><td>${rank}</td><td><span class="tm">${tlogo(code)}<span><b>${esc(code)}</b> <small>${TN[code] || ''}</small></span></span></td><td>${w}</td><td>${l}</td><td>${esc(pct)}</td><td>${esc(gb)}</td><td>${esc(l10 || '-')}</td><td class="${sc}">${esc(strk || '-')}</td></tr>`;
     }).join('');
-    return `<div class="box st-card"><h3>${title}<small>İlk 6 Playoff · 7–10 Play-In</small></h3><div class="scroll"><table class="st-tbl"><tr><th>#</th><th>Takım</th><th>G</th><th>M</th><th>%</th><th>Fark</th><th>S10</th><th>Seri</th></tr>${body}</table></div></div>`;
+    return `<div class="box st-card"><h3><span>${title}</span><span class="st-leg"><span class="st-leg-po">İlk 6 Playoff</span><span class="st-leg-pi">7–10 Play-In</span></span></h3><div class="scroll"><table class="st-tbl"><tr><th>#</th><th>Takım</th><th>G</th><th>M</th><th>%</th><th>Fark</th><th>S10</th><th>Seri</th></tr>${body}</table></div></div>`;
   };
   return sectionWrap(
     'standings',
