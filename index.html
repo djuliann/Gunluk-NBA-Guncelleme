@@ -979,6 +979,55 @@ async function openTeamModal(code) {
   }
 }
 
+function boxFromSaved(b) {
+  if (!b || !b.p) return null;
+  const parseP = pStr => String(pStr || '').split(';').filter(Boolean).map(r => r.split(','));
+  const p0 = parseP(b.p[0]);
+  const p1 = parseP(b.p[1]);
+  let mvpObj = { name: b.s || '', pid: '', pos: '', team: '', row: null };
+  [[p0, b.a], [p1, b.h]].forEach(([arr, tc]) => {
+    arr.forEach(c => {
+      if (c[0] === b.s) {
+        const hid = c[12] || '';
+        const bioE = (DATA.bio && hid) ? DATA.bio[hid] : null;
+        mvpObj = { name: c[0], pid: hid, pos: norm5Pos(c[13] || (bioE ? bioE[0] : ''), bioE ? bioE[1] : 0), team: tc, row: c };
+      }
+    });
+  });
+  return {
+    awayCode: b.a,
+    homeCode: b.h,
+    awayQ: b.aq || [],
+    homeQ: b.hq || [],
+    dateLbl: b.d || '',
+    teamStats: [String((b.t && b.t[0]) || '').split(','), String((b.t && b.t[1]) || '').split(',')],
+    players: [p0, p1],
+    dnp: [(b.dnp && b.dnp[0]) || [], (b.dnp && b.dnp[1]) || []],
+    mvp: mvpObj
+  };
+}
+
+function findSavedBox(eid, code, gameRow) {
+  const boxes = DATA.boxes;
+  if (!boxes) return null;
+  if (eid && boxes[eid]) return boxFromSaved(boxes[eid]);
+  if (code && gameRow) {
+    const [dt, opp, home, ms, os] = gameRow;
+    const sum = q => (q || []).reduce((a, b) => a + (+b || 0), 0);
+    const vals = Object.values(boxes);
+    for (let i = 0; i < vals.length; i++) {
+      const b = vals[i];
+      if (!b) continue;
+      const aTot = sum(b.aq), hTot = sum(b.hq);
+      const matchHome = home && b.h === code && b.a === opp && hTot === +ms && aTot === +os;
+      const matchAway = !home && b.a === code && b.h === opp && aTot === +ms && hTot === +os;
+      if (matchHome || matchAway) return boxFromSaved(b);
+      if (dt && b.d === dt && ((b.h === code && b.a === opp) || (b.a === code && b.h === opp))) return boxFromSaved(b);
+    }
+  }
+  return null;
+}
+
 function buildBoxFromLocalDet(prevIdx) {
   const g = DATA.prev && DATA.prev[prevIdx];
   const d = DATA.det && DATA.det[prevIdx];
@@ -1231,6 +1280,14 @@ function renderGameBoxModal(box, backTeamCode, loading, err) {
 async function openGameBoxModal(eid, backTeamCode, gameRow) {
   activeTeamModalCode = '';
   modalBackFn = backTeamCode ? () => openTeamModal(backTeamCode) : null;
+
+  // 0. Instant match from pre-cached season boxes inside nba-data.json (zero ESPN call, works everywhere)
+  const savedBox = findSavedBox(eid, backTeamCode, gameRow);
+  if (savedBox) {
+    renderGameBoxModal(savedBox, backTeamCode, false, '');
+    if (!modal.open) modal.showModal();
+    return;
+  }
 
   // 1. Instant match against yesterday's local boxscores if available
   const localBox = findLocalPrevMatch(backTeamCode, gameRow);
@@ -1637,7 +1694,7 @@ async function loadFresh() {
     const fresh = await r.json();
     if (fresh && fresh.prev) {
       DATA = fresh;
-      try { localStorage.nba_cache = JSON.stringify(fresh); } catch (e) {}
+      try { const slim = Object.assign({}, fresh); delete slim.boxes; localStorage.nba_cache = JSON.stringify(slim); } catch (e) {}
       if (gm !== null && (!DATA.prev || !DATA.prev[gm])) gm = null;
       render();
     }
