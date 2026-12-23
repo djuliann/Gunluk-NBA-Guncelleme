@@ -431,34 +431,73 @@ def game_score(pts, fgm, fga, ftm, fta, oreb, dreb, stl, ast, blk, pf, tov) -> f
     )
 
 
-def extract_players(player_block, bio_map=None, depth_by_id=None, depth_by_name=None):
+def is_coach_decision_reason(reason: str) -> bool:
+    r = str(reason or "").strip().lower()
+    if not r:
+        return True
+    if "coach" in r or "not with team" in r or "trade" in r or "g league" in r:
+        return True
+    return False
+
+
+def extract_players(player_block, bio_map=None, depth_by_id=None, depth_by_name=None, team_inj_by_pid=None, team_inj_by_name=None):
     rows = []
+    dnp_rows = []
+    seen_pids = set()
+    seen_names = set()
     best_name = ""
     best_gmsc = -1e9
     stat_groups = (player_block or {}).get("statistics") or []
     if not stat_groups:
-        return "", best_name, best_gmsc
+        return "", best_name, best_gmsc, dnp_rows
 
     sg = stat_groups[0]
     labels = [str(x).upper() for x in (sg.get("labels") or sg.get("names") or [])]
     athletes = sg.get("athletes") or []
 
     for a in athletes:
-        if a.get("didNotPlay"):
-            continue
-        raw_stats = a.get("stats") or []
-        if not raw_stats or len(raw_stats) < 5:
-            continue
-        sm = {labels[i]: raw_stats[i] for i in range(min(len(labels), len(raw_stats)))}
-
-        minutes_raw = sm.get("MIN", "0")
-        minutes = to_int(minutes_raw, 0)
-        if str(minutes_raw).strip() in ("", "--", "0", "0:00"):
-            continue
-
         ath = a.get("athlete") or {}
         name = clean_name(ath.get("displayName", ""))
         if not name:
+            continue
+        ath_id = str(ath.get("id") or "").strip()
+        hs_href = str((ath.get("headshot") or {}).get("href") or "").strip()
+        head_ref = ath_id if ath_id.isdigit() else (hs_href if hs_href.startswith("https://") else "")
+        head_ref = re.sub(r"[,;]+", "", head_ref)
+
+        bio_entry = (bio_map or {}).get(ath_id)
+        h_cm = bio_entry[1] if bio_entry and len(bio_entry) > 1 else 0
+        raw_box_pos = str((ath.get("position") or {}).get("abbreviation") or "").strip().upper()
+        pos = (
+            (depth_by_id or {}).get(ath_id)
+            or (depth_by_name or {}).get(norm_name_key(name))
+            or (bio_entry[0] if bio_entry and bio_entry[0] in VALID_5POS else "")
+            or normalize_5pos(raw_box_pos, h_cm)
+        )
+        pos = re.sub(r"[,;]+", "", pos)
+
+        raw_stats = a.get("stats") or []
+        sm = {labels[i]: raw_stats[i] for i in range(min(len(labels), len(raw_stats)))} if raw_stats else {}
+        minutes_raw = sm.get("MIN", "0")
+        minutes = to_int(minutes_raw, 0)
+        is_dnp = bool(a.get("didNotPlay")) or len(raw_stats) < 5 or str(minutes_raw).strip() in ("", "--", "0", "0:00")
+
+        nk = norm_name_key(name)
+        if ath_id:
+            seen_pids.add(ath_id)
+        if nk:
+            seen_names.add(nk)
+
+        if is_dnp:
+            reason_raw = strip_html(a.get("reason") or "")
+            inj_info = (team_inj_by_pid or {}).get(ath_id) or (team_inj_by_name or {}).get(nk)
+            if inj_info:
+                dnp_rows.append([head_ref, name, pos, "inj", inj_info])
+            elif reason_raw and not is_coach_decision_reason(reason_raw):
+                lbl, _ = classify_injury_tr(reason_raw, "", "", reason_raw)
+                dnp_rows.append([head_ref, name, pos, "inj", lbl])
+            else:
+                dnp_rows.append([head_ref, name, pos, "cd", "Koçun kararı"])
             continue
 
         pts = to_int(sm.get("PTS", 0))
@@ -489,22 +528,6 @@ def extract_players(player_block, bio_map=None, depth_by_id=None, depth_by_name=
             best_gmsc = gmsc
             best_name = name
 
-        ath_id = str(ath.get("id") or "").strip()
-        hs_href = str((ath.get("headshot") or {}).get("href") or "").strip()
-        head_ref = ath_id if ath_id.isdigit() else (hs_href if hs_href.startswith("https://") else "")
-        head_ref = re.sub(r"[,;]+", "", head_ref)
-
-        bio_entry = (bio_map or {}).get(ath_id)
-        h_cm = bio_entry[1] if bio_entry and len(bio_entry) > 1 else 0
-        raw_box_pos = str((ath.get("position") or {}).get("abbreviation") or "").strip().upper()
-        pos = (
-            (depth_by_id or {}).get(ath_id)
-            or (depth_by_name or {}).get(norm_name_key(name))
-            or (bio_entry[0] if bio_entry and bio_entry[0] in VALID_5POS else "")
-            or normalize_5pos(raw_box_pos, h_cm)
-        )
-        pos = re.sub(r"[,;]+", "", pos)
-
         row = ",".join([
             name, str(minutes), str(pts), str(reb), str(ast),
             str(stl), str(blk), str(tov), fg, tp, ft, pm, head_ref, pos,
@@ -512,10 +535,39 @@ def extract_players(player_block, bio_map=None, depth_by_id=None, depth_by_name=
         rows.append((minutes, pts, row))
 
     rows.sort(key=lambda x: (x[0], x[1]), reverse=True)
-    return ";".join(r[2] for r in rows), best_name, best_gmsc
+    # Sort DNP: Coach's Decision first, then Injured
+    dnp_rows.sort(key=lambda x: (0 if x[3] == "cd" else 1, x[1]))
+    return ";".join(r[2] for r in rows), best_name, best_gmsc, dnp_rows
 
 
-def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_name=None):
+def parse_summary_injuries(summary, away_code, home_code, bio_map=None):
+    """Extract game-specific injured players from ESPN summary['injuries'] by team."""
+    by_team = {away_code: [], home_code: []}
+    for grp in (summary or {}).get("injuries") or []:
+        tcode = norm_abbr((grp.get("team") or {}).get("abbreviation", ""))
+        if tcode not in by_team:
+            continue
+        for inj in grp.get("injuries") or []:
+            ath = inj.get("athlete") or {}
+            pid = str(ath.get("id") or "").strip()
+            name = clean_name(ath.get("displayName") or ath.get("shortName") or "")
+            if not name:
+                continue
+            status_low = str(inj.get("status") or "").strip().lower()
+            details = inj.get("details") or {}
+            raw_type = str(details.get("type") or "").strip()
+            raw_detail = str(details.get("detail") or "").strip()
+            raw_side = str(details.get("side") or "").strip()
+            comment = strip_html(inj.get("shortComment") or inj.get("longComment") or "")
+            lbl, _ = classify_injury_tr(raw_type, raw_detail, raw_side, comment)
+            bio_e = (bio_map or {}).get(pid) if pid else None
+            raw_pos = str((ath.get("position") or {}).get("abbreviation") or "").strip().upper()
+            pos = (bio_e[0] if bio_e and bio_e[0] in VALID_5POS else "") or normalize_5pos(raw_pos, bio_e[1] if bio_e else 0)
+            by_team[tcode].append((pid, name, pos, lbl, status_low))
+    return by_team
+
+
+def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_name=None, league_inj_by_team=None):
     base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
     for days_ago in range(1, 5):
         target = (now_tr - timedelta(days=days_ago)).strftime("%Y%m%d")
@@ -566,15 +618,61 @@ def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_
                             return it
                     return None
 
+                sum_inj = parse_summary_injuries(summary, away_code, home_code, bio_map)
+
+                def build_team_inj_lookup(tcode):
+                    by_pid = {}
+                    by_name = {}
+                    extra_list = []
+                    for pid, nm, pos, lbl, st_low in sum_inj.get(tcode) or []:
+                        if pid:
+                            by_pid[pid] = lbl
+                        nk = norm_name_key(nm)
+                        if nk:
+                            by_name[nk] = lbl
+                        if st_low in ("out", "doubtful", "day-to-day", "questionable", "suspension", "suspended"):
+                            extra_list.append((pid, nm, pos, lbl))
+                    for pid, nm, pos, lbl, st_key in (league_inj_by_team or {}).get(tcode) or []:
+                        if pid and pid not in by_pid:
+                            by_pid[pid] = lbl
+                        nk = norm_name_key(nm)
+                        if nk and nk not in by_name:
+                            by_name[nk] = lbl
+                        if st_key == "out":
+                            extra_list.append((pid, nm, pos, lbl))
+                    return by_pid, by_name, extra_list
+
+                def merge_missing_inj(played_str, dnp_list, extra_list):
+                    played_names = {norm_name_key(r.split(",")[0]) for r in str(played_str).split(";") if r}
+                    dnp_pids = {x[0] for x in dnp_list if x[0]}
+                    dnp_names = {norm_name_key(x[1]) for x in dnp_list}
+                    out = list(dnp_list)
+                    for pid, nm, pos, lbl in extra_list:
+                        nk = norm_name_key(nm)
+                        if nk in played_names or nk in dnp_names or (pid and pid in dnp_pids):
+                            continue
+                        if pid:
+                            dnp_pids.add(pid)
+                        dnp_names.add(nk)
+                        out.append([pid, nm, pos, "inj", lbl])
+                    out.sort(key=lambda x: (0 if x[3] == "cd" else 1, x[1]))
+                    return out
+
                 t_away = match_by_code(bx_teams, away_code, "away")
                 t_home = match_by_code(bx_teams, home_code, "home")
                 p_away = match_by_code(bx_players, away_code, "away")
                 p_home = match_by_code(bx_players, home_code, "home")
 
+                inj_a_pid, inj_a_name, inj_a_extra = build_team_inj_lookup(away_code)
+                inj_h_pid, inj_h_name, inj_h_extra = build_team_inj_lookup(home_code)
+
                 ts_away = extract_team_stats_line((t_away or {}).get("statistics"))
                 ts_home = extract_team_stats_line((t_home or {}).get("statistics"))
-                pl_away, best_a, gm_a = extract_players(p_away, bio_map, depth_by_id, depth_by_name)
-                pl_home, best_h, gm_h = extract_players(p_home, bio_map, depth_by_id, depth_by_name)
+                pl_away, best_a, gm_a, dnp_a = extract_players(p_away, bio_map, depth_by_id, depth_by_name, inj_a_pid, inj_a_name)
+                pl_home, best_h, gm_h, dnp_h = extract_players(p_home, bio_map, depth_by_id, depth_by_name, inj_h_pid, inj_h_name)
+
+                dnp_a = merge_missing_inj(pl_away, dnp_a, inj_a_extra)
+                dnp_h = merge_missing_inj(pl_home, dnp_h, inj_h_extra)
 
                 star = best_a if gm_a >= gm_h else best_h
                 if pl_away or pl_home:
@@ -582,6 +680,7 @@ def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_
                         "s": star,
                         "t": [ts_away, ts_home],
                         "p": [pl_away, pl_home],
+                        "dnp": [dnp_a, dnp_h],
                     })
                 else:
                     det_list.append(None)
@@ -1219,7 +1318,7 @@ def fetch_injuries(now_tr: datetime, prev_games, upcoming_tuples, bio_map, all_s
         data = fetch_json(url, retries=2)
     except Exception as exc:
         print(f"Injuries fetch failed, preserving previous: {exc}")
-        return existing.get("injuries") or {"daily": [], "stars": []}
+        return (existing.get("injuries") or {"daily": [], "stars": []}), {}
 
     active_teams = set()
     for g in prev_games or []:
@@ -1324,7 +1423,11 @@ def fetch_injuries(now_tr: datetime, prev_games, upcoming_tuples, bio_map, all_s
     ]
 
     print(f"Injuries parsed: {len(all_entries)} total -> {len(daily_list)} daily, {len(stars_list)} stars")
-    return {"daily": daily_list, "stars": stars_list}
+    by_team = {}
+    for e in all_entries:
+        if e["team"]:
+            by_team.setdefault(e["team"], []).append((e["pid"], e["name"], e["pos"], e["type"], e["statusKey"]))
+    return {"daily": daily_list, "stars": stars_list}, by_team
 
 
 def update_player_history(existing_phist, prev_games, det_list, now_tr: datetime):
@@ -1342,7 +1445,9 @@ def update_player_history(existing_phist, prev_games, det_list, now_tr: datetime
             opp = away_c if is_home else home_c
             at_vs = "vs" if is_home else "@"
             my_s, op_s = (h_tot, a_tot) if is_home else (a_tot, h_tot)
-            res = f"{'G' if my_s > op_s else 'M'} {my_s}-{op_s}"
+            ot_n = max(len(away_q), len(home_q)) - 4
+            ot_sfx = "" if ot_n <= 0 else (" OT" if ot_n == 1 else f" {ot_n}OT")
+            res = f"{'G' if my_s > op_s else 'M'} {my_s}-{op_s}{ot_sfx}"
             for row_s in str(p_str).split(";"):
                 if not row_s:
                     continue
@@ -1644,8 +1749,17 @@ def main():
     depth_by_id, depth_by_name = fetch_depth_positions(team_map)
     bio_map = fetch_rosters_bio(team_map, depth_by_id, depth_by_name, existing.get("bio"))
 
-    prev_games, det_list = fetch_prev_games(now_tr, bio_map, depth_by_id, depth_by_name)
     next_day, next_str, upcoming_tuples = fetch_next_games(now_tr)
+    leaders, all_stats_map = fetch_leaders_and_player_stats(bio_map, existing)
+    injuries, league_inj_by_team = fetch_injuries(
+        now_tr,
+        existing.get("prev", []),
+        upcoming_tuples,
+        bio_map,
+        all_stats_map,
+        existing,
+    )
+    prev_games, det_list = fetch_prev_games(now_tr, bio_map, depth_by_id, depth_by_name, league_inj_by_team)
 
     if not prev_games and not next_str:
         raise RuntimeError("ESPN'den maç verisi alınamadı, mevcut nba-data.json korundu.")
@@ -1653,15 +1767,6 @@ def main():
     tr_tv = fetch_tr_broadcasts(upcoming_tuples)
     standings = fetch_standings(existing.get("standings"))
     team_hist = fetch_team_histories(team_map, existing.get("teamHist"))
-    leaders, all_stats_map = fetch_leaders_and_player_stats(bio_map, existing)
-    injuries = fetch_injuries(
-        now_tr,
-        prev_games if prev_games else existing.get("prev", []),
-        upcoming_tuples,
-        bio_map,
-        all_stats_map,
-        existing,
-    )
     player_hist = update_player_history(
         existing.get("playerHist"),
         prev_games if prev_games else existing.get("prev", []),
