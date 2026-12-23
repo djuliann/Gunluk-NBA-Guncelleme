@@ -1,782 +1,423 @@
-import html
-import json
-import os
-import re
-import time
-import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
-from urllib.parse import urlparse
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>NBA Takip</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10072a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9ecff;--card:#fff;--ink:#1d1a4a;--mute:#6b6894;--line:#dcdef5;--ac:#6c4cff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15122e;--card:#221e45;--ink:#f1efff;--mute:#a7a2d0;--line:#37325f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#15122e;--card:#221e45;--ink:#f1efff;--mute:#a7a2d0;--line:#37325f;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{min-height:100%;height:auto;background:var(--solid,#2a1a6b);scroll-behavior:smooth}
+body{min-height:100vh;height:auto;background:none;color:var(--ink);font:500 15px 'Baloo 2',system-ui,sans-serif;display:block;padding:24px 20px 64px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;transition:transform .2s cubic-bezier(.3,2,.5,1)}button:hover{transform:scale(1.03)}button:active{transform:scale(.95)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+main{max-width:1180px;width:100%;margin:0 auto;overflow:visible;background:var(--card);border-radius:28px;padding:30px 34px 44px;transform-origin:0 0;box-shadow:0 16px 48px #0004}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:clamp(24px,3vw,36px);font-weight:800;margin-right:auto;line-height:1.1}
+.pill{background:var(--bg);border-radius:99px;padding:6px 16px}
+h2{margin:32px 0 14px;font-size:23px}
+.sub{margin:0 0 14px;color:var(--mute);font-size:13px}
+@keyframes in{from{opacity:0;translate:-20px}}
+@keyframes pop2{from{scale:.6;opacity:0}}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.box{background:var(--bg);border-radius:20px;padding:16px 18px}
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}#bg svg{width:100%;height:100%}
+#bg em{position:absolute;display:block;animation-iteration-count:infinite;animation-timing-function:linear}
+#bg .cloud{width:220px;height:55px;border-radius:60px;background:var(--c);opacity:.65;left:-300px;animation-name:drift}#bg .cloud:before{content:"";position:absolute;width:105px;height:105px;border-radius:50%;background:inherit;left:55px;top:-50px}@keyframes drift{to{translate:calc(100vw + 600px) 0}}
+#bg .bird{width:28px;height:9px;left:-60px;animation-name:drift}.bird:before,.bird:after{content:"";position:absolute;width:14px;height:9px;border-top:3px solid #241a36;border-radius:50%}.bird:after{left:13px}
+#bg .leaf{width:11px;height:7px;border-radius:50%;background:#d8e4c0;left:-20px;animation-name:blow}@keyframes blow{to{translate:calc(100vw + 60px) 30vh;rotate:720deg}}
+#bg .wind{width:220px;height:2px;left:-240px;background:linear-gradient(90deg,#0000,#ffffffa0);animation-name:gust}@keyframes gust{60%,to{translate:calc(100vw + 480px) -30px}}
+#bg .glint{width:200%;left:-200px;height:2px;background:repeating-linear-gradient(90deg,#ffffff5c 0 45px,#0000 45px 200px);animation-name:gl}@keyframes gl{to{translate:200px 0}}
+#bg .fly{width:5px;height:5px;border-radius:50%;background:#ffe97a;box-shadow:0 0 9px 3px #ffe97a80;animation-name:fly;animation-direction:alternate}@keyframes fly{50%{opacity:.15}to{translate:40px -55px}}
+#bg .tw{width:3px;height:3px;border-radius:50%;background:#fff;animation-name:tw;animation-duration:2s;animation-direction:alternate}@keyframes tw{to{opacity:.1}}
+#bg .bub{width:var(--s);height:var(--s);border-radius:50%;background:#ffffff10;border:1px solid #ffffff26;bottom:-60px;animation-name:up}@keyframes up{to{translate:40px -115vh}}
 
-import requests
+main{background:var(--card);}
+.pk{display:flex;gap:10px;justify-content:center;align-items:flex-start}.pk>div{position:relative}.pk [data-grp]{padding:6px 16px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.opts{position:absolute;bottom:calc(100% + 8px);left:50%;translate:-50%;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:18px;background:var(--solid);box-shadow:0 10px 30px #0007;white-space:nowrap;visibility:hidden;opacity:0;scale:.6;transform-origin:bottom;transition:.3s cubic-bezier(.3,1.6,.5,1);z-index:5}.open .opts{visibility:visible;opacity:1;scale:1}
+.opts button{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 8px}.opts i{width:18px;height:18px;border-radius:50%;border:1px solid #fff6}.open .opts button{animation:in .35s backwards;animation-delay:calc(var(--i)*45ms)}
 
-try:
-    from zoneinfo import ZoneInfo
-    TR_TZ = ZoneInfo("Europe/Istanbul")
-except Exception:
-    TR_TZ = timezone(timedelta(hours=3))
+#th{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:38px;height:38px;border-radius:50%;background:var(--solid);border:1px solid var(--line);z-index:50}
+#tp{position:fixed;inset:auto 12px calc(58px + env(safe-area-inset-bottom,0px)) auto;margin:0;border:1px solid var(--line);border-radius:18px;padding:10px;background:var(--solid);color:var(--ink)}#tp:popover-open{animation:pop2 .3s cubic-bezier(.3,1.5,.5,1)}
+#tp .opts{position:static;translate:none;display:none;box-shadow:none}#tp .open .opts{display:flex}
+.sec{margin-top:26px}
+.sec:first-of-type{margin-top:8px}
+.sec-hd{width:100%;display:flex;align-items:center;gap:10px;padding:10px 16px;margin-bottom:14px;border-radius:18px;background:var(--bg);text-align:left;transition:background .2s,transform .18s}
+.sec-hd:hover{transform:none;background:color-mix(in srgb,var(--ac) 14%,var(--bg))}
+.sec-hd:active{transform:scale(.99)}
+.sec-hd h2{margin:0;font-size:22px;line-height:1.2;margin-right:auto}
+.sec-meta{font-size:13px;color:var(--mute);font-weight:600}
+.chev{font-style:normal;font-size:18px;color:var(--ac);transition:transform .25s ease;display:inline-block}
+.sec.closed .sec-hd{margin-bottom:0}
+.sec.closed .chev{transform:rotate(-90deg)}
+.sec.closed .sec-body{display:none}
+.nb{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(275px,100%),1fr));gap:16px}
+.nb.news-grid{grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr));gap:18px}
+.tm{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.tlg{width:26px;height:26px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 3px #0005)}
+.tbtn{display:inline-flex;align-items:center;gap:8px;padding:3px 7px;margin:-3px -7px;border-radius:10px;text-align:left;transition:background .15s}
+.tbtn:hover{transform:none;background:color-mix(in srgb,var(--ac) 18%,transparent)}
+.tbtn:active{transform:scale(.97)}
+.sb{display:block;width:100%;text-align:left}
+.sb table{width:100%;border-collapse:collapse;margin:8px 0 6px}
+.sb td,.sb th{padding:5px 4px;text-align:right}.sb td:first-child{text-align:left}
+.sb .q{color:var(--mute);font-size:13px}.sb tr:not(.win){opacity:.65}.sb .win th{color:var(--ac);font-size:21px}
+.pf{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}.pf th,.pf td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}.pf th:first-child,.pf td:first-child{text-align:left;position:sticky;left:0;background:var(--solid);z-index:1}.pf .on{color:var(--ac);font-weight:800}
+.pl-cell{display:inline-flex;align-items:center;gap:9px}
+.pl-btn{display:inline-flex;align-items:center;gap:9px;padding:3px 8px 3px 3px;margin:-3px -8px -3px -3px;border-radius:12px;text-align:left;transition:background .15s}
+.pl-btn:hover{transform:none;background:color-mix(in srgb,var(--ac) 18%,transparent)}
+.pl-btn:active{transform:scale(.98)}
+.pimg{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:top center;background:var(--bg);border:1px solid var(--line);flex:none}
+.mvp-bar{display:flex;align-items:center;gap:10px;margin-top:6px}
+.mvp-bar .pimg{width:34px;height:34px;border-color:var(--ac)}
+.nx{display:flex;gap:14px;align-items:center}.nx>b{font-size:20px;color:var(--ac);min-width:54px}.nx-teams{display:flex;flex-direction:column;gap:5px;min-width:0}.nx-row{display:flex;align-items:center;gap:6px}.nx-at{color:var(--mute);font-size:12px;width:14px;text-align:center}
+.st-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:18px}
+.st-card h3{font-size:18px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}.st-card h3 small{font-size:12px;color:var(--mute);font-weight:500}
+.st-tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-tbl th,.st-tbl td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}
+.st-tbl th{color:var(--mute);font-size:12px;font-weight:700}
+.st-tbl th:nth-child(1),.st-tbl td:nth-child(1){text-align:center;width:28px;color:var(--mute);font-weight:700}
+.st-tbl th:nth-child(2),.st-tbl td:nth-child(2){text-align:left}
+.st-tbl .tlg{width:22px;height:22px}
+.st-tbl tr.po td:first-child{color:var(--ac)}
+.st-tbl tr.cut-po td{border-bottom:2px dashed color-mix(in srgb,var(--ac) 65%,transparent)}
+.st-tbl tr.cut-pi td{border-bottom:2px dashed var(--mute)}
+.st-tbl tr[data-team]{cursor:pointer;transition:background .15s}
+.st-tbl tr[data-team]:hover{background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.st-tbl .sr-w,.res-w{color:#52d3a0;font-weight:700}.st-tbl .sr-l,.res-l{color:#ff7b93;font-weight:700}
+.news{display:flex;flex-direction:column;gap:8px}.news-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.news-badge{font-size:11px;font-weight:700;letter-spacing:.3px;padding:2px 9px;border-radius:99px;background:var(--bg);color:var(--ac);border:1px solid var(--line)}.news b{font-size:16.5px;line-height:1.3}.news p{margin:2px 0 6px;line-height:1.5;color:var(--ink);opacity:.92}.news a{margin-top:auto;display:inline-flex;align-items:center;gap:5px;color:var(--ac);font-weight:700;text-decoration:none}.news a:hover{text-decoration:underline}
+.star{color:var(--ac);font-style:normal;text-shadow:0 0 9px var(--ac)}
+.cmp{width:100%;border-collapse:collapse;text-align:center}.cmp td,.cmp th{padding:7px;border-bottom:1px solid var(--line)}.cmp td:nth-child(2){color:var(--mute);font-size:13px}.cmp th .tbtn{justify-content:center}
+dialog#modal{margin:auto;border:1px solid var(--line);border-radius:26px;background:var(--solid);color:var(--ink);padding:22px 24px 26px;width:min(780px,95vw);max-height:88vh;overflow:auto;box-shadow:0 24px 64px #0009}
+dialog#modal[open]{animation:pop2 .28s cubic-bezier(.3,1.4,.5,1)}
+dialog#modal::backdrop{background:#0009;backdrop-filter:blur(4px)}
+.m-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.m-head .tlg{width:42px;height:42px}
+.m-head .pimg{width:52px;height:52px;border-width:2px;border-color:var(--ac)}
+.m-title{flex:1;min-width:0}.m-title h3{font-size:21px;line-height:1.2}.m-title small{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px;margin-top:2px;flex-wrap:wrap}
+.m-title small .tlg{width:18px;height:18px}
+.m-close{width:36px;height:36px;border-radius:50%;background:var(--bg);font-size:18px;display:grid;place-items:center;flex:none}
+.m-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.m-chip{background:var(--bg);border-radius:14px;padding:7px 13px;text-align:center;min-width:74px}.m-chip b{display:block;font-size:18px;color:var(--ac);line-height:1.1}.m-chip small{font-size:11px;color:var(--mute)}
+.htbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.htbl th,.htbl td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}
+.htbl th{color:var(--mute);font-size:12px}
+.htbl th:nth-child(1),.htbl td:nth-child(1),.htbl th:nth-child(2),.htbl td:nth-child(2){text-align:left}
+.htbl .tlg{width:22px;height:22px}
+.badge-r{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}
+.badge-w{background:#52d3a026;color:#52d3a0}.badge-l{background:#ff7b9326;color:#ff7b93}
+.m-msg{padding:18px 8px;text-align:center;color:var(--mute)}
+@media(max-width:700px){
+body{padding:10px 8px 54px}
+main{padding:16px 12px 28px;border-radius:22px}
+.sec{margin-top:18px}
+.sec-hd{padding:9px 13px;margin-bottom:10px}.sec-hd h2{font-size:19px}
+.nb,.nb.news-grid,.st-grid{gap:12px}
+.box{padding:14px}
+.tlg{width:22px;height:22px}
+.pimg{width:26px;height:26px}
+.st-tbl{font-size:13px}.st-tbl th,.st-tbl td{padding:6px 4px}
+dialog#modal{padding:16px 14px 20px;border-radius:22px}
+.htbl{font-size:13px}.htbl th,.htbl td{padding:7px 5px}
+}
+@media(min-width:701px){
+.nba-det .pill{font-size:15px;padding:6px 18px}
+.nba-det .sb{padding:20px 24px}
+.nba-det .sb table{font-size:17px}
+.nba-det .sb td,.nba-det .sb th{padding:7px 9px}
+.nba-det .sb .q{font-size:15px}
+.nba-det .sb th{font-size:22px}
+.nba-det .sb .win th{font-size:26px}
+.nba-det .sb small{font-size:15px}
+.nba-det .tlg{width:30px;height:30px}
+.nba-det h2{font-size:24px;margin:30px 0 14px}
+.nba-det .cmp{font-size:17px;font-variant-numeric:tabular-nums}
+.nba-det .cmp td,.nba-det .cmp th{padding:10px 14px}
+.nba-det .cmp td:nth-child(2){font-size:15px}
+.nba-det .cmp small{font-size:14px}
+.nba-det .pf{font-size:16px;font-variant-numeric:tabular-nums}
+.nba-det .pf th,.nba-det .pf td{padding:9px 11px}
+.nba-det .pf th{font-size:14.5px}
+.nba-det .pimg{width:34px;height:34px}
+.st-tbl{font-size:15px}
+.st-tbl .tlg{width:25px;height:25px}
+.htbl{font-size:15px}
+}
+</style></head><body>
+<div id="bg" aria-hidden="true"></div>
+<button id="th" popovertarget="tp" aria-label="Tema seç">🎨</button><div id="tp" popover></div>
+<main id="main"></main>
+<dialog id="modal"></dialog>
+<script>
+const $=s=>document.querySelector(s),main=$('#main'),modal=$('#modal');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TH={mor:['Koyu mor','#10072a','#2b175e','#a98bff','#1a1138'],lacivert:['Koyu lacivert','#040a1d','#10245a','#7d9cff','#0c1533'],yesil:['Koyu yeşil','#021510','#0b3a2a','#52d3a0','#09241c'],gul:['Koyu gül','#1c0611','#521536','#ff8fbd','#290e1d'],koyu:['Gece siyahı','#050508','#15151f','#a98bff','#121219'],
+ucurum:['Uçurum rüzgârı','#3a76b4','#9cc6dd','#7cc4ff','#173349','#76a1a4','#4d8848','#d3e1e8'],batim:['Gün batımı','#43377c','#dc9672','#ffab84','#37233f','#855875','#3f5438','#e8bcb0'],deniz:['Deniz kıyısı','#2f7ca8','#a3d0d8','#62d6e8','#12384a','#22728f','#c2ac74','#d2e2e6'],gece:['Ateş böcekleri','#090e2e','#34427c','#9fb4ff','#131a36','#243760','#11213a','#6975a8']};
+const sp=(n,c,f)=>Array.from({length:n},(_,i)=>`<em class="${c}" style="${f(i)}"></em>`).join('');
+const rn=(i,m)=>(i*137.5+i*i*7)%m;
+const clouds=(n,c)=>sp(n,'cloud',i=>`--c:${c};top:${8+i*13}%;scale:${1-i*.22};animation-duration:${90+i*35}s;animation-delay:-${i*37+20}s`);
+const birds=n=>sp(n,'bird',i=>`top:${14+rn(i,24)}%;scale:${.7+i%3*.25};animation-duration:${28+i*5}s;animation-delay:-${i*6+4}s`);
+const glint=n=>sp(n,'glint',i=>`bottom:${4+i*3.4}%;animation-duration:${5+i%4*2}s;animation-delay:-${i}s;margin-left:${rn(i,90)}px`);
+function scene(k,far,gr,cl){
+ const R=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),P=(f,d)=>`<path fill="${f}" d="${d}"/>`,C=(x,y,r,f,o=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" opacity="${o}"/>`;
+ let s,e;
+ if(k=='ucurum'){
+  s=C(200,650,120,cl,.5)+C(350,610,165,cl,.5)+C(500,660,115,cl,.5)+P(far,'M0 640Q200 560 420 640T820 620T1200 600V800H0Z')+P('#8cc3d2','M300 800Q420 720 360 690T520 640L545 645Q400 690 480 730T430 800Z')+P('#75645a','M690 330L800 400L770 470L850 560L820 660L880 800H1200V270Z')+P(gr,'M1200 260Q950 265 690 330Q800 365 900 345Q1050 325 1200 345Z')+`<path d="M950 300q-5-70 35-120" stroke="#553c30" stroke-width="14" fill="none"/>`+C(958,170,48,'#3a7042')+C(1010,145,64,'#44804a')+C(1068,182,42,'#3a7042')+R(36,i=>`<path d="M${705+i*13} ${334-i*1.6}q2-14 15-19" stroke="#3d763a" stroke-width="3" fill="none"/>`);
+  e=clouds(3,cl)+sp(5,'wind',i=>`top:${22+i*13}%;animation-duration:${7+i}s;animation-delay:-${i*1.7}s`)+sp(9,'leaf',i=>`top:${rn(i,70)}%;animation-duration:${11+i%4*3}s;animation-delay:-${i*1.9}s`);
+ }else if(k=='batim'){
+  s=C(600,570,240,'#ffd49a',.16)+C(600,570,180,'#ffd49a',.28)+C(600,570,128,'#f7c97e')+R(5,i=>`<rect x="${100+rn(i,820)}" y="${220+i*50}" width="${270-i*24}" height="11" rx="6" fill="${cl}" opacity=".45"/>`)+P(far,'M0 600L190 430L330 560L430 500L600 640L800 480L930 560L1060 420L1200 540V800H0Z')+P('#573a60','M0 660L150 560L330 660L520 650L700 675L930 560L1200 650V800H0Z')+P('#694674','M0 690H1200V800H0Z')+P(gr,'M0 710Q160 690 340 800H0ZM1200 700Q1000 690 850 800H1200Z');
+  e=birds(7)+glint(5);
+ }else if(k=='deniz'){
+  s=C(930,190,52,'#f3d794')+P(far,'M0 500H1200V800H0Z')+P('#4f5f68','M0 500Q110 440 220 470T420 570L0 610Z')+P('#e6dfcd','M300 480L315 270H355L370 480Z')+P('#a94a45','M309 345H361L364 385H306ZM313 292H357L359 320H311Z')+P('#263540','M310 270V242L335 224L360 242V270Z')+C(335,255,9,'#ffe08a')+P('#eee8da','M735 580V440L820 572ZM725 580V475L675 572Z')+P('#733b35','M655 584H850L818 615H690Z')+P(gr,'M520 800Q820 665 1200 700V800Z');
+  e=clouds(2,cl)+birds(3)+glint(9);
+ }else{
+  const pine=(x,y,h,f)=>P(f,`M${x} ${y-h}L${x+h*.27} ${y}H${x-h*.27}Z`);
+  s=P('#eee9c6','M300 110A68 68 0 1 0 366 214A54 54 0 1 1 300 110Z')+R(50,i=>C(rn(i,1200),rn(i+9,420),1+i%3*.4,'#fff',.6))+R(24,i=>pine(i*52,640-rn(i,50),120+rn(i,90),far))+P(far,'M0 625H1200V800H0Z')+R(12,i=>pine(i<6?i*58:820+(i-6)*75,740+rn(i,30),170+rn(i,120),gr))+P(gr,'M0 720Q300 690 450 800H0ZM1200 720Q950 690 770 800H1200Z')+`<ellipse cx="600" cy="755" rx="230" ry="38" fill="#2f477c"/><ellipse cx="560" cy="750" rx="40" ry="8" fill="#eee9c6" opacity=".6"/>`+P('#291d2d','M770 700V645L815 610L860 645V700Z')+'<rect x="802" y="655" width="26" height="24" fill="#ffcb66"/>';
+  e=sp(18,'fly',i=>`left:${rn(i,100)}%;bottom:${rn(i+4,38)}%;animation-duration:${4+i%5}s;animation-delay:-${i*.6}s`)+sp(10,'tw',i=>`left:${rn(i+2,100)}%;top:${rn(i+5,45)}%;animation-delay:-${i*.4}s`);
+ }
+ return `<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">${s}</svg>${e}`;
+}
+let mode,shown;const auto=()=>{const h=new Date().getHours();return h<6||h>=20?'gece':h<11?'ucurum':h<17?'deniz':'batim'};
+setInterval(()=>{if(mode=='oto')theme('oto')},60000);
+function theme(k){
+ if(k!='oto'&&!TH[k])k='oto';mode=k;try{localStorage.tema2=k}catch(e){}if(k=='oto')k=auto();if(k==shown)return;shown=k;const[,a,b,ac,tint,far,gr,cl]=TH[k],root=document.documentElement;
+ const v={ac,solid:tint,card:tint+'e8',ink:'#f1eadb',mute:'#c6c1cf',bg:'#ffffff14',line:'#ffffff24'};
+ for(const n in v)root.style.setProperty('--'+n,v[n]);root.style.colorScheme='dark';
+ const bg=$('#bg');bg.style.background=`linear-gradient(170deg,${a},${b})`;
+ bg.innerHTML=far?scene(k,far,gr,cl):sp(10,'bub',i=>`left:${rn(i,100)}%;--s:${10+i*7%34}px;animation-duration:${16+i%5*4}s;animation-delay:-${i*3}s`);
+ 
+}
+const picker=()=>`<div class="pk">${['🎨 Renkler','🏞️ Manzaralar'].map((t,g)=>`<div><button data-grp>${t}</button><div class="opts">${g?'<button data-th="oto" style="--i:0">⏰ Saate göre</button>':''}${Object.entries(TH).filter(([,v])=>!!v[5]==!!g).map(([k,v],i)=>`<button data-th="${k}" style="--i:${i}"><i style="background:linear-gradient(135deg,${v[1]},${v[3]})"></i>${v[0]}</button>`).join('')}</div></div>`).join('')}</div>`;
+function pk(e){const g=e.target.closest('[data-grp]'),t=e.target.closest('[data-th]');
+ if(g){const o=g.parentNode,was=o.classList.contains('open');o.parentNode.querySelectorAll('.open').forEach(x=>x.classList.remove('open'));o.classList.toggle('open',!was)}
+ if(t){theme(t.dataset.th);t.closest('.open').classList.remove('open')}}
+$('#tp').innerHTML=picker();$('#tp').onclick=pk;
 
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/plain, */*",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Referer": "https://www.espn.com/",
-    "Origin": "https://www.espn.com/",
+let saved;try{saved=localStorage.tema2}catch(e){}theme(saved);
+
+const TN={ATL:'Hawks',BOS:'Celtics',BKN:'Nets',CHA:'Hornets',CHI:'Bulls',CLE:'Cavaliers',DAL:'Mavericks',DEN:'Nuggets',DET:'Pistons',GSW:'Warriors',HOU:'Rockets',IND:'Pacers',LAC:'Clippers',LAL:'Lakers',MEM:'Grizzlies',MIA:'Heat',MIL:'Bucks',MIN:'Timberwolves',NOP:'Pelicans',NYK:'Knicks',OKC:'Thunder',ORL:'Magic',PHI:'76ers',PHX:'Suns',POR:'Trail Blazers',SAC:'Kings',SAS:'Spurs',TOR:'Raptors',UTA:'Jazz',WAS:'Wizards'};
+const NBA_ID={"ATL":1610612737,"BOS":1610612738,"BKN":1610612751,"CHA":1610612766,"CHI":1610612741,"CLE":1610612739,"DAL":1610612742,"DEN":1610612743,"DET":1610612765,"GSW":1610612744,"HOU":1610612745,"IND":1610612754,"LAC":1610612746,"LAL":1610612747,"MEM":1610612763,"MIA":1610612748,"MIL":1610612749,"MIN":1610612750,"NOP":1610612740,"NYK":1610612752,"OKC":1610612760,"ORL":1610612753,"PHI":1610612755,"PHX":1610612756,"POR":1610612757,"SAC":1610612758,"SAS":1610612759,"TOR":1610612761,"UTA":1610612762,"WAS":1610612764};
+const LG_FB={GSW:'gs',NOP:'no',NYK:'ny',SAS:'sa',UTA:'utah',WAS:'wsh'};
+const ESPN_ABBR={GS:'GSW',NY:'NYK',NO:'NOP',SA:'SAS',UTAH:'UTA',UTH:'UTA',WSH:'WAS',PHO:'PHX',BRK:'BKN',CHO:'CHA'};
+const AY_S=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+const normCode=c=>ESPN_ABBR[String(c||'').toUpperCase()]||String(c||'').toUpperCase();
+const tlogo=a=>{const id=NBA_ID[a],fb=`https://a.espncdn.com/i/teamlogos/nba/500/${LG_FB[a]||String(a).toLowerCase()}.png`;const src=id?`https://cdn.nba.com/logos/nba/${id}/primary/L/logo.svg`:fb;return `<img class="tlg" src="${src}" alt="${esc(a)}" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${fb}'}else{this.style.display='none'}">`};
+const phead=h=>{if(!h)return '';const src=String(h).startsWith('http')?h:`https://a.espncdn.com/i/headshots/nba/players/full/${h}.png`;return `<img class="pimg" src="${esc(src)}" alt="" loading="lazy" onerror="this.style.display='none'">`};
+const fmtShortDate=iso=>{if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':`${d.getDate()} ${AY_S[d.getMonth()]}`};
+const NBA0={"u":1798010000000,"when":"23 Aralık 2026 Çarşamba","prev":[["TOR","WAS",[21,35,27,19],[29,25,24,31]],["DET","OKC",[32,37,35,23],[32,28,35,22]],["DAL","GSW",[34,32,37,25],[32,26,32,28]]],"det":[{"s":"Immanuel Quickley","t":["34/92,11/33,23/24,48,19,12,10,4,38","41/77,10/26,17/24,55,23,18,3,8,56"],"p":["Immanuel Quickley,35,40,3,6,2,0,1,10/26,4/11,16/16,+13;Collin Murray-Boyles,35,22,11,4,4,2,0,10/19,1/1,1/2,-7;Jamal Shead,33,8,5,4,1,1,4,2/5,0/3,4/4,-25;RJ Barrett,33,9,5,3,1,0,4,4/16,1/3,0/0,-21;Ja'Kobe Walter,31,5,5,2,0,0,0,1/6,1/2,2/2,-1;Jamison Battle,24,11,3,0,1,0,0,4/9,3/7,0/0,+9;Allen Graves,24,2,4,0,0,0,0,1/7,0/3,0/0,-17;Alijah Martin,16,3,4,0,1,0,1,1/2,1/2,0/0,+10;Nate Bittle,4,2,3,0,0,1,0,1/2,0/1,0/0,+5;Malachi Smith,4,0,0,0,0,0,0,0/0,0/0,0/0,-1","Kyshawn George,37,23,5,3,1,1,5,8/16,2/6,5/5,+18;AJ Dybantsa,35,23,6,5,1,1,3,9/15,1/4,4/6,+19;Trae Young,34,12,4,11,1,0,3,4/9,1/5,3/5,+5;Anthony Davis,33,15,16,1,0,3,1,6/8,1/1,2/2,+7;Alex Sarr,27,12,5,1,0,2,1,5/9,2/2,0/2,+4;Bilal Coulibaly,26,8,2,0,0,0,1,2/5,1/2,3/4,+2;Will Riley,26,13,4,2,0,1,2,6/8,1/2,0/0,+10;Tre Johnson,13,3,2,0,0,0,2,1/4,1/2,0/0,-15;Khris Middleton,6,0,1,0,0,0,0,0/2,0/1,0/0,-11;Bub Carrington,4,0,1,0,0,0,0,0/1,0/1,0/0,-4"]},{"s":"Ausar Thompson","t":["46/85,20/42,15/16,37,36,14,7,6,46","44/80,11/22,18/21,42,24,20,6,5,54"],"p":["Daniss Jenkins,36,21,5,6,0,0,1,8/14,5/9,0/0,+11;Duncan Robinson,33,22,5,2,1,0,3,8/11,5/8,1/2,+16;John Collins,31,17,5,0,0,2,5,6/10,3/6,2/2,+10;Ausar Thompson,31,12,5,13,2,1,1,4/7,0/0,4/4,+5;Isaiah Joe,30,14,0,8,0,0,0,5/9,4/7,0/0,+5;Kevin Huerter,25,8,3,2,1,0,1,4/8,0/2,0/0,+3;Paul Reed,21,12,8,2,2,1,1,5/11,0/1,2/2,+2;Ebuka Okorie,12,6,0,1,0,1,1,2/5,0/1,2/2,-1;Ronald Holland II,12,9,2,1,1,1,0,2/5,1/3,4/4,-1;Javonte Green,9,6,0,1,0,0,0,2/5,2/5,0/0,0","Shai Gilgeous-Alexander,36,31,2,4,3,2,3,10/27,1/3,10/10,-15;Isaiah Hartenstein,34,19,12,2,0,0,4,8/10,2/2,1/4,-8;Jared McCain,31,15,4,2,0,0,2,3/11,2/8,7/7,-8;Aday Mara,30,16,7,6,1,2,6,8/9,0/0,0/0,-2;Kenrich Williams,26,14,2,0,0,0,0,6/6,2/2,0/0,-15;Bennett Stirtz,25,5,2,3,0,1,1,2/4,1/1,0/0,-8;Nique Clifford,20,12,1,2,0,0,1,5/5,2/2,0/0,-6;Nikola Topic,17,5,2,3,1,0,1,2/6,1/2,0/0,+10;Josh Dix,16,0,5,2,1,0,1,0/2,0/2,0/0,+4;Brooks Barnhizer,4,0,1,0,0,0,0,0/0,0/0,0/0,-2"]},{"s":"Brandin Podziemski","t":["47/87,18/41,16/22,55,33,16,6,10,56","45/100,15/39,13/16,49,35,10,12,4,54"],"p":["Cooper Flagg,37,29,8,7,1,2,4,9/17,3/7,8/9,+9;Daniel Gafford,33,13,13,6,1,1,3,5/6,1/1,2/3,+8;Morez Johnson Jr.,31,16,13,2,0,1,0,7/10,0/0,2/4,+9;Max Christie,30,22,2,3,0,0,1,8/14,6/11,0/0,+1;Zaccharie Risacher,29,20,2,2,1,3,0,8/14,2/5,2/2,+6;Caleb Martin,26,16,1,4,1,1,2,6/14,4/8,0/0,+12;Santi Aldama,19,6,3,3,1,1,0,2/6,0/4,2/4,+1;Walter Clayton Jr.,17,3,1,5,0,0,2,1/5,1/4,0/0,+6;Naji Marshall,12,3,0,1,1,0,2,1/1,1/1,0/0,-1;Moussa Cisse,5,0,5,0,0,1,2,0/0,0/0,0/0,-1","Brandin Podziemski,33,29,4,11,1,0,0,9/14,7/9,4/5,-5;Yaxel Lendeborg,33,13,4,6,1,1,0,6/19,1/3,0/0,-9;Charles Bassey,30,13,13,2,0,1,1,5/9,0/0,3/4,-13;Gui Santos,27,18,3,3,1,0,2,6/11,4/6,2/2,+4;Will Richard,25,15,2,1,1,0,1,5/9,1/3,4/5,-11;Graham Ike,18,4,2,4,2,0,0,2/3,0/0,0/0,+3;Brandon Williams,16,4,1,3,3,0,2,2/9,0/4,0/0,-3;Georges Niang,15,11,2,3,1,0,3,5/12,1/7,0/0,-2;LJ Cryer,15,5,2,1,0,0,1,2/5,1/3,0/0,-1;Malevy Leons,14,2,3,0,0,2,0,1/1,0/0,0/0,-4;Gary Payton II,13,4,3,1,2,0,0,2/8,0/4,0/0,-9"]}],"nextDay":"24 Aralık Perşembe","next":"03:00 DET ATL,03:00 CLE WAS,03:00 CHA ORL,03:30 CHI MIA,03:30 SAS BKN,03:30 UTA NYK,03:30 POR BOS,03:30 HOU PHI,04:00 OKC NOP,04:00 MIN MIL,04:00 TOR MEM,05:00 IND PHX,06:00 DEN LAL,06:00 DAL SAC,06:30 GSW LAC","news":[["Las Vegas resmen NBA’de","Takım sahipleri Nancy ve Bill Laurie’nin grubuna yeni takımı oybirliğiyle verdi. Kaynaklara göre bedel 10,5 milyar dolar, yeni salon için de ek 2,5 milyar söz verildi. Takım 2029-30’da sahaya çıkacak.","ESPN","https://www.espn.com/nba/story/_/id/50862104/nba-owners-unanimously-approve-las-vegas-expansion-team"],["Bucks genel menajeriyle yollarını ayırdı","Jon Horst, Gary Trent Jr. anlaşmasında maaş tavanını dolanmaya çalışmaktan NBA cezası almasının ardından görevden alındı.","Spokesman-Review","https://www.spokesman.com/stories/2026/dec/22/digest/"],["Nike ve Durant ayrılığı","20 yıllık ortaklık sona erdi. Durant, nedenin Nike’ın gençlik programlarına rakip olan Futures League’e yaptığı yatırım olduğunu doğruladı.","Spokesman-Review","https://www.spokesman.com/stories/2026/dec/22/digest/"],["Dončić son anlarda işi bitirdi","39 sayı atan yıldız, Lakers’ın Pacers’ı 109-108 geçtiği maçta son bölümde sahneye çıktı.","NBA.com","https://www.nba.com/news/starting-5-december-22-2026"],["Booker ile LaMelo’nun sayı düellosu","Booker 40, LaMelo Ball 39 sayı attı. Kazanan 119-113 ile Suns oldu ve serisini beş maça çıkardı.","NBA.com","https://www.nba.com/news/starting-5-december-22-2026"],["Noel’de beş maç","25 Aralık’ta perde Türkiye saatiyle 20:00’de Spurs–Knicks ile açılıyor, 22:30’da Heat–Celtics var.","NBA.com","https://www.nba.com/news/nba-mailbag-december-22-2026"]]};
+let DATA=NBA0,gm=null;
+try{const c=JSON.parse(localStorage.nba_cache||'null');if(c&&c.u>DATA.u)DATA=c}catch(e){}
+
+let secState={prev:true,next:true,standings:true,news:true};
+try{const s=JSON.parse(localStorage.nba_sec||'null');if(s&&typeof s=='object')secState={...secState,...s}}catch(e){}
+function saveSec(){try{localStorage.nba_sec=JSON.stringify(secState)}catch(e){}}
+function sectionWrap(id,title,meta,body){
+ const isOpen=secState[id]!==false;
+ return `<section class="sec ${isOpen?'':'closed'}" data-sec="${id}"><button class="sec-hd" data-toggle="${id}" aria-expanded="${isOpen}"><h2>${title}</h2>${meta?`<span class="sec-meta">${esc(meta)}</span>`:''}<i class="chev">▾</i></button><div class="sec-body">${body}</div></section>`;
 }
 
-HTML_HEADERS = {
-    "User-Agent": HEADERS["User-Agent"],
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9",
+function render(){main.innerHTML=nbaView()}
+function open(el){
+ const a=el.getBoundingClientRect(),b=main.getBoundingClientRect();render();scrollTo({top:0,behavior:'instant'});
+ main.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,opacity:.2},{transform:'none',opacity:1}],{duration:480,easing:'cubic-bezier(.2,.9,.25,1.08)'});
+}
+function standingsHtml(st){
+ if(!st||(!st.east?.length&&!st.west?.length))return '';
+ const tbl=(title,rows)=>{
+  if(!rows||!rows.length)return '';
+  const body=rows.map((r,idx)=>{
+   const[code,w,l,pct,gb,strk,l10]=r;
+   const rank=idx+1,cls=[rank<=6?'po':'',rank==6?'cut-po':'',rank==10?'cut-pi':''].filter(Boolean).join(' ');
+   const sc=String(strk||'').startsWith('G')?'sr-w':String(strk||'').startsWith('M')?'sr-l':'';
+   return `<tr class="${cls}" data-team="${esc(code)}" title="${esc(TN[code]||code)} geçmiş maçları"><td>${rank}</td><td><span class="tm">${tlogo(code)}<span><b>${esc(code)}</b> <small>${TN[code]||''}</small></span></span></td><td>${w}</td><td>${l}</td><td>${esc(pct)}</td><td>${esc(gb)}</td><td>${esc(l10||'-')}</td><td class="${sc}">${esc(strk||'-')}</td></tr>`;
+  }).join('');
+  return `<div class="box st-card"><h3>${title}<small>İlk 6 Playoff · 7–10 Play-In</small></h3><div class="scroll"><table class="st-tbl"><tr><th>#</th><th>Takım</th><th>G</th><th>M</th><th>%</th><th>Fark</th><th>S10</th><th>Seri</th></tr>${body}</table></div></div>`;
+ };
+ return sectionWrap('standings','Puan durumu','Doğu · Batı',`<p class="sub">Geçmiş maçlarını görmek için bir takıma dokun.</p><div class="st-grid">${tbl('Doğu Konferansı',st.east)}${tbl('Batı Konferansı',st.west)}</div>`);
+}
+function nbaView(){
+ const n=DATA;
+ const tm=a=>`<span class="tm">${tlogo(a)}<span><b>${esc(a)}</b> <small>${TN[a]||''}</small></span></span>`;
+ const tmBtn=a=>`<button class="tbtn" data-team="${esc(a)}" title="${esc(TN[a]||a)} geçmiş maçları">${tlogo(a)}<span><b>${esc(a)}</b> <small>${TN[a]||''}</small></span></button>`;
+ const tmShortBtn=a=>`<button class="tbtn" data-team="${esc(a)}" title="${esc(TN[a]||a)} geçmiş maçları">${tlogo(a)}<b>${esc(a)}</b></button>`;
+ const sum=q=>q.reduce((a,b)=>a+(+b||0),0);
+ const row=(t,q,w)=>`<tr class="${w?'win':''}"><td>${tm(t)}</td>${q.map(c=>`<td class="q">${+c}</td>`).join('')}<th>${sum(q)}</th></tr>`;
+ const board=([a,h,x,y])=>`<table>${row(a,x,sum(x)>sum(y))}${row(h,y,sum(y)>sum(x))}</table>`,star='<i class="star">★</i>';
+ const g=gm!=null&&n.prev?.[gm],d=g&&n.det?.[gm];
+ if(d){const ts=d.t.map(x=>String(x).split(',')),pct=v=>{const[a,b]=String(v).split('/');return b?`${esc(v)} <small>%${Math.round(a/b*100)||0}</small>`:esc(v)};
+  const cmp=['Saha içi','3 sayı','Serbest atış','Ribaund','Asist','Top kaybı','Top çalma','Blok','Boyalı alan'].map((l,i)=>`<tr><td>${pct(ts[0][i]??'-')}</td><td>${l}</td><td>${pct(ts[1][i]??'-')}</td></tr>`).join('');
+  const hd=['Oyuncu','DK','SAY','RİB','AST','TÇ','BLK','TK','Şut','3’lük','SA','+/-'];
+  let mvpPhoto='',mvpTeam='';
+  const team=i=>`<h2>${tmBtn(g[i])}</h2><div class="scroll"><table class="pf"><tr>${hd.map(x=>`<th>${x}</th>`).join('')}</tr>${String(d.p[i]).split(';').filter(Boolean).map(r=>{const c=r.split(',');const hid=c[12]||'';if(c[0]==d.s){if(hid)mvpPhoto=hid;mvpTeam=g[i]}const cells=c.slice(0,12);return `<tr>${cells.map((v,j)=>j===0?`<td><button class="pl-btn" data-pid="${esc(hid)}" data-pname="${esc(v)}" data-pteam="${esc(g[i])}" title="Geçmiş istatistikler">${phead(hid)}<span>${esc(v)}${v==d.s?' '+star:''}</span></button></td>`:`<td>${esc(v)}</td>`).join('')}</tr>`}).join('')}</table></div>`;
+  const t0=team(0),t1=team(1);
+  return `<div class="nba-det"><button class="pill" data-gm="">‹ Tüm maçlar</button><div class="box sb" style="margin:14px 0">${board(g)}<div class="mvp-bar"><button class="pl-btn" data-pid="${esc(mvpPhoto)}" data-pname="${esc(d.s)}" data-pteam="${esc(mvpTeam)}">${phead(mvpPhoto)}<small>${star} Maçın oyuncusu: <b>${esc(d.s)}</b> ›</small></button></div></div><p class="sub">Geçmiş istatistikler için oyuncu veya takım adına dokun.</p><h2>Takım karşılaştırması</h2><table class="cmp"><tr><th>${tmShortBtn(g[0])}</th><th></th><th>${tmShortBtn(g[1])}</th></tr>${cmp}</table>${t0}${t1}</div>`}
+ const prevList=n.prev||[];
+ const games=prevList.length?prevList.map((x,i)=>`<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${n.det?.[i]?.s?`<small>${star} ${esc(n.det[i].s)}</small>`:''}</button>`).join(''):'<p class="box">Son maç verisi bulunamadı.</p>';
+ const nextList=(n.next||'').trim()?n.next.split(',').filter(Boolean):[];
+ const next=nextList.length?nextList.map(x=>{const[t,a,h]=x.split(' ');return `<div class="box nx"><b>${esc(t)}</b><div class="nx-teams"><div class="nx-row"><span class="nx-at"></span>${tmBtn(a)}</div><div class="nx-row"><span class="nx-at">@</span>${tmBtn(h)}</div></div></div>`}).join(''):'<p class="box">Yaklaşan maç bulunamadı.</p>';
+ const newsList=n.news||[];
+ const news=newsList.length?newsList.map(([t,x,src,url])=>`<article class="box news"><div class="news-top"><span class="news-badge">${esc(src)}</span></div><b>${esc(t)}</b><p>${esc(x)}</p>${String(url).startsWith('https://')?`<a href="${esc(url)}" target="_blank" rel="noopener">Haberin devamını oku (${esc(src)}) ↗</a>`:''}</article>`).join(''):'<p class="box">Haber bulunamadı.</p>';
+ return `<header><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></header>`
+  + sectionWrap('prev','Son maçlar',prevList.length?`${prevList.length} maç`:'',`<div class="nb">${games}</div>`)
+  + sectionWrap('next',`Sıradaki maçlar${n.nextDay?', '+esc(n.nextDay):''}`,nextList.length?`${nextList.length} maç`:'',`<p class="sub">Saatler Türkiye saatidir. Geçmiş maçlar için takıma dokun.</p><div class="nb">${next}</div>`)
+  + standingsHtml(n.standings)
+  + sectionWrap('news','Haberler',newsList.length?`${newsList.length} haber`:'',`<div class="nb news-grid">${news}</div>`);
 }
 
-RSS_HEADERS = {
-    "User-Agent": HEADERS["User-Agent"],
-    "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9",
+const teamCache={},playerCache={};
+function findTeamRecord(code){
+ const st=DATA.standings;if(!st)return null;
+ for(const[k,lab]of[['east','Doğu'],['west','Batı']]){
+  const idx=(st[k]||[]).findIndex(r=>r[0]===code);
+  if(idx>=0){const r=st[k][idx];return{conf:lab,rank:idx+1,w:r[1],l:r[2],pct:r[3],strk:r[5],l10:r[6]}}
+ }
+ return null;
+}
+function renderTeamModal(code,games,loading=false,err=''){
+ const rec=findTeamRecord(code);
+ const sub=rec?`${rec.conf} #${rec.rank} · ${rec.w}G-${rec.l}M (${rec.pct}) · Seri: ${rec.strk}`:'NBA Takımı';
+ let body='';
+ if(loading)body='<p class="m-msg">Geçmiş maçlar yükleniyor…</p>';
+ else if(!games||!games.length)body=`<p class="m-msg">${esc(err||'Geçmiş maç verisi bulunamadı.')}</p>`;
+ else{
+  const wCount=games.filter(g=>g[5]).length,lCount=games.length-wCount;
+  const ptsFor=(games.reduce((a,g)=>a+(+g[3]||0),0)/games.length).toFixed(1);
+  const ptsAg=(games.reduce((a,g)=>a+(+g[4]||0),0)/games.length).toFixed(1);
+  const rows=games.map(([dt,opp,home,ms,os,win])=>`<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute);width:16px">${home?'vs':'@'}</small>${tlogo(opp)}<b>${esc(opp)}</b> <small>${TN[opp]||''}</small></span></td><td><b>${ms}</b> – ${os}</td><td><span class="badge-r ${win?'badge-w':'badge-l'}">${win?'G':'M'}</span></td></tr>`).join('');
+  body=`<div class="m-chips"><div class="m-chip"><b>${wCount}G-${lCount}M</b><small>Son ${games.length} Maç</small></div><div class="m-chip"><b>${ptsFor}</b><small>Atılan Ort.</small></div><div class="m-chip"><b>${ptsAg}</b><small>Yenen Ort.</small></div></div><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Skor</th><th>Sonuç</th></tr>${rows}</table></div>`;
+ }
+ modal.innerHTML=`<div class="m-head">${tlogo(code)}<div class="m-title"><h3>${esc(TN[code]||code)} <small style="display:inline;color:var(--mute)">${esc(code)}</small></h3><small>${esc(sub)}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${body}`;
+}
+async function openTeamModal(code){
+ const local=DATA.teamHist?.[code];
+ if(local&&local.length){renderTeamModal(code,local);modal.showModal();return}
+ if(teamCache[code]){renderTeamModal(code,teamCache[code]);modal.showModal();return}
+ renderTeamModal(code,null,true);modal.showModal();
+ try{
+  const espnSlug=LG_FB[code]||code.toLowerCase();
+  const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${espnSlug}/schedule`);
+  if(!r.ok)throw new Error('Veri alınamadı');
+  const d=await r.json();
+  const list=[];
+  for(const ev of (d.events||[])){
+   const comp=(ev.competitions||[])[0];if(!comp)continue;
+   const st=comp.status?.type||{};
+   if(!st.completed&&st.state!=='post')continue;
+   const cs=comp.competitors||[];
+   const me=cs.find(c=>normCode(c.team?.abbreviation)===code);
+   const op=cs.find(c=>c!==me);
+   if(!me||!op)continue;
+   const ms=+(me.score?.value??me.score?.displayValue??me.score??0);
+   const os=+(op.score?.value??op.score?.displayValue??op.score??0);
+   list.push([fmtShortDate(ev.date),normCode(op.team?.abbreviation),me.homeAway==='home'?1:0,ms,os,ms>os?1:0]);
+  }
+  const recent=list.slice(-10).reverse();
+  teamCache[code]=recent;
+  if(modal.open)renderTeamModal(code,recent);
+ }catch(e){
+  if(modal.open)renderTeamModal(code,[],false,'Geçmiş maçlar şu an yüklenemedi. Günlük güncelleme çalıştığında otomatik kaydedilir.');
+ }
 }
 
-AY = [
-    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
-    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
-]
-GUN = [
-    "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar",
-]
-
-ESPN_TO_TN = {
-    "GS": "GSW",
-    "NY": "NYK",
-    "NO": "NOP",
-    "SA": "SAS",
-    "UTAH": "UTA",
-    "UTH": "UTA",
-    "WSH": "WAS",
-    "PHO": "PHX",
-    "BRK": "BKN",
-    "CHO": "CHA",
+function renderPlayerModal(pid,name,team,games,loading=false,err=''){
+ let body='';
+ if(loading)body='<p class="m-msg">Oyuncu geçmiş istatistikleri yükleniyor…</p>';
+ else if(!games||!games.length)body=`<p class="m-msg">${esc(err||'Bu oyuncu için geçmiş maç istatistiği bulunamadı.')}</p>`;
+ else{
+  const n=games.length;
+  const avg=idx=>(games.reduce((a,g)=>a+(parseFloat(g[idx])||0),0)/n).toFixed(1);
+  const rows=games.map(g=>{
+   const[dt,atVs,opp,res,min,pts,reb,ast,stl,blk,fg,tp]=g;
+   const rCls=String(res||'').startsWith('G')?'res-w':String(res||'').startsWith('M')?'res-l':'';
+   return `<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp?tlogo(opp):''}<b>${esc(opp||'-')}</b></span></td><td class="${rCls}">${esc(res||'-')}</td><td>${esc(min)}</td><td><b>${esc(pts)}</b></td><td>${esc(reb)}</td><td>${esc(ast)}</td><td>${esc(stl)}</td><td>${esc(blk)}</td><td>${esc(fg)}</td><td>${esc(tp)}</td></tr>`;
+  }).join('');
+  body=`<div class="m-chips"><div class="m-chip"><b>${avg(5)}</b><small>SAY Ort.</small></div><div class="m-chip"><b>${avg(6)}</b><small>RİB Ort.</small></div><div class="m-chip"><b>${avg(7)}</b><small>AST Ort.</small></div><div class="m-chip"><b>${avg(4)}</b><small>DK Ort.</small></div></div><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TÇ</th><th>BLK</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
+ }
+ const subTeam=team?`${tlogo(team)}<span>${esc(TN[team]||team)} · Son maçlar</span>`:'Son maçlar';
+ modal.innerHTML=`<div class="m-head">${phead(pid)}<div class="m-title"><h3>${esc(name)}</h3><small>${subTeam}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${body}`;
 }
-
-
-def norm_abbr(abbr: str) -> str:
-    code = (abbr or "").upper().strip()
-    return ESPN_TO_TN.get(code, code)
-
-
-def fmt_tr_full(dt: datetime) -> str:
-    return f"{dt.day} {AY[dt.month - 1]} {dt.year} {GUN[dt.weekday()]}"
-
-
-def fmt_tr_day(dt: datetime) -> str:
-    return f"{dt.day} {AY[dt.month - 1]} {GUN[dt.weekday()]}"
-
-
-def fetch_json(url: str, params=None, retries: int = 3):
-    last_err = None
-    for attempt in range(retries):
-        try:
-            r = requests.get(url, params=params, headers=HEADERS, timeout=25)
-            r.raise_for_status()
-            return r.json()
-        except Exception as exc:
-            last_err = exc
-            if attempt < retries - 1:
-                time.sleep(2 * (attempt + 1))
-    raise last_err
-
-
-def parse_pair(val: str):
-    """'10-26' or '10/26' -> (10, 26)"""
-    if not val:
-        return 0, 0
-    s = str(val).replace("/", "-").strip()
-    parts = s.split("-")
-    if len(parts) != 2:
-        return 0, 0
-    try:
-        return int(parts[0]), int(parts[1])
-    except ValueError:
-        return 0, 0
-
-
-def slash_pair(val: str) -> str:
-    if not val:
-        return "0/0"
-    return str(val).replace("-", "/").strip()
-
-
-def to_int(val, default=0) -> int:
-    if val is None:
-        return default
-    s = str(val).strip()
-    if s in ("", "--", "-"):
-        return default
-    if ":" in s:
-        parts = s.split(":")
-        try:
-            return int(round(int(parts[0]) + int(parts[1]) / 60))
-        except ValueError:
-            return default
-    try:
-        return int(round(float(s)))
-    except ValueError:
-        return default
-
-
-def clean_name(name: str) -> str:
-    return re.sub(r"[,;]+", " ", str(name or "")).strip()
-
-
-def strip_html(text: str) -> str:
-    if not text:
-        return ""
-    s = re.sub(r"<script[^>]*>.*?</script>", " ", str(text), flags=re.I | re.S)
-    s = re.sub(r"<style[^>]*>.*?</style>", " ", s, flags=re.I | re.S)
-    s = re.sub(r"<[^>]+>", " ", s)
-    s = html.unescape(s)
-    s = re.sub(r"\s+", " ", s).strip()
-    return s
-
-
-def extract_team_stats_line(stats_list) -> str:
-    m = {}
-    for item in stats_list or []:
-        k = item.get("name")
-        if k:
-            m[k] = item.get("displayValue", "")
-    fg = slash_pair(m.get("fieldGoalsMade-fieldGoalsAttempted", "0-0"))
-    tp = slash_pair(m.get("threePointFieldGoalsMade-threePointFieldGoalsAttempted", "0-0"))
-    ft = slash_pair(m.get("freeThrowsMade-freeThrowsAttempted", "0-0"))
-    reb = str(to_int(m.get("totalRebounds", m.get("rebounds", "0"))))
-    ast = str(to_int(m.get("assists", "0")))
-    tov = str(to_int(m.get("totalTurnovers", m.get("turnovers", "0"))))
-    stl = str(to_int(m.get("steals", "0")))
-    blk = str(to_int(m.get("blocks", "0")))
-    pip = str(to_int(m.get("pointsInPaint", "0")))
-    return ",".join([fg, tp, ft, reb, ast, tov, stl, blk, pip])
-
-
-def game_score(pts, fgm, fga, ftm, fta, oreb, dreb, stl, ast, blk, pf, tov) -> float:
-    return (
-        pts
-        + 0.4 * fgm
-        - 0.7 * fga
-        - 0.4 * (fta - ftm)
-        + 0.7 * oreb
-        + 0.3 * dreb
-        + stl
-        + 0.7 * ast
-        + 0.7 * blk
-        - 0.4 * pf
-        - tov
-    )
-
-
-def extract_players(player_block):
-    rows = []
-    best_name = ""
-    best_gmsc = -1e9
-    stat_groups = (player_block or {}).get("statistics") or []
-    if not stat_groups:
-        return "", best_name, best_gmsc
-
-    sg = stat_groups[0]
-    labels = [str(x).upper() for x in (sg.get("labels") or sg.get("names") or [])]
-    athletes = sg.get("athletes") or []
-
-    for a in athletes:
-        if a.get("didNotPlay"):
-            continue
-        raw_stats = a.get("stats") or []
-        if not raw_stats or len(raw_stats) < 5:
-            continue
-        sm = {labels[i]: raw_stats[i] for i in range(min(len(labels), len(raw_stats)))}
-
-        minutes_raw = sm.get("MIN", "0")
-        minutes = to_int(minutes_raw, 0)
-        if str(minutes_raw).strip() in ("", "--", "0", "0:00"):
-            continue
-
-        name = clean_name((a.get("athlete") or {}).get("displayName", ""))
-        if not name:
-            continue
-
-        pts = to_int(sm.get("PTS", 0))
-        reb = to_int(sm.get("REB", sm.get("TREB", 0)))
-        oreb = to_int(sm.get("OREB", 0)) if "OREB" in sm else int(round(reb * 0.25))
-        dreb = to_int(sm.get("DREB", 0)) if "DREB" in sm else max(0, reb - oreb)
-        ast = to_int(sm.get("AST", 0))
-        stl = to_int(sm.get("STL", 0))
-        blk = to_int(sm.get("BLK", 0))
-        tov = to_int(sm.get("TO", sm.get("TOV", 0)))
-        pf = to_int(sm.get("PF", 0))
-
-        fg_raw = sm.get("FG", "0-0")
-        tp_raw = sm.get("3PT", sm.get("3P", "0-0"))
-        ft_raw = sm.get("FT", "0-0")
-        fg = slash_pair(fg_raw)
-        tp = slash_pair(tp_raw)
-        ft = slash_pair(ft_raw)
-        fgm, fga = parse_pair(fg_raw)
-        ftm, fta = parse_pair(ft_raw)
-
-        pm = str(sm.get("+/-", "0")).strip()
-        if pm in ("", "--"):
-            pm = "0"
-
-        gmsc = game_score(pts, fgm, fga, ftm, fta, oreb, dreb, stl, ast, blk, pf, tov)
-        if gmsc > best_gmsc:
-            best_gmsc = gmsc
-            best_name = name
-
-        ath = a.get("athlete") or {}
-        ath_id = str(ath.get("id") or "").strip()
-        hs_href = str((ath.get("headshot") or {}).get("href") or "").strip()
-        head_ref = ath_id if ath_id.isdigit() else (hs_href if hs_href.startswith("https://") else "")
-        head_ref = re.sub(r"[,;]+", "", head_ref)
-
-        row = ",".join([
-            name, str(minutes), str(pts), str(reb), str(ast),
-            str(stl), str(blk), str(tov), fg, tp, ft, pm, head_ref,
-        ])
-        rows.append((minutes, pts, row))
-
-    rows.sort(key=lambda x: (x[0], x[1]), reverse=True)
-    return ";".join(r[2] for r in rows), best_name, best_gmsc
-
-
-def fetch_prev_games(now_tr: datetime):
-    base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
-    for days_ago in range(1, 5):
-        target = (now_tr - timedelta(days=days_ago)).strftime("%Y%m%d")
-        sb = fetch_json(f"{base}/scoreboard", params={"dates": target})
-        events = sb.get("events") or []
-        finished = []
-        for ev in events:
-            st = ((ev.get("status") or {}).get("type") or {})
-            if st.get("completed") or st.get("state") == "post":
-                finished.append(ev)
-        if not finished:
-            continue
-
-        prev_list = []
-        det_list = []
-        for ev in finished:
-            comp = (ev.get("competitions") or [{}])[0]
-            comps = comp.get("competitors") or []
-            away = next((c for c in comps if c.get("homeAway") == "away"), None)
-            home = next((c for c in comps if c.get("homeAway") == "home"), None)
-            if not away or not home:
-                continue
-
-            away_code = norm_abbr((away.get("team") or {}).get("abbreviation", ""))
-            home_code = norm_abbr((home.get("team") or {}).get("abbreviation", ""))
-            away_q = [to_int(ls.get("value", 0)) for ls in (away.get("linescores") or [])]
-            home_q = [to_int(ls.get("value", 0)) for ls in (home.get("linescores") or [])]
-
-            if not away_q:
-                away_q = [to_int(away.get("score", 0))]
-            if not home_q:
-                home_q = [to_int(home.get("score", 0))]
-
-            prev_list.append([away_code, home_code, away_q, home_q])
-
-            try:
-                summary = fetch_json(f"{base}/summary", params={"event": ev["id"]})
-                bx = summary.get("boxscore") or {}
-                bx_teams = bx.get("teams") or []
-                bx_players = bx.get("players") or []
-
-                def match_by_code(items, code, home_away):
-                    for it in items:
-                        if it.get("homeAway") == home_away:
-                            return it
-                    for it in items:
-                        if norm_abbr((it.get("team") or {}).get("abbreviation", "")) == code:
-                            return it
-                    return None
-
-                t_away = match_by_code(bx_teams, away_code, "away")
-                t_home = match_by_code(bx_teams, home_code, "home")
-                p_away = match_by_code(bx_players, away_code, "away")
-                p_home = match_by_code(bx_players, home_code, "home")
-
-                ts_away = extract_team_stats_line((t_away or {}).get("statistics"))
-                ts_home = extract_team_stats_line((t_home or {}).get("statistics"))
-                pl_away, best_a, gm_a = extract_players(p_away)
-                pl_home, best_h, gm_h = extract_players(p_home)
-
-                star = best_a if gm_a >= gm_h else best_h
-                if pl_away or pl_home:
-                    det_list.append({
-                        "s": star,
-                        "t": [ts_away, ts_home],
-                        "p": [pl_away, pl_home],
-                    })
-                else:
-                    det_list.append(None)
-            except Exception as exc:
-                print(f"Boxscore error for {ev.get('id')}: {exc}")
-                det_list.append(None)
-
-        if prev_list:
-            return prev_list, det_list
-
-    return [], []
-
-
-def fetch_next_games(now_tr: datetime):
-    base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
-    for ahead in range(0, 5):
-        target = (now_tr + timedelta(days=ahead)).strftime("%Y%m%d")
-        sb = fetch_json(f"{base}/scoreboard", params={"dates": target})
-        events = sb.get("events") or []
-        upcoming = []
-        for ev in events:
-            st = ((ev.get("status") or {}).get("type") or {})
-            if st.get("completed") or st.get("state") == "post":
-                continue
-            comp = (ev.get("competitions") or [{}])[0]
-            comps = comp.get("competitors") or []
-            away = next((c for c in comps if c.get("homeAway") == "away"), None)
-            home = next((c for c in comps if c.get("homeAway") == "home"), None)
-            if not away or not home:
-                continue
-            raw_date = ev.get("date", "")
-            if not raw_date:
-                continue
-            dt_utc = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
-            dt_tr = dt_utc.astimezone(TR_TZ)
-            if dt_tr < now_tr - timedelta(hours=4):
-                continue
-            away_code = norm_abbr((away.get("team") or {}).get("abbreviation", ""))
-            home_code = norm_abbr((home.get("team") or {}).get("abbreviation", ""))
-            upcoming.append((dt_tr, away_code, home_code))
-
-        if upcoming:
-            upcoming.sort(key=lambda x: x[0])
-            next_day = fmt_tr_day(upcoming[0][0])
-            next_str = ",".join(
-                f"{dt.strftime('%H:%M')} {a} {h}" for dt, a, h in upcoming
-            )
-            return next_day, next_str
-
-    return fmt_tr_day(now_tr + timedelta(days=1)), ""
-
-
-
-
-def fmt_streak_tr(val: str) -> str:
-    s = str(val or "").strip().upper()
-    if s.startswith("W"):
-        return "G" + s[1:]
-    if s.startswith("L"):
-        return "M" + s[1:]
-    return s or "-"
-
-
-def fetch_standings(fallback_standings=None):
-    url = "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings"
-    try:
-        data = fetch_json(url)
-        result = {"east": [], "west": []}
-        children = data.get("children") or []
-        for conf in children:
-            cname = (conf.get("name") or conf.get("shortName") or conf.get("abbreviation") or "").lower()
-            if "east" in cname:
-                key = "east"
-            elif "west" in cname:
-                key = "west"
-            else:
-                continue
-
-            entries = (conf.get("standings") or {}).get("entries") or []
-            parsed = []
-            for entry in entries:
-                team = entry.get("team") or {}
-                code = norm_abbr(team.get("abbreviation", ""))
-                if not code:
-                    continue
-
-                stats_by_name = {}
-                stats_by_type = {}
-                for st in entry.get("stats") or []:
-                    n = str(st.get("name") or "").lower()
-                    t = str(st.get("type") or "").lower()
-                    if n:
-                        stats_by_name[n] = st
-                    if t:
-                        stats_by_type[t] = st
-
-                def get_stat(*keys):
-                    for k in keys:
-                        kl = k.lower()
-                        if kl in stats_by_name:
-                            return stats_by_name[kl]
-                        if kl in stats_by_type:
-                            return stats_by_type[kl]
-                    return {}
-
-                w = to_int(get_stat("wins").get("value", get_stat("wins").get("displayValue", 0)))
-                l = to_int(get_stat("losses").get("value", get_stat("losses").get("displayValue", 0)))
-
-                wp_st = get_stat("winpercent", "winpct")
-                wp_val = wp_st.get("value")
-                if wp_val is None:
-                    wp_val = (w / (w + l)) if (w + l) > 0 else 0.0
-                else:
-                    wp_val = float(wp_val)
-                pct_str = wp_st.get("displayValue") or (f"{wp_val:.3f}".lstrip("0") if wp_val < 1 else "1.000")
-
-                gb_st = get_stat("gamesbehind", "gb")
-                gb_str = str(gb_st.get("displayValue") or "-").strip()
-                if gb_str in ("", "0", "0.0", "--"):
-                    gb_str = "-"
-
-                strk_st = get_stat("streak")
-                strk_str = fmt_streak_tr(strk_st.get("displayValue", ""))
-
-                l10_st = get_stat("last ten games", "lasttengames", "l10")
-                l10_str = str(l10_st.get("displayValue") or "-").strip()
-
-                seed_st = get_stat("playoffseed", "rank")
-                seed_val = to_int(seed_st.get("value", seed_st.get("displayValue", 0)), 0)
-
-                parsed.append((seed_val if seed_val > 0 else 99, -wp_val, -w, l, [code, w, l, pct_str, gb_str, strk_str, l10_str]))
-
-            parsed.sort(key=lambda x: (x[0], x[1], x[2], x[3]))
-            result[key] = [x[4] for x in parsed]
-
-        if result["east"] or result["west"]:
-            print(f"Standings fetched: {len(result['east'])} East, {len(result['west'])} West")
-            return result
-    except Exception as exc:
-        print(f"Standings fetch failed, preserving previous standings: {exc}")
-    return fallback_standings or {"east": [], "west": []}
-
-
-def source_label(url: str, byline: str, default: str = "ESPN") -> str:
-    host = (urlparse(url).netloc or "").lower()
-    if "yahoo." in host:
-        return "Yahoo Sports"
-    if "espn." in host:
-        return "ESPN"
-    if "nba.com" in host:
-        return "NBA.com"
-    if "apnews.com" in host:
-        return "AP"
-    if byline:
-        return byline.split(",")[0][:24].strip() or default
-    return default
-
-
-def extract_snippet_from_html(page_html: str, headline: str = "") -> str:
-    """Extract meta description or first real article paragraph from an article page."""
-    if not page_html:
-        return ""
-
-    head_norm = re.sub(r"[^a-z0-9]+", "", headline.lower())[:40]
-    meta_patterns = [
-        r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)["\']',
-        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:description["\']',
-        r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']',
-        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+name=["\']description["\']',
-        r'<meta[^>]+name=["\']twitter:description["\'][^>]+content=["\']([^"\']+)["\']',
-    ]
-    for pat in meta_patterns:
-        m = re.search(pat, page_html, flags=re.I)
-        if m:
-            cand = strip_html(m.group(1))
-            cand_norm = re.sub(r"[^a-z0-9]+", "", cand.lower())[:40]
-            if len(cand) >= 45 and cand_norm != head_norm and "cookie" not in cand.lower():
-                return cand
-
-    # Fallback: first substantial paragraph in HTML
-    for pm in re.finditer(r"<p[^>]*>(.*?)</p>", page_html, flags=re.I | re.S):
-        cand = strip_html(pm.group(1))
-        if len(cand) >= 65 and not any(
-            bad in cand.lower() for bad in ("cookie", "subscribe", "sign up", "terms of", "privacy policy")
-        ):
-            return cand[:260]
-    return ""
-
-
-def fetch_article_snippet(url: str, headline: str = "") -> str:
-    try:
-        r = requests.get(url, headers=HTML_HEADERS, timeout=12, allow_redirects=True)
-        if r.status_code == 200 and r.text:
-            return extract_snippet_from_html(r.text, headline)
-    except Exception as exc:
-        print(f"Snippet fetch skipped ({url[:45]}): {exc}")
-    return ""
-
-
-def fetch_espn_news(limit: int = 4):
-    url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news"
-    items = []
-    try:
-        data = fetch_json(url, params={"limit": 12})
-        for art in data.get("articles") or []:
-            headline = strip_html(art.get("headline") or "")
-            desc = strip_html(art.get("description") or "")
-            link = (((art.get("links") or {}).get("web") or {}).get("href") or "").strip()
-            if not headline or not link.startswith("https://"):
-                continue
-            if len(desc) < 45:
-                extra = fetch_article_snippet(link, headline)
-                if extra:
-                    desc = extra
-            items.append({
-                "title": headline,
-                "summary": desc,
-                "src": source_label(link, art.get("byline", ""), "ESPN"),
-                "url": link,
-            })
-            if len(items) >= limit:
-                break
-    except Exception as exc:
-        print(f"ESPN news error: {exc}")
-    return items
-
-
-def fetch_yahoo_news(limit: int = 4):
-    urls = [
-        "https://sports.yahoo.com/nba/rss.xml",
-        "https://sports.yahoo.com/nba/rss/",
-    ]
-    xml_text = ""
-    for u in urls:
-        try:
-            r = requests.get(u, headers=RSS_HEADERS, timeout=20)
-            r.raise_for_status()
-            if "<item>" in r.text:
-                xml_text = r.text
-                break
-        except Exception as exc:
-            print(f"Yahoo RSS error ({u}): {exc}")
-
-    if not xml_text:
-        return []
-
-    items = []
-    try:
-        root = ET.fromstring(xml_text)
-        for item in root.findall(".//item"):
-            headline = strip_html(item.findtext("title") or "")
-            desc = strip_html(item.findtext("description") or "")
-            link = (item.findtext("link") or "").strip()
-            if not headline or not link.startswith("https://"):
-                continue
-            if desc.lower().startswith(headline.lower()):
-                desc = desc[len(headline):].lstrip(" .:-–—")
-            if len(desc) < 45:
-                extra = fetch_article_snippet(link, headline)
-                if extra:
-                    desc = extra
-            items.append({
-                "title": headline,
-                "summary": desc,
-                "src": "Yahoo Sports",
-                "url": link,
-            })
-            if len(items) >= limit:
-                break
-    except Exception as exc:
-        print(f"Yahoo RSS parse error: {exc}")
-    return items
-
-
-def interleave_news(espn_items, yahoo_items, total_limit: int = 8):
-    merged = []
-    seen_urls = set()
-    seen_titles = set()
-    max_len = max(len(espn_items), len(yahoo_items))
-    for i in range(max_len):
-        for bucket in (espn_items, yahoo_items):
-            if i < len(bucket):
-                it = bucket[i]
-                norm_t = re.sub(r"[^a-z0-9]+", "", it["title"].lower())[:36]
-                if it["url"] in seen_urls or (norm_t and norm_t in seen_titles):
-                    continue
-                seen_urls.add(it["url"])
-                seen_titles.add(norm_t)
-                merged.append(it)
-                if len(merged) >= total_limit:
-                    return merged
-    return merged
-
-
-def make_teaser_tr(summary_tr: str, title_tr: str) -> str:
-    s = re.sub(r"\s+", " ", (summary_tr or "").strip())
-    if not s:
-        return "Gelişmenin tüm ayrıntıları ve perde arkası haberin devamında."
-    if len(s) > 220:
-        cut = s[:215].rsplit(" ", 1)[0].rstrip(" ,;:-")
-        if not cut.endswith((".", "!", "?")):
-            cut += "…"
-        return cut
-    if not s.endswith((".", "!", "?", "…")):
-        s += "."
-    return s
-
-
-def translate_text_tr(text: str):
-    """Returns (translated_text, method_used)."""
-    text = (text or "").strip()
-    if not text:
-        return "", "empty"
-
-    # 1. Direct Google Translate gtx endpoint
-    try:
-        r = requests.get(
-            "https://translate.googleapis.com/translate_a/single",
-            params={"client": "gtx", "sl": "en", "tl": "tr", "dt": "t", "q": text},
-            headers={"User-Agent": HEADERS["User-Agent"]},
-            timeout=15,
-        )
-        r.raise_for_status()
-        arr = r.json()
-        if isinstance(arr, list) and arr and isinstance(arr[0], list):
-            joined = "".join(seg[0] for seg in arr[0] if isinstance(seg, list) and seg and seg[0])
-            if joined.strip():
-                return joined.strip(), "gtx"
-    except Exception as exc:
-        print(f"GTX translate failed: {exc}")
-
-    # 2. deep_translator GoogleTranslator
-    try:
-        from deep_translator import GoogleTranslator
-        out = GoogleTranslator(source="en", target="tr").translate(text)
-        if out and out.strip():
-            return out.strip(), "deep_google"
-    except Exception as exc:
-        print(f"deep_translator Google failed: {exc}")
-
-    # 3. deep_translator MyMemoryTranslator
-    try:
-        from deep_translator import MyMemoryTranslator
-        out = MyMemoryTranslator(source="en-US", target="tr-TR").translate(text[:480])
-        if out and out.strip():
-            return out.strip(), "mymemory"
-    except Exception as exc:
-        print(f"MyMemory translate failed: {exc}")
-
-    return text, "none"
-
-
-def translate_with_gemini(items, api_key: str):
-    """Engaging, journalistic Turkish headlines + click-worthy teasers via Gemini."""
-    prompt = (
-        "Aşağıdaki NBA haberlerini Türk basketbol takipçileri için akıcı ve vurucu Türkçeye çevir.\n"
-        "- Başlık: kısa, dikkat çekici ve doğal Türkçe olsun.\n"
-        "- Özet: 1-2 cümlelik akıcı bir özet yaz; tüm detayı vermek yerine merak uyandırıp alttaki haber linkine tıklamaya teşvik etsin.\n"
-        "- Oyuncu, takım ve NBA terimlerini doğal kullan.\n"
-        "Sadece JSON dizisi döndür: [{\"title\": \"...\", \"summary\": \"...\"}].\n\n"
-        + json.dumps(
-            [{"title": it["title"], "summary": it["summary"], "source": it["src"]} for it in items],
-            ensure_ascii=False,
-        )
-    )
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
-    resp = requests.post(
-        url,
-        json={
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0.45},
-        },
-        timeout=35,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    text = data["candidates"][0]["content"]["parts"][0]["text"]
-    parsed = json.loads(text)
-    if len(parsed) != len(items):
-        raise ValueError("Gemini output length mismatch")
-    print(f"News translated via Gemini ({len(parsed)} items)")
-    return [
-        [parsed[i]["title"].strip(), parsed[i]["summary"].strip(), items[i]["src"], items[i]["url"]]
-        for i in range(len(items))
-    ]
-
-
-def translate_news_fallback(items):
-    out = []
-    methods = set()
-    for it in items:
-        title_tr, m1 = translate_text_tr(it["title"])
-        methods.add(m1)
-        time.sleep(0.2)
-        summary_tr, m2 = translate_text_tr(it["summary"]) if it["summary"] else ("", "empty")
-        methods.add(m2)
-        time.sleep(0.2)
-        teaser_tr = make_teaser_tr(summary_tr, title_tr)
-        out.append([title_tr, teaser_tr, it["src"], it["url"]])
-    print(f"News translated via fallback methods: {sorted(methods)}")
-    return out
-
-
-def fetch_news(fallback_news):
-    try:
-        espn_items = fetch_espn_news(limit=4)
-        yahoo_items = fetch_yahoo_news(limit=4)
-        print(f"News fetched: {len(espn_items)} ESPN, {len(yahoo_items)} Yahoo Sports")
-        raw_items = interleave_news(espn_items, yahoo_items, total_limit=8)
-
-        if not raw_items:
-            return fallback_news
-
-        gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-        if gemini_key:
-            try:
-                return translate_with_gemini(raw_items, gemini_key)
-            except Exception as exc:
-                print(f"Gemini translate failed, falling back to translator chain: {exc}")
-
-        return translate_news_fallback(raw_items)
-    except Exception as exc:
-        print(f"News fetch failed, preserving previous news: {exc}")
-        return fallback_news
-
-
-def main():
-    existing = {}
-    if os.path.exists("nba-data.json"):
-        try:
-            with open("nba-data.json", "r", encoding="utf-8") as f:
-                existing = json.load(f)
-        except Exception:
-            existing = {}
-
-    now_tr = datetime.now(TR_TZ)
-    prev_games, det_list = fetch_prev_games(now_tr)
-    next_day, next_str = fetch_next_games(now_tr)
-
-    if not prev_games and not next_str:
-        raise RuntimeError("ESPN'den maç verisi alınamadı, mevcut nba-data.json korundu.")
-
-    standings = fetch_standings(existing.get("standings"))
-    news = fetch_news(existing.get("news", []))
-
-    payload = {
-        "u": int(time.time() * 1000),
-        "when": fmt_tr_full(now_tr),
-        "prev": prev_games if prev_games else existing.get("prev", []),
-        "det": det_list if prev_games else existing.get("det", []),
-        "nextDay": next_day,
-        "next": next_str,
-        "standings": standings,
-        "news": news,
+async function openPlayerModal(pid,name,team){
+ const key=pid||name;
+ if(playerCache[key]){renderPlayerModal(pid,name,team,playerCache[key]);modal.showModal();return}
+ const local=DATA.playerHist?.[key]||DATA.playerHist?.[name];
+ if(!pid){renderPlayerModal(pid,name,team,local||[],false,'Oyuncu ID verisi günlük güncelleme sonrası dolduğunda geçmiş maç logu otomatik açılır.');modal.showModal();return}
+ renderPlayerModal(pid,name,team,null,true);modal.showModal();
+ try{
+  const r=await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${encodeURIComponent(pid)}/gamelog`);
+  if(!r.ok)throw new Error('Veri alınamadı');
+  const d=await r.json();
+  const labels=(d.labels||[]).map(x=>String(x).toUpperCase());
+  const evMap=d.events||{};
+  const idx=k=>labels.indexOf(k);
+  const iMin=idx('MIN'),iPts=idx('PTS'),iReb=idx('REB'),iAst=idx('AST'),iStl=idx('STL'),iBlk=idx('BLK'),iFg=idx('FG'),iTp=idx('3PT');
+  const rows=[];
+  const seen=new Set();
+  for(const st of (d.seasonTypes||[])){
+   for(const cat of (st.categories||[])){
+    for(const ev of (cat.events||[])){
+     const eid=String(ev.eventId||'');
+     if(!eid||seen.has(eid))continue;
+     const stats=ev.stats||[];
+     if(!stats.length)continue;
+     seen.add(eid);
+     const meta=evMap[eid]||{};
+     const opp=normCode(meta.opponent?.abbreviation||'');
+     const atVs=meta.atVs==='@'?'@':'vs';
+     let res='';
+     if(meta.gameResult){const gr=String(meta.gameResult).toUpperCase();res=(gr==='W'?'G':gr==='L'?'M':gr)+(meta.score?' '+meta.score:'')}
+     const val=i=>(i>=0&&stats[i]!=null)?String(stats[i]).replace(/-/g,'/'):'-';
+     const minV=(iMin>=0&&stats[iMin]!=null)?String(stats[iMin]).split(':')[0]:'-';
+     rows.push({ts:Date.parse(meta.gameDate||0)||0,row:[fmtShortDate(meta.gameDate),atVs,opp,res,minV,val(iPts),val(iReb),val(iAst),val(iStl),val(iBlk),val(iFg),val(iTp)]});
     }
+   }
+  }
+  rows.sort((a,b)=>b.ts-a.ts);
+  const recent=rows.slice(0,12).map(x=>x.row);
+  if(recent.length){playerCache[key]=recent;if(modal.open)renderPlayerModal(pid,name,team,recent);return}
+  if(local&&local.length){if(modal.open)renderPlayerModal(pid,name,team,local);return}
+  if(modal.open)renderPlayerModal(pid,name,team,[],false,'Bu sezon için kayıtlı maç istatistiği bulunamadı.');
+ }catch(e){
+  if(local&&local.length){if(modal.open)renderPlayerModal(pid,name,team,local);return}
+  if(modal.open)renderPlayerModal(pid,name,team,[],false,'Oyuncu geçmişi şu an ESPN üzerinden alınamadı (reklam engelleyici veya ağ kısıtlaması olabilir).');
+ }
+}
 
-    with open("nba-data.json", "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('[data-mclose]'))modal.close()});
+main.addEventListener('click',e=>{
+ const tog=e.target.closest('[data-toggle]');
+ if(tog){const id=tog.dataset.toggle;secState[id]=secState[id]===false;saveSec();const sec=tog.closest('.sec');sec.classList.toggle('closed',!secState[id]);tog.setAttribute('aria-expanded',String(secState[id]));return}
+ const pl=e.target.closest('[data-pname]');
+ if(pl){openPlayerModal(pl.dataset.pid||'',pl.dataset.pname,pl.dataset.pteam||'');return}
+ const tmEl=e.target.closest('[data-team]');
+ if(tmEl){openTeamModal(tmEl.dataset.team);return}
+ const t=e.target.closest('[data-gm]');
+ if(t){gm=t.dataset.gm===''?null:+t.dataset.gm;open(t)}
+});
 
-    print(
-        f"Updated nba-data.json: {len(payload['prev'])} prev games, "
-        f"{len(payload['next'].split(',')) if payload['next'] else 0} upcoming, "
-        f"{len(payload['news'])} news items."
-    )
-
-
-if __name__ == "__main__":
-    main()
+async function loadFresh(){
+ try{
+  const r=await fetch('./nba-data.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)return;
+  const fresh=await r.json();
+  if(fresh&&fresh.prev){
+   const changed=fresh.u!==DATA.u||fresh.when!==DATA.when||Boolean(fresh.standings)!==Boolean(DATA.standings)||Boolean(fresh.teamHist)!==Boolean(DATA.teamHist);
+   DATA=fresh;
+   try{localStorage.nba_cache=JSON.stringify(fresh)}catch(e){}
+   if(gm!=null&&!DATA.prev?.[gm])gm=null;
+   if(changed)render();
+  }
+ }catch(e){}
+}
+let lastCheck=Date.now();
+render();
+loadFresh().finally(()=>{lastCheck=Date.now()});
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&Date.now()-lastCheck>600000){lastCheck=Date.now();loadFresh()}
+});
+</script></body></html>
