@@ -65,15 +65,22 @@ h2{margin:32px 0 14px;font-size:23px}
 .nb{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(275px,100%),1fr));gap:16px}
 .nb.news-grid{grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr));gap:18px}
 .tm{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.tm-txt{display:flex;flex-direction:column;line-height:1.15}
+.tm-main{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+.wl{font-size:11.5px;color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
+.sb tr.qhd th{font-size:11.5px;font-weight:700;color:var(--mute);padding:2px 4px 5px;border-bottom:1px solid var(--line)}
+.sb tr.qhd th:first-child{text-align:left}
+.nx-teams{flex:1;min-width:0}
+.nx-row{display:flex;align-items:center;gap:6px;width:100%}
+.wl-pill{margin-left:auto;font-size:12px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--line) 45%,transparent);flex:none}
+.aw-src{font-size:12px;color:var(--ac);font-weight:700;text-decoration:none}
+.aw-src:hover{text-decoration:underline}
 .tlg{width:26px;height:26px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 3px #0005)}
 .tbtn{display:inline-flex;align-items:center;gap:8px;padding:3px 7px;margin:-3px -7px;border-radius:10px;text-align:left;transition:background .15s}
 .tbtn:hover{transform:none;background:color-mix(in srgb,var(--ac) 18%,transparent)}
 .tbtn:active{transform:scale(.97)}
 .pos-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--ac) 20%,transparent);color:var(--ac);letter-spacing:.3px;line-height:1.35;margin-left:5px;vertical-align:middle}
 .sb{display:block;width:100%;text-align:left}
-.sb[data-gm]{cursor:pointer;transition:transform .2s cubic-bezier(.3,2,.5,1)}
-.sb[data-gm]:hover{transform:scale(1.03)}
-.sb[data-gm]:active{transform:scale(.95)}
 .sb table{width:100%;border-collapse:collapse;margin:8px 0 6px}
 .sb td,.sb th{padding:5px 4px;text-align:right}
 .sb td:first-child{text-align:left}
@@ -323,10 +330,21 @@ function fmtShortDate(iso) {
   const d = new Date(iso);
   return isNaN(d.getTime()) ? '' : (d.getDate() + ' ' + AY_S[d.getMonth()]);
 }
-const p5 = p => ['PG','SG','SF','PF','C'].includes(p) ? p : '';
 function posTag(p) {
-  p = p5(p);
   return p ? `<span class="pos-tag">${esc(p)}</span>` : '';
+}
+function norm5Pos(raw, hCm) {
+  const p = String(raw || '').trim().toUpperCase();
+  if (p === 'PG' || p === 'SG' || p === 'SF' || p === 'PF' || p === 'C') return p;
+  if (p === 'G' || p === 'GUARD') return (hCm && hCm <= 193) ? 'PG' : 'SG';
+  if (p === 'G-F' || p === 'F-G') return (hCm && hCm >= 198) ? 'SF' : 'SG';
+  if (p === 'F' || p === 'FORWARD') return (hCm && hCm >= 204) ? 'PF' : 'SF';
+  if (p === 'F-C' || p === 'C-F') return (hCm && hCm >= 210) ? 'C' : 'PF';
+  return '';
+}
+function wlOf(code) {
+  const rec = findTeamRecord(code);
+  return rec ? (rec.w + '-' + rec.l) : '';
 }
 function inToCm(val, disp) {
   const n = parseFloat(val);
@@ -383,20 +401,29 @@ function openDetail(el) {
   );
 }
 
-function awardsHtml(mvp, rookie) {
+function awardsHtml(mvp, rookie, mvpMeta, rookieMeta) {
   if ((!mvp || !mvp.length) && (!rookie || !rookie.length)) return '';
-  const card = (title, sub, rows) => {
+  const metaHtml = meta => {
+    if (!meta) return '<small>İlk 5 · NBA.com</small>';
+    const txt = (meta.src || 'NBA.com') + (meta.date ? (' · ' + meta.date) : '');
+    return meta.url && String(meta.url).startsWith('https://')
+      ? `<a class="aw-src" href="${esc(meta.url)}" target="_blank" rel="noopener">${esc(txt)} ↗</a>`
+      : `<small>${esc(txt)}</small>`;
+  };
+  const card = (title, meta, rows) => {
     if (!rows || !rows.length) return '';
     const items = rows.map((r, idx) => {
       const [rk, pid, name, team, pos, pts, reb, ast, extra] = r;
-      return `<button class="aw-row ${idx === 0 ? 'top1' : ''}" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(pos)}" title="Sezon istatistikleri"><span class="aw-rk">${rk}</span>${phead(pid)}<div class="aw-info"><div class="aw-name"><span>${esc(name)}</span>${posTag(pos)}</div><div class="aw-sub">${team ? tlogo(team) : ''}<span>${esc(TN[team] || team)}</span>${extra ? `<span>· ${esc(extra)}</span>` : ''}</div></div><div class="aw-stats"><b>${esc(pts)} SAY</b><small>${esc(reb)} RİB · ${esc(ast)} AST</small></div></button>`;
+      const b = (DATA.bio && pid) ? DATA.bio[pid] : null;
+      const p5 = norm5Pos(pos || (b ? b[0] : ''), b ? b[1] : 0);
+      return `<button class="aw-row ${idx === 0 ? 'top1' : ''}" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri"><span class="aw-rk">${rk}</span>${phead(pid)}<div class="aw-info"><div class="aw-name"><span>${esc(name)}</span>${posTag(p5)}</div><div class="aw-sub">${team ? tlogo(team) : ''}<span>${esc(TN[team] || team)}</span>${extra ? `<span>· ${esc(extra)}</span>` : ''}</div></div><div class="aw-stats"><b>${esc(pts)} SAY</b><small>${esc(reb)} RİB · ${esc(ast)} AST</small></div></button>`;
     }).join('');
-    return `<div class="box aw-card"><h3>${title}<small>${sub}</small></h3><div class="aw-list">${items}</div></div>`;
+    return `<div class="box aw-card"><h3><span>${title}</span>${metaHtml(meta)}</h3><div class="aw-list">${items}</div></div>`;
   };
-  return `<div class="aw-grid">${card('🏆 MVP Sıralaması', 'İlk 5 · Güncel', mvp)}${card('🌟 Çaylak (Rookie) Sıralaması', 'İlk 5 · Güncel', rookie)}</div>`;
+  return `<div class="aw-grid">${card('🏆 MVP Sıralaması', mvpMeta, mvp)}${card('🌟 Çaylak (Rookie) Sıralaması', rookieMeta, rookie)}</div>`;
 }
 
-function standingsHtml(st, mvp, rookie) {
+function standingsHtml(st, mvp, rookie, mvpMeta, rookieMeta) {
   if (!st || ((!st.east || !st.east.length) && (!st.west || !st.west.length))) return '';
   const tbl = (title, rows) => {
     if (!rows || !rows.length) return '';
@@ -413,7 +440,7 @@ function standingsHtml(st, mvp, rookie) {
     'standings',
     'Puan durumu',
     'Doğu · Batı',
-    `<p class="sub">Sezon başından beri tüm maçları görmek için bir takıma dokun.</p><div class="st-grid">${tbl('Doğu Konferansı', st.east)}${tbl('Batı Konferansı', st.west)}</div>${awardsHtml(mvp, rookie)}`
+    `<p class="sub">Sezon başından beri tüm maçları görmek için bir takıma dokun.</p><div class="st-grid">${tbl('Doğu Konferansı', st.east)}${tbl('Batı Konferansı', st.west)}</div>${awardsHtml(mvp, rookie, mvpMeta, rookieMeta)}`
   );
 }
 
@@ -423,7 +450,9 @@ function leadersHtml(ldr) {
     if (!rows || !rows.length) return '';
     const items = rows.map(r => {
       const [rk, pid, name, team, val, pos] = r;
-      return `<button class="ldr-row" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(pos || '')}" title="Sezon istatistikleri"><span class="ldr-rk">${rk}</span>${phead(pid)}<span class="ldr-name">${esc(name)}<small>${esc(team)}</small></span><span class="ldr-val">${esc(val)}</span></button>`;
+      const b = (DATA.bio && pid) ? DATA.bio[pid] : null;
+      const p5 = norm5Pos(pos || (b ? b[0] : ''), b ? b[1] : 0);
+      return `<button class="ldr-row" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri"><span class="ldr-rk">${rk}</span>${phead(pid)}<span class="ldr-name">${esc(name)}${posTag(p5)}<small>${esc(team)}</small></span><span class="ldr-val">${esc(val)}</span></button>`;
     }).join('');
     return `<div class="ldr-box"><div class="ldr-head"><span>${title}</span><span>${abbr}</span></div>${items}</div>`;
   };
@@ -435,12 +464,27 @@ function leadersHtml(ldr) {
 
 function nbaView() {
   const n = DATA;
-  const tm = a => `<span class="tm">${tlogo(a)}<span><b>${esc(a)}</b> <small>${TN[a] || ''}</small></span></span>`;
+  const tm = a => {
+    const wl = wlOf(a);
+    return `<span class="tm">${tlogo(a)}<span class="tm-txt"><span class="tm-main"><b>${esc(a)}</b> <small>${TN[a] || ''}</small></span>${wl ? `<span class="wl">${esc(wl)}</span>` : ''}</span></span>`;
+  };
   const tmBtn = a => `<button class="tbtn" data-team="${esc(a)}" title="${esc(TN[a] || a)} sezon maçları">${tlogo(a)}<span><b>${esc(a)}</b> <small>${TN[a] || ''}</small></span></button>`;
   const tmShortBtn = a => `<button class="tbtn" data-team="${esc(a)}" title="${esc(TN[a] || a)} sezon maçları">${tlogo(a)}<b>${esc(a)}</b></button>`;
   const sum = q => q.reduce((a, b) => a + (+b || 0), 0);
-  const row = (t, q, w) => `<tr class="${w ? 'win' : ''}"><td>${tmBtn(t)}</td>${q.map(c => `<td class="q">${+c}</td>`).join('')}<th>${sum(q)}</th></tr>`;
-  const board = ([a, h, x, y]) => `<table>${row(a, x, sum(x) > sum(y))}${row(h, y, sum(y) > sum(x))}</table>`;
+  const qHeader = cols => {
+    const heads = [];
+    for (let i = 0; i < cols; i++) heads.push(i < 4 ? ('P' + (i + 1)) : ('OT' + (i - 3)));
+    return `<tr class="qhd"><th>Takım</th>${heads.map(h => `<th>${h}</th>`).join('')}<th>T</th></tr>`;
+  };
+  const row = (t, q, w, cols) => {
+    const cells = [];
+    for (let i = 0; i < cols; i++) cells.push(`<td class="q">${i < q.length ? (+q[i]) : '-'}</td>`);
+    return `<tr class="${w ? 'win' : ''}"><td>${tm(t)}</td>${cells.join('')}<th>${sum(q)}</th></tr>`;
+  };
+  const board = ([a, h, x, y]) => {
+    const cols = Math.max((x || []).length, (y || []).length, 4);
+    return `<table>${qHeader(cols)}${row(a, x || [], sum(x || []) > sum(y || []), cols)}${row(h, y || [], sum(y || []) > sum(x || []), cols)}</table>`;
+  };
   const star = '<i class="star">★</i>';
   const g = (gm !== null && n.prev) ? n.prev[gm] : null;
   const d = (g && n.det) ? n.det[gm] : null;
@@ -461,7 +505,7 @@ function nbaView() {
       const pRows = String(d.p[i] || '').split(';').filter(Boolean).map(r => {
         const c = r.split(',');
         const hid = c[12] || '';
-        const pos = p5(n.bio && n.bio[hid] ? n.bio[hid][0] : '') || p5(c[13]);
+        const bioE = (n.bio && hid) ? n.bio[hid] : null; const pos = norm5Pos(c[13] || (bioE ? bioE[0] : ''), bioE ? bioE[1] : 0);
         if (c[0] === d.s) {
           if (hid) mvpPhoto = hid;
           mvpTeam = g[i];
@@ -482,13 +526,14 @@ function nbaView() {
 
   const prevList = n.prev || [];
   const games = prevList.length
-    ? prevList.map((x, i) => `<div class="box sb" role="button" tabindex="0" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${n.det && n.det[i] && n.det[i].s ? `<small>${star} ${esc(n.det[i].s)}</small>` : ''}</div>`).join('')
+    ? prevList.map((x, i) => `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${n.det && n.det[i] && n.det[i].s ? `<small>${star} ${esc(n.det[i].s)}</small>` : ''}</button>`).join('')
     : '<p class="box">Veriler yükleniyor…</p>';
   const nextList = (n.next || '').trim() ? n.next.split(',').filter(Boolean) : [];
   const next = nextList.length
     ? nextList.map(x => {
         const [t, a, h] = x.split(' ');
-        return `<div class="box nx"><b>${esc(t)}</b><div class="nx-teams"><div class="nx-row"><span class="nx-at"></span>${tmBtn(a)}</div><div class="nx-row"><span class="nx-at">@</span>${tmBtn(h)}</div></div></div>`;
+        const wla = wlOf(a), wlh = wlOf(h);
+        return `<div class="box nx"><b>${esc(t)}</b><div class="nx-teams"><div class="nx-row"><span class="nx-at"></span>${tmBtn(a)}${wla ? `<span class="wl-pill">${esc(wla)}</span>` : ''}</div><div class="nx-row"><span class="nx-at">@</span>${tmBtn(h)}${wlh ? `<span class="wl-pill">${esc(wlh)}</span>` : ''}</div></div></div>`;
       }).join('')
     : '<p class="box">Yaklaşan maç bulunamadı.</p>';
   const newsList = n.news || [];
@@ -499,7 +544,7 @@ function nbaView() {
   return `<header><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></header>`
     + sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`)
     + sectionWrap('next', 'Sıradaki maçlar' + (n.nextDay ? ', ' + esc(n.nextDay) : ''), nextList.length ? (nextList.length + ' maç') : '', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${next}</div>`)
-    + standingsHtml(n.standings, n.mvp, n.rookie)
+    + standingsHtml(n.standings, n.mvp, n.rookie, n.mvpMeta, n.rookieMeta)
     + leadersHtml(n.leaders)
     + sectionWrap('news', 'Haberler', newsList.length ? (newsList.length + ' haber') : '', `<div class="nb news-grid">${news}</div>`);
 }
@@ -599,8 +644,8 @@ async function openTeamModal(code) {
 function getLocalBio(pid, fallbackPos, fallbackTeam) {
   if (bioCache[pid]) return bioCache[pid];
   const b = (DATA.bio && pid) ? DATA.bio[pid] : null;
-  if (b) return { pos: p5(b[0]) || p5(fallbackPos), h: b[1] || 0, w: b[2] || 0, team: b[3] || fallbackTeam || '' };
-  return { pos: p5(fallbackPos), h: 0, w: 0, team: fallbackTeam || '' };
+  if (b) return { pos: norm5Pos(b[0] || fallbackPos || '', b[1] || 0), h: b[1] || 0, w: b[2] || 0, team: b[3] || fallbackTeam || '' };
+  return { pos: fallbackPos || '', h: 0, w: 0, team: fallbackTeam || '' };
 }
 
 function renderPlayerModal(pid, name, team, bio, games, loading, err) {
@@ -645,7 +690,7 @@ async function fetchPlayerBio(pid, base) {
     const d = await r.json();
     const a = d.athlete || d || {};
     const next = {
-      pos: p5(base.pos) || p5(String((a.position && a.position.abbreviation) || '').toUpperCase()),
+      pos: norm5Pos((a.position && a.position.abbreviation) || base.pos || '', inToCm(a.height, a.displayHeight) || base.h || 0),
       h: inToCm(a.height, a.displayHeight) || base.h || 0,
       w: lbsToKg(a.weight, a.displayWeight) || base.w || 0,
       team: normCode((a.team && a.team.abbreviation) || base.team || '')
@@ -776,14 +821,6 @@ main.addEventListener('click', e => {
   if (t) {
     gm = t.dataset.gm === '' ? null : Number(t.dataset.gm);
     openDetail(t);
-  }
-});
-
-// Klavye: odaktaki maç kartı Enter/Boşluk ile açılır
-main.addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('div[data-gm]')) {
-    e.preventDefault();
-    e.target.click();
   }
 });
 
