@@ -1281,7 +1281,7 @@ async function openGameBoxModal(eid, backTeamCode, gameRow) {
   activeTeamModalCode = '';
   modalBackFn = backTeamCode ? () => openTeamModal(backTeamCode) : null;
 
-  // 0. Instant match from pre-cached season boxes inside nba-data.json (zero ESPN call, works everywhere)
+  // 0. Instant match from pre-cached season boxes inside nba-data.json
   const savedBox = findSavedBox(eid, backTeamCode, gameRow);
   if (savedBox) {
     renderGameBoxModal(savedBox, backTeamCode, false, '');
@@ -1307,6 +1307,16 @@ async function openGameBoxModal(eid, backTeamCode, gameRow) {
   renderGameBoxModal(null, backTeamCode, true, '');
   if (!modal.open) modal.showModal();
 
+  // 2b. If nba-data.json is still downloading (localStorage cache doesn't store boxes), wait for it first!
+  if (!DATA.boxes && freshPromise) {
+    try { await freshPromise; } catch (e) {}
+    const savedAfterLoad = findSavedBox(eid, backTeamCode, gameRow);
+    if (savedAfterLoad) {
+      if (modal.open) renderGameBoxModal(savedAfterLoad, backTeamCode, false, '');
+      return;
+    }
+  }
+
   try {
     let resolvedEid = eid;
     // 3. If eid wasn't in nba-data.json yet, resolve it live from ESPN schedule
@@ -1328,7 +1338,11 @@ async function openGameBoxModal(eid, backTeamCode, gameRow) {
     gameBoxCache[resolvedEid] = box;
     if (modal.open) renderGameBoxModal(box, backTeamCode, false, '');
   } catch (e) {
-    if (modal.open) renderGameBoxModal(null, backTeamCode, false, 'Bu maçın box score verisi alınamadı. Brave kalkanı ESPN isteklerini engelliyorsa bu site için kapatıp tekrar deneyebilirsin.');
+    const hasBoxCache = DATA.boxes && Object.keys(DATA.boxes).length > 0;
+    const msg = hasBoxCache
+      ? 'Bu maçın box score verisi önbellekte bulunamadı ve ESPN’den canlı alınamadı.'
+      : 'nba-data.json içinde henüz sezon box score önbelleği yok. GitHub’da güncel update_nba.py ile "Gunluk NBA Guncelleme" iş akışını bir kez çalıştırıp sayfayı yenile (veya canlı çekim için Brave Kalkanını bu sitede kapat).';
+    if (modal.open) renderGameBoxModal(null, backTeamCode, false, msg);
   }
 }
 
@@ -1703,12 +1717,13 @@ async function loadFresh() {
 }
 
 let lastCheck = Date.now();
+let freshPromise = null;
 render();
-loadFresh().finally(() => { lastCheck = Date.now(); });
+freshPromise = loadFresh().finally(() => { lastCheck = Date.now(); });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && Date.now() - lastCheck > 600000) {
     lastCheck = Date.now();
-    loadFresh();
+    freshPromise = loadFresh();
   }
 });
 </script>
