@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>NBA Takip</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10072a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9ecff;--card:#fff;--ink:#1d1a4a;--mute:#6b6894;--line:#dcdef5;--ac:#6c4cff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15122e;--card:#221e45;--ink:#f1efff;--mute:#a7a2d0;--line:#37325f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#15122e;--card:#221e45;--ink:#f1efff;--mute:#a7a2d0;--line:#37325f;color-scheme:dark}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:500 15px 'Baloo 2',system-ui,sans-serif;display:flex;gap:14px;padding:14px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;transition:transform .2s cubic-bezier(.3,2,.5,1)}button:hover{transform:scale(1.04)}button:active{transform:scale(.94)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+main{flex:1;min-width:0;overflow:auto;background:var(--card);border-radius:28px;padding:22px 26px;transform-origin:0 0}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:clamp(22px,3vw,34px);font-weight:800;margin-right:auto;line-height:1.1}
+.pill{background:var(--bg);border-radius:99px;padding:5px 15px}
+h2{margin:28px 0 10px;font-size:22px}
+@keyframes in{from{opacity:0;translate:-20px}}
+.scroll{overflow-x:auto}
+dialog[open]{animation:pop2 .4s cubic-bezier(.3,1.5,.5,1)}@keyframes pop2{from{scale:.6;opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.box{background:var(--bg);border-radius:20px;padding:14px}
+html{background:var(--solid,#2a1a6b)}body{background:none}
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}#bg svg{width:100%;height:100%}
+#bg em{position:absolute;display:block;animation-iteration-count:infinite;animation-timing-function:linear}
+#bg .cloud{width:220px;height:55px;border-radius:60px;background:var(--c);opacity:.65;left:-300px;animation-name:drift}#bg .cloud:before{content:"";position:absolute;width:105px;height:105px;border-radius:50%;background:inherit;left:55px;top:-50px}@keyframes drift{to{translate:calc(100vw + 600px) 0}}
+#bg .bird{width:28px;height:9px;left:-60px;animation-name:drift}.bird:before,.bird:after{content:"";position:absolute;width:14px;height:9px;border-top:3px solid #241a36;border-radius:50%}.bird:after{left:13px}
+#bg .leaf{width:11px;height:7px;border-radius:50%;background:#d8e4c0;left:-20px;animation-name:blow}@keyframes blow{to{translate:calc(100vw + 60px) 30vh;rotate:720deg}}
+#bg .wind{width:220px;height:2px;left:-240px;background:linear-gradient(90deg,#0000,#ffffffa0);animation-name:gust}@keyframes gust{60%,to{translate:calc(100vw + 480px) -30px}}
+#bg .glint{width:200%;left:-200px;height:2px;background:repeating-linear-gradient(90deg,#ffffff5c 0 45px,#0000 45px 200px);animation-name:gl}@keyframes gl{to{translate:200px 0}}
+#bg .fly{width:5px;height:5px;border-radius:50%;background:#ffe97a;box-shadow:0 0 9px 3px #ffe97a80;animation-name:fly;animation-direction:alternate}@keyframes fly{50%{opacity:.15}to{translate:40px -55px}}
+#bg .tw{width:3px;height:3px;border-radius:50%;background:#fff;animation-name:tw;animation-duration:2s;animation-direction:alternate}@keyframes tw{to{opacity:.1}}
+#bg .bub{width:var(--s);height:var(--s);border-radius:50%;background:#ffffff10;border:1px solid #ffffff26;bottom:-60px;animation-name:up}@keyframes up{to{translate:40px -115vh}}
+
+main{background:var(--card);}
+.pk{display:flex;gap:10px;justify-content:center;align-items:flex-start}.pk>div{position:relative}.pk [data-grp]{padding:6px 16px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.opts{position:absolute;bottom:calc(100% + 8px);left:50%;translate:-50%;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:18px;background:var(--solid);box-shadow:0 10px 30px #0007;white-space:nowrap;visibility:hidden;opacity:0;scale:.6;transform-origin:bottom;transition:.3s cubic-bezier(.3,1.6,.5,1);z-index:5}.open .opts{visibility:visible;opacity:1;scale:1}
+.opts button{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 8px}.opts i{width:18px;height:18px;border-radius:50%;border:1px solid #fff6}.open .opts button{animation:in .35s backwards;animation-delay:calc(var(--i)*45ms)}
+@media(max-width:700px){
+html,body{height:auto}body{display:flex;flex-direction:column;padding:8px;gap:8px;min-height:100%}
+main{overflow:visible;flex:none;min-height:92vh;padding:16px 12px}}
+#th{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:38px;height:38px;border-radius:50%;background:var(--solid);border:1px solid var(--line);z-index:50}
+#tp{position:fixed;inset:auto 12px calc(58px + env(safe-area-inset-bottom,0px)) auto;margin:0;border:1px solid var(--line);border-radius:18px;padding:10px;background:var(--solid);color:var(--ink)}#tp:popover-open{animation:pop2 .3s cubic-bezier(.3,1.5,.5,1)}
+#tp .opts{position:static;translate:none;display:none;box-shadow:none}#tp .open .opts{display:flex}
+.nb{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:12px}
+.sb table{width:100%;border-collapse:collapse;margin-top:4px}.sb td,.sb th{padding:4px 3px;text-align:right}.sb td:first-child{text-align:left}.sb .q{color:var(--mute);font-size:13px}.sb tr:not(.win){opacity:.65}.sb .win th{color:var(--ac);font-size:20px}
+.pf{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}.pf th,.pf td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}.pf th:first-child,.pf td:first-child{text-align:left;position:sticky;left:0;background:var(--solid)}.pf .on{color:var(--ac);font-weight:800}.pf th button.on{color:var(--ac)}
+.nx{display:flex;gap:12px;align-items:center}.nx>b{font-size:20px;color:var(--ac)}.news a{color:var(--ac)}.news p{margin:6px 0}
+.sb{display:block;width:100%;text-align:left}.star{color:var(--ac);font-style:normal;text-shadow:0 0 9px var(--ac)}.cmp{width:100%;border-collapse:collapse;text-align:center}.cmp td,.cmp th{padding:6px;border-bottom:1px solid var(--line)}.cmp td:nth-child(2){color:var(--mute);font-size:13px}
+@media(min-width:701px){
+.nba-det .pill{font-size:15px;padding:6px 18px}
+.nba-det .sb{padding:18px 22px}
+.nba-det .sb table{font-size:17px}
+.nba-det .sb td,.nba-det .sb th{padding:6px 9px}
+.nba-det .sb .q{font-size:15px}
+.nba-det .sb th{font-size:22px}
+.nba-det .sb .win th{font-size:26px}
+.nba-det .sb small{font-size:15px}
+.nba-det h2{font-size:24px;margin:26px 0 12px}
+.nba-det .cmp{font-size:17px;font-variant-numeric:tabular-nums}
+.nba-det .cmp td,.nba-det .cmp th{padding:9px 14px}
+.nba-det .cmp td:nth-child(2){font-size:15px}
+.nba-det .cmp small{font-size:14px}
+.nba-det .pf{font-size:16px;font-variant-numeric:tabular-nums}
+.nba-det .pf th,.nba-det .pf td{padding:10px 11px}
+.nba-det .pf th{font-size:14.5px}
+}
+</style></head><body>
+<div id="bg" aria-hidden="true"></div>
+<button id="th" popovertarget="tp" aria-label="Tema seç">🎨</button><div id="tp" popover></div>
+<main id="main"></main>
+<script>
+const $=s=>document.querySelector(s),main=$('#main');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TH={mor:['Koyu mor','#10072a','#2b175e','#a98bff','#1a1138'],lacivert:['Koyu lacivert','#040a1d','#10245a','#7d9cff','#0c1533'],yesil:['Koyu yeşil','#021510','#0b3a2a','#52d3a0','#09241c'],gul:['Koyu gül','#1c0611','#521536','#ff8fbd','#290e1d'],koyu:['Gece siyahı','#050508','#15151f','#a98bff','#121219'],
+ucurum:['Uçurum rüzgârı','#3a76b4','#9cc6dd','#7cc4ff','#173349','#76a1a4','#4d8848','#d3e1e8'],batim:['Gün batımı','#43377c','#dc9672','#ffab84','#37233f','#855875','#3f5438','#e8bcb0'],deniz:['Deniz kıyısı','#2f7ca8','#a3d0d8','#62d6e8','#12384a','#22728f','#c2ac74','#d2e2e6'],gece:['Ateş böcekleri','#090e2e','#34427c','#9fb4ff','#131a36','#243760','#11213a','#6975a8']};
+const sp=(n,c,f)=>Array.from({length:n},(_,i)=>`<em class="${c}" style="${f(i)}"></em>`).join('');
+const rn=(i,m)=>(i*137.5+i*i*7)%m;
+const clouds=(n,c)=>sp(n,'cloud',i=>`--c:${c};top:${8+i*13}%;scale:${1-i*.22};animation-duration:${90+i*35}s;animation-delay:-${i*37+20}s`);
+const birds=n=>sp(n,'bird',i=>`top:${14+rn(i,24)}%;scale:${.7+i%3*.25};animation-duration:${28+i*5}s;animation-delay:-${i*6+4}s`);
+const glint=n=>sp(n,'glint',i=>`bottom:${4+i*3.4}%;animation-duration:${5+i%4*2}s;animation-delay:-${i}s;margin-left:${rn(i,90)}px`);
+function scene(k,far,gr,cl){
+ const R=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),P=(f,d)=>`<path fill="${f}" d="${d}"/>`,C=(x,y,r,f,o=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" opacity="${o}"/>`;
+ let s,e;
+ if(k=='ucurum'){
+  s=C(200,650,120,cl,.5)+C(350,610,165,cl,.5)+C(500,660,115,cl,.5)+P(far,'M0 640Q200 560 420 640T820 620T1200 600V800H0Z')+P('#8cc3d2','M300 800Q420 720 360 690T520 640L545 645Q400 690 480 730T430 800Z')+P('#75645a','M690 330L800 400L770 470L850 560L820 660L880 800H1200V270Z')+P(gr,'M1200 260Q950 265 690 330Q800 365 900 345Q1050 325 1200 345Z')+`<path d="M950 300q-5-70 35-120" stroke="#553c30" stroke-width="14" fill="none"/>`+C(958,170,48,'#3a7042')+C(1010,145,64,'#44804a')+C(1068,182,42,'#3a7042')+R(36,i=>`<path d="M${705+i*13} ${334-i*1.6}q2-14 15-19" stroke="#3d763a" stroke-width="3" fill="none"/>`);
+  e=clouds(3,cl)+sp(5,'wind',i=>`top:${22+i*13}%;animation-duration:${7+i}s;animation-delay:-${i*1.7}s`)+sp(9,'leaf',i=>`top:${rn(i,70)}%;animation-duration:${11+i%4*3}s;animation-delay:-${i*1.9}s`);
+ }else if(k=='batim'){
+  s=C(600,570,240,'#ffd49a',.16)+C(600,570,180,'#ffd49a',.28)+C(600,570,128,'#f7c97e')+R(5,i=>`<rect x="${100+rn(i,820)}" y="${220+i*50}" width="${270-i*24}" height="11" rx="6" fill="${cl}" opacity=".45"/>`)+P(far,'M0 600L190 430L330 560L430 500L600 640L800 480L930 560L1060 420L1200 540V800H0Z')+P('#573a60','M0 660L150 560L330 660L520 650L700 675L930 560L1200 650V800H0Z')+P('#694674','M0 690H1200V800H0Z')+P(gr,'M0 710Q160 690 340 800H0ZM1200 700Q1000 690 850 800H1200Z');
+  e=birds(7)+glint(5);
+ }else if(k=='deniz'){
+  s=C(930,190,52,'#f3d794')+P(far,'M0 500H1200V800H0Z')+P('#4f5f68','M0 500Q110 440 220 470T420 570L0 610Z')+P('#e6dfcd','M300 480L315 270H355L370 480Z')+P('#a94a45','M309 345H361L364 385H306ZM313 292H357L359 320H311Z')+P('#263540','M310 270V242L335 224L360 242V270Z')+C(335,255,9,'#ffe08a')+P('#eee8da','M735 580V440L820 572ZM725 580V475L675 572Z')+P('#733b35','M655 584H850L818 615H690Z')+P(gr,'M520 800Q820 665 1200 700V800Z');
+  e=clouds(2,cl)+birds(3)+glint(9);
+ }else{
+  const pine=(x,y,h,f)=>P(f,`M${x} ${y-h}L${x+h*.27} ${y}H${x-h*.27}Z`);
+  s=P('#eee9c6','M300 110A68 68 0 1 0 366 214A54 54 0 1 1 300 110Z')+R(50,i=>C(rn(i,1200),rn(i+9,420),1+i%3*.4,'#fff',.6))+R(24,i=>pine(i*52,640-rn(i,50),120+rn(i,90),far))+P(far,'M0 625H1200V800H0Z')+R(12,i=>pine(i<6?i*58:820+(i-6)*75,740+rn(i,30),170+rn(i,120),gr))+P(gr,'M0 720Q300 690 450 800H0ZM1200 720Q950 690 770 800H1200Z')+`<ellipse cx="600" cy="755" rx="230" ry="38" fill="#2f477c"/><ellipse cx="560" cy="750" rx="40" ry="8" fill="#eee9c6" opacity=".6"/>`+P('#291d2d','M770 700V645L815 610L860 645V700Z')+'<rect x="802" y="655" width="26" height="24" fill="#ffcb66"/>';
+  e=sp(18,'fly',i=>`left:${rn(i,100)}%;bottom:${rn(i+4,38)}%;animation-duration:${4+i%5}s;animation-delay:-${i*.6}s`)+sp(10,'tw',i=>`left:${rn(i+2,100)}%;top:${rn(i+5,45)}%;animation-delay:-${i*.4}s`);
+ }
+ return `<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">${s}</svg>${e}`;
+}
+let mode,shown;const auto=()=>{const h=new Date().getHours();return h<6||h>=20?'gece':h<11?'ucurum':h<17?'deniz':'batim'};
+setInterval(()=>{if(mode=='oto')theme('oto')},60000);
+function theme(k){
+ if(k!='oto'&&!TH[k])k='oto';mode=k;try{localStorage.tema2=k}catch(e){}if(k=='oto')k=auto();if(k==shown)return;shown=k;const[,a,b,ac,tint,far,gr,cl]=TH[k],root=document.documentElement;
+ const v={ac,solid:tint,card:tint+'e8',ink:'#f1eadb',mute:'#c6c1cf',bg:'#ffffff14',line:'#ffffff24'};
+ for(const n in v)root.style.setProperty('--'+n,v[n]);root.style.colorScheme='dark';
+ const bg=$('#bg');bg.style.background=`linear-gradient(170deg,${a},${b})`;
+ bg.innerHTML=far?scene(k,far,gr,cl):sp(10,'bub',i=>`left:${rn(i,100)}%;--s:${10+i*7%34}px;animation-duration:${16+i%5*4}s;animation-delay:-${i*3}s`);
+ 
+}
+const picker=()=>`<div class="pk">${['🎨 Renkler','🏞️ Manzaralar'].map((t,g)=>`<div><button data-grp>${t}</button><div class="opts">${g?'<button data-th="oto" style="--i:0">⏰ Saate göre</button>':''}${Object.entries(TH).filter(([,v])=>!!v[5]==!!g).map(([k,v],i)=>`<button data-th="${k}" style="--i:${i}"><i style="background:linear-gradient(135deg,${v[1]},${v[3]})"></i>${v[0]}</button>`).join('')}</div></div>`).join('')}</div>`;
+function pk(e){const g=e.target.closest('[data-grp]'),t=e.target.closest('[data-th]');
+ if(g){const o=g.parentNode,was=o.classList.contains('open');o.parentNode.querySelectorAll('.open').forEach(x=>x.classList.remove('open'));o.classList.toggle('open',!was)}
+ if(t){theme(t.dataset.th);t.closest('.open').classList.remove('open')}}
+$('#tp').innerHTML=picker();$('#tp').onclick=pk;
+
+let saved;try{saved=localStorage.tema2}catch(e){}theme(saved);
+
+const TN={ATL:'Hawks',BOS:'Celtics',BKN:'Nets',CHA:'Hornets',CHI:'Bulls',CLE:'Cavaliers',DAL:'Mavericks',DEN:'Nuggets',DET:'Pistons',GSW:'Warriors',HOU:'Rockets',IND:'Pacers',LAC:'Clippers',LAL:'Lakers',MEM:'Grizzlies',MIA:'Heat',MIL:'Bucks',MIN:'Timberwolves',NOP:'Pelicans',NYK:'Knicks',OKC:'Thunder',ORL:'Magic',PHI:'76ers',PHX:'Suns',POR:'Trail Blazers',SAC:'Kings',SAS:'Spurs',TOR:'Raptors',UTA:'Jazz',WAS:'Wizards'};
+const NBA0={"u":1798010000000,"when":"23 Aralık 2026 Çarşamba",
+"prev":[["TOR","WAS",[21,35,27,19],[29,25,24,31]],["DET","OKC",[32,37,35,23],[32,28,35,22]],["DAL","GSW",[34,32,37,25],[32,26,32,28]]],
+"det":[
+{"s":"Immanuel Quickley","t":["34/92,11/33,23/24,48,19,12,10,4,38","41/77,10/26,17/24,55,23,18,3,8,56"],"p":[
+"Immanuel Quickley,35,40,3,6,2,0,1,10/26,4/11,16/16,+13;Collin Murray-Boyles,35,22,11,4,4,2,0,10/19,1/1,1/2,-7;Jamal Shead,33,8,5,4,1,1,4,2/5,0/3,4/4,-25;RJ Barrett,33,9,5,3,1,0,4,4/16,1/3,0/0,-21;Ja'Kobe Walter,31,5,5,2,0,0,0,1/6,1/2,2/2,-1;Jamison Battle,24,11,3,0,1,0,0,4/9,3/7,0/0,+9;Allen Graves,24,2,4,0,0,0,0,1/7,0/3,0/0,-17;Alijah Martin,16,3,4,0,1,0,1,1/2,1/2,0/0,+10;Nate Bittle,4,2,3,0,0,1,0,1/2,0/1,0/0,+5;Malachi Smith,4,0,0,0,0,0,0,0/0,0/0,0/0,-1",
+"Kyshawn George,37,23,5,3,1,1,5,8/16,2/6,5/5,+18;AJ Dybantsa,35,23,6,5,1,1,3,9/15,1/4,4/6,+19;Trae Young,34,12,4,11,1,0,3,4/9,1/5,3/5,+5;Anthony Davis,33,15,16,1,0,3,1,6/8,1/1,2/2,+7;Alex Sarr,27,12,5,1,0,2,1,5/9,2/2,0/2,+4;Bilal Coulibaly,26,8,2,0,0,0,1,2/5,1/2,3/4,+2;Will Riley,26,13,4,2,0,1,2,6/8,1/2,0/0,+10;Tre Johnson,13,3,2,0,0,0,2,1/4,1/2,0/0,-15;Khris Middleton,6,0,1,0,0,0,0,0/2,0/1,0/0,-11;Bub Carrington,4,0,1,0,0,0,0,0/1,0/1,0/0,-4"]},
+{"s":"Ausar Thompson","t":["46/85,20/42,15/16,37,36,14,7,6,46","44/80,11/22,18/21,42,24,20,6,5,54"],"p":[
+"Daniss Jenkins,36,21,5,6,0,0,1,8/14,5/9,0/0,+11;Duncan Robinson,33,22,5,2,1,0,3,8/11,5/8,1/2,+16;John Collins,31,17,5,0,0,2,5,6/10,3/6,2/2,+10;Ausar Thompson,31,12,5,13,2,1,1,4/7,0/0,4/4,+5;Isaiah Joe,30,14,0,8,0,0,0,5/9,4/7,0/0,+5;Kevin Huerter,25,8,3,2,1,0,1,4/8,0/2,0/0,+3;Paul Reed,21,12,8,2,2,1,1,5/11,0/1,2/2,+2;Ebuka Okorie,12,6,0,1,0,1,1,2/5,0/1,2/2,-1;Ronald Holland II,12,9,2,1,1,1,0,2/5,1/3,4/4,-1;Javonte Green,9,6,0,1,0,0,0,2/5,2/5,0/0,0",
+"Shai Gilgeous-Alexander,36,31,2,4,3,2,3,10/27,1/3,10/10,-15;Isaiah Hartenstein,34,19,12,2,0,0,4,8/10,2/2,1/4,-8;Jared McCain,31,15,4,2,0,0,2,3/11,2/8,7/7,-8;Aday Mara,30,16,7,6,1,2,6,8/9,0/0,0/0,-2;Kenrich Williams,26,14,2,0,0,0,0,6/6,2/2,0/0,-15;Bennett Stirtz,25,5,2,3,0,1,1,2/4,1/1,0/0,-8;Nique Clifford,20,12,1,2,0,0,1,5/5,2/2,0/0,-6;Nikola Topic,17,5,2,3,1,0,1,2/6,1/2,0/0,+10;Josh Dix,16,0,5,2,1,0,1,0/2,0/2,0/0,+4;Brooks Barnhizer,4,0,1,0,0,0,0,0/0,0/0,0/0,-2"]},
+{"s":"Brandin Podziemski","t":["47/87,18/41,16/22,55,33,16,6,10,56","45/100,15/39,13/16,49,35,10,12,4,54"],"p":[
+"Cooper Flagg,37,29,8,7,1,2,4,9/17,3/7,8/9,+9;Daniel Gafford,33,13,13,6,1,1,3,5/6,1/1,2/3,+8;Morez Johnson Jr.,31,16,13,2,0,1,0,7/10,0/0,2/4,+9;Max Christie,30,22,2,3,0,0,1,8/14,6/11,0/0,+1;Zaccharie Risacher,29,20,2,2,1,3,0,8/14,2/5,2/2,+6;Caleb Martin,26,16,1,4,1,1,2,6/14,4/8,0/0,+12;Santi Aldama,19,6,3,3,1,1,0,2/6,0/4,2/4,+1;Walter Clayton Jr.,17,3,1,5,0,0,2,1/5,1/4,0/0,+6;Naji Marshall,12,3,0,1,1,0,2,1/1,1/1,0/0,-1;Moussa Cisse,5,0,5,0,0,1,2,0/0,0/0,0/0,-1",
+"Brandin Podziemski,33,29,4,11,1,0,0,9/14,7/9,4/5,-5;Yaxel Lendeborg,33,13,4,6,1,1,0,6/19,1/3,0/0,-9;Charles Bassey,30,13,13,2,0,1,1,5/9,0/0,3/4,-13;Gui Santos,27,18,3,3,1,0,2,6/11,4/6,2/2,+4;Will Richard,25,15,2,1,1,0,1,5/9,1/3,4/5,-11;Graham Ike,18,4,2,4,2,0,0,2/3,0/0,0/0,+3;Brandon Williams,16,4,1,3,3,0,2,2/9,0/4,0/0,-3;Georges Niang,15,11,2,3,1,0,3,5/12,1/7,0/0,-2;LJ Cryer,15,5,2,1,0,0,1,2/5,1/3,0/0,-1;Malevy Leons,14,2,3,0,0,2,0,1/1,0/0,0/0,-4;Gary Payton II,13,4,3,1,2,0,0,2/8,0/4,0/0,-9"]}],
+"nextDay":"24 Aralık Perşembe","next":"03:00 DET ATL,03:00 CLE WAS,03:00 CHA ORL,03:30 CHI MIA,03:30 SAS BKN,03:30 UTA NYK,03:30 POR BOS,03:30 HOU PHI,04:00 OKC NOP,04:00 MIN MIL,04:00 TOR MEM,05:00 IND PHX,06:00 DEN LAL,06:00 DAL SAC,06:30 GSW LAC",
+"news":[["Las Vegas resmen NBA’de","Takım sahipleri Nancy ve Bill Laurie’nin grubuna yeni takımı oybirliğiyle verdi. Kaynaklara göre bedel 10,5 milyar dolar, yeni salon için de ek 2,5 milyar söz verildi. Takım 2029-30’da sahaya çıkacak.","ESPN","https://www.espn.com/nba/story/_/id/50862104/nba-owners-unanimously-approve-las-vegas-expansion-team"],["Bucks genel menajeriyle yollarını ayırdı","Jon Horst, Gary Trent Jr. anlaşmasında maaş tavanını dolanmaya çalışmaktan NBA cezası almasının ardından görevden alındı.","Spokesman-Review","https://www.spokesman.com/stories/2026/dec/22/digest/"],["Nike ve Durant ayrılığı","20 yıllık ortaklık sona erdi. Durant, nedenin Nike’ın gençlik programlarına rakip olan Futures League’e yaptığı yatırım olduğunu doğruladı.","Spokesman-Review","https://www.spokesman.com/stories/2026/dec/22/digest/"],["Dončić son anlarda işi bitirdi","39 sayı atan yıldız, Lakers’ın Pacers’ı 109-108 geçtiği maçta son bölümde sahneye çıktı.","NBA.com","https://www.nba.com/news/starting-5-december-22-2026"],["Booker ile LaMelo’nun sayı düellosu","Booker 40, LaMelo Ball 39 sayı attı. Kazanan 119-113 ile Suns oldu ve serisini beş maça çıkardı.","NBA.com","https://www.nba.com/news/starting-5-december-22-2026"],["Noel’de beş maç","25 Aralık’ta perde Türkiye saatiyle 20:00’de Spurs–Knicks ile açılıyor, 22:30’da Heat–Celtics var.","NBA.com","https://www.nba.com/news/nba-mailbag-december-22-2026"]]};
+let DATA=NBA0,gm=null;
+try{const c=JSON.parse(localStorage.nba_cache||'null');if(c&&c.u>DATA.u)DATA=c}catch(e){}
+
+function render(){main.innerHTML=nbaView()}
+function open(el){
+ const a=el.getBoundingClientRect(),b=main.getBoundingClientRect();render();main.scrollTop=0;scrollTo(0,0);
+ main.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,opacity:.2},{transform:'none',opacity:1}],{duration:520,easing:'cubic-bezier(.2,.9,.25,1.08)'});
+}
+function nbaView(){
+ const n=DATA;
+ const tm=a=>`<b>${esc(a)}</b> <small>${TN[a]||''}</small>`,sum=q=>q.reduce((a,b)=>a+(+b||0),0);
+ const row=(t,q,w)=>`<tr class="${w?'win':''}"><td>${tm(t)}</td>${q.map(c=>`<td class="q">${+c}</td>`).join('')}<th>${sum(q)}</th></tr>`;
+ const board=([a,h,x,y])=>`<table>${row(a,x,sum(x)>sum(y))}${row(h,y,sum(y)>sum(x))}</table>`,star='<i class="star">★</i>';
+ const g=gm!=null&&n.prev?.[gm],d=g&&n.det?.[gm];
+ if(d){const ts=d.t.map(x=>String(x).split(',')),pct=v=>{const[a,b]=String(v).split('/');return b?`${esc(v)} <small>%${Math.round(a/b*100)||0}</small>`:esc(v)};
+  const cmp=['Saha içi','3 sayı','Serbest atış','Ribaund','Asist','Top kaybı','Top çalma','Blok','Boyalı alan'].map((l,i)=>`<tr><td>${pct(ts[0][i]??'-')}</td><td>${l}</td><td>${pct(ts[1][i]??'-')}</td></tr>`).join('');
+  const hd=['Oyuncu','DK','SAY','RİB','AST','TÇ','BLK','TK','Şut','3’lük','SA','+/-'];
+  const team=i=>`<h2>${tm(g[i])}</h2><div class="scroll"><table class="pf"><tr>${hd.map(x=>`<th>${x}</th>`).join('')}</tr>${String(d.p[i]).split(';').filter(Boolean).map(r=>{const c=r.split(',');return `<tr>${c.map((v,j)=>`<td>${esc(v)}${!j&&v==d.s?' '+star:''}</td>`).join('')}</tr>`}).join('')}</table></div>`;
+  return `<div class="nba-det"><button class="pill" data-gm="">‹ Tüm maçlar</button><div class="box sb" style="margin:12px 0">${board(g)}<small>${star} Maçın oyuncusu: ${esc(d.s)}</small></div><h2>Takım karşılaştırması</h2><table class="cmp"><tr><th>${esc(g[0])}</th><th></th><th>${esc(g[1])}</th></tr>${cmp}</table>${team(0)}${team(1)}</div>`}
+ const games=(n.prev||[]).length?n.prev.map((x,i)=>`<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${n.det?.[i]?.s?`<small>${star} ${esc(n.det[i].s)}</small>`:''}</button>`).join(''):'<p class="box">Son maç verisi bulunamadı.</p>';
+ const next=(n.next||'').trim()?n.next.split(',').filter(Boolean).map(x=>{const[t,a,h]=x.split(' ');return `<div class="box nx"><b>${esc(t)}</b><span>${tm(a)}<br>@ ${tm(h)}</span></div>`}).join(''):'<p class="box">Yaklaşan maç bulunamadı.</p>';
+ const news=(n.news||[]).length?n.news.map(([t,x,src,url])=>`<article class="box news"><b>${esc(t)}</b><p>${esc(x)}</p>${String(url).startsWith('https://')?`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(src)} ↗</a>`:esc(src)}</article>`).join(''):'<p class="box">Haber bulunamadı.</p>';
+ return `<header><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></header><h2>Son maçlar</h2><div class="nb">${games}</div><h2>Sıradaki maçlar, ${esc(n.nextDay||'')}</h2><p><small>Saatler Türkiye saatidir.</small></p><div class="nb">${next}</div><h2>Haberler</h2><div class="nb">${news}</div>`;
+}
+main.addEventListener('click',e=>{const t=e.target.closest('[data-gm]');if(!t)return;gm=t.dataset.gm===''?null:+t.dataset.gm;open(t)});
+
+async function loadFresh(){
+ try{
+  const r=await fetch('./nba-data.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)return;
+  const fresh=await r.json();
+  if(fresh&&fresh.prev){
+   const changed=fresh.u!==DATA.u||fresh.when!==DATA.when;
+   DATA=fresh;
+   try{localStorage.nba_cache=JSON.stringify(fresh)}catch(e){}
+   if(gm!=null&&!DATA.prev?.[gm])gm=null;
+   if(changed)render();
+  }
+ }catch(e){}
+}
+let lastCheck=Date.now();
+render();
+loadFresh().finally(()=>{lastCheck=Date.now()});
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&Date.now()-lastCheck>600000){lastCheck=Date.now();loadFresh()}
+});
+</script></body></html>

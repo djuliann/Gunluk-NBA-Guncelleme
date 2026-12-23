@@ -1,0 +1,129 @@
+{
+  "u": 1798010000000,
+  "when": "23 Aralık 2026 Çarşamba",
+  "prev": [
+    [
+      "TOR",
+      "WAS",
+      [
+        21,
+        35,
+        27,
+        19
+      ],
+      [
+        29,
+        25,
+        24,
+        31
+      ]
+    ],
+    [
+      "DET",
+      "OKC",
+      [
+        32,
+        37,
+        35,
+        23
+      ],
+      [
+        32,
+        28,
+        35,
+        22
+      ]
+    ],
+    [
+      "DAL",
+      "GSW",
+      [
+        34,
+        32,
+        37,
+        25
+      ],
+      [
+        32,
+        26,
+        32,
+        28
+      ]
+    ]
+  ],
+  "det": [
+    {
+      "s": "Immanuel Quickley",
+      "t": [
+        "34/92,11/33,23/24,48,19,12,10,4,38",
+        "41/77,10/26,17/24,55,23,18,3,8,56"
+      ],
+      "p": [
+        "Immanuel Quickley,35,40,3,6,2,0,1,10/26,4/11,16/16,+13;Collin Murray-Boyles,35,22,11,4,4,2,0,10/19,1/1,1/2,-7;Jamal Shead,33,8,5,4,1,1,4,2/5,0/3,4/4,-25;RJ Barrett,33,9,5,3,1,0,4,4/16,1/3,0/0,-21;Ja'Kobe Walter,31,5,5,2,0,0,0,1/6,1/2,2/2,-1;Jamison Battle,24,11,3,0,1,0,0,4/9,3/7,0/0,+9;Allen Graves,24,2,4,0,0,0,0,1/7,0/3,0/0,-17;Alijah Martin,16,3,4,0,1,0,1,1/2,1/2,0/0,+10;Nate Bittle,4,2,3,0,0,1,0,1/2,0/1,0/0,+5;Malachi Smith,4,0,0,0,0,0,0,0/0,0/0,0/0,-1",
+        "Kyshawn George,37,23,5,3,1,1,5,8/16,2/6,5/5,+18;AJ Dybantsa,35,23,6,5,1,1,3,9/15,1/4,4/6,+19;Trae Young,34,12,4,11,1,0,3,4/9,1/5,3/5,+5;Anthony Davis,33,15,16,1,0,3,1,6/8,1/1,2/2,+7;Alex Sarr,27,12,5,1,0,2,1,5/9,2/2,0/2,+4;Bilal Coulibaly,26,8,2,0,0,0,1,2/5,1/2,3/4,+2;Will Riley,26,13,4,2,0,1,2,6/8,1/2,0/0,+10;Tre Johnson,13,3,2,0,0,0,2,1/4,1/2,0/0,-15;Khris Middleton,6,0,1,0,0,0,0,0/2,0/1,0/0,-11;Bub Carrington,4,0,1,0,0,0,0,0/1,0/1,0/0,-4"
+      ]
+    },
+    {
+      "s": "Ausar Thompson",
+      "t": [
+        "46/85,20/42,15/16,37,36,14,7,6,46",
+        "44/80,11/22,18/21,42,24,20,6,5,54"
+      ],
+      "p": [
+        "Daniss Jenkins,36,21,5,6,0,0,1,8/14,5/9,0/0,+11;Duncan Robinson,33,22,5,2,1,0,3,8/11,5/8,1/2,+16;John Collins,31,17,5,0,0,2,5,6/10,3/6,2/2,+10;Ausar Thompson,31,12,5,13,2,1,1,4/7,0/0,4/4,+5;Isaiah Joe,30,14,0,8,0,0,0,5/9,4/7,0/0,+5;Kevin Huerter,25,8,3,2,1,0,1,4/8,0/2,0/0,+3;Paul Reed,21,12,8,2,2,1,1,5/11,0/1,2/2,+2;Ebuka Okorie,12,6,0,1,0,1,1,2/5,0/1,2/2,-1;Ronald Holland II,12,9,2,1,1,1,0,2/5,1/3,4/4,-1;Javonte Green,9,6,0,1,0,0,0,2/5,2/5,0/0,0",
+        "Shai Gilgeous-Alexander,36,31,2,4,3,2,3,10/27,1/3,10/10,-15;Isaiah Hartenstein,34,19,12,2,0,0,4,8/10,2/2,1/4,-8;Jared McCain,31,15,4,2,0,0,2,3/11,2/8,7/7,-8;Aday Mara,30,16,7,6,1,2,6,8/9,0/0,0/0,-2;Kenrich Williams,26,14,2,0,0,0,0,6/6,2/2,0/0,-15;Bennett Stirtz,25,5,2,3,0,1,1,2/4,1/1,0/0,-8;Nique Clifford,20,12,1,2,0,0,1,5/5,2/2,0/0,-6;Nikola Topic,17,5,2,3,1,0,1,2/6,1/2,0/0,+10;Josh Dix,16,0,5,2,1,0,1,0/2,0/2,0/0,+4;Brooks Barnhizer,4,0,1,0,0,0,0,0/0,0/0,0/0,-2"
+      ]
+    },
+    {
+      "s": "Brandin Podziemski",
+      "t": [
+        "47/87,18/41,16/22,55,33,16,6,10,56",
+        "45/100,15/39,13/16,49,35,10,12,4,54"
+      ],
+      "p": [
+        "Cooper Flagg,37,29,8,7,1,2,4,9/17,3/7,8/9,+9;Daniel Gafford,33,13,13,6,1,1,3,5/6,1/1,2/3,+8;Morez Johnson Jr.,31,16,13,2,0,1,0,7/10,0/0,2/4,+9;Max Christie,30,22,2,3,0,0,1,8/14,6/11,0/0,+1;Zaccharie Risacher,29,20,2,2,1,3,0,8/14,2/5,2/2,+6;Caleb Martin,26,16,1,4,1,1,2,6/14,4/8,0/0,+12;Santi Aldama,19,6,3,3,1,1,0,2/6,0/4,2/4,+1;Walter Clayton Jr.,17,3,1,5,0,0,2,1/5,1/4,0/0,+6;Naji Marshall,12,3,0,1,1,0,2,1/1,1/1,0/0,-1;Moussa Cisse,5,0,5,0,0,1,2,0/0,0/0,0/0,-1",
+        "Brandin Podziemski,33,29,4,11,1,0,0,9/14,7/9,4/5,-5;Yaxel Lendeborg,33,13,4,6,1,1,0,6/19,1/3,0/0,-9;Charles Bassey,30,13,13,2,0,1,1,5/9,0/0,3/4,-13;Gui Santos,27,18,3,3,1,0,2,6/11,4/6,2/2,+4;Will Richard,25,15,2,1,1,0,1,5/9,1/3,4/5,-11;Graham Ike,18,4,2,4,2,0,0,2/3,0/0,0/0,+3;Brandon Williams,16,4,1,3,3,0,2,2/9,0/4,0/0,-3;Georges Niang,15,11,2,3,1,0,3,5/12,1/7,0/0,-2;LJ Cryer,15,5,2,1,0,0,1,2/5,1/3,0/0,-1;Malevy Leons,14,2,3,0,0,2,0,1/1,0/0,0/0,-4;Gary Payton II,13,4,3,1,2,0,0,2/8,0/4,0/0,-9"
+      ]
+    }
+  ],
+  "nextDay": "24 Aralık Perşembe",
+  "next": "03:00 DET ATL,03:00 CLE WAS,03:00 CHA ORL,03:30 CHI MIA,03:30 SAS BKN,03:30 UTA NYK,03:30 POR BOS,03:30 HOU PHI,04:00 OKC NOP,04:00 MIN MIL,04:00 TOR MEM,05:00 IND PHX,06:00 DEN LAL,06:00 DAL SAC,06:30 GSW LAC",
+  "news": [
+    [
+      "Las Vegas resmen NBA’de",
+      "Takım sahipleri Nancy ve Bill Laurie’nin grubuna yeni takımı oybirliğiyle verdi. Kaynaklara göre bedel 10,5 milyar dolar, yeni salon için de ek 2,5 milyar söz verildi. Takım 2029-30’da sahaya çıkacak.",
+      "ESPN",
+      "https://www.espn.com/nba/story/_/id/50862104/nba-owners-unanimously-approve-las-vegas-expansion-team"
+    ],
+    [
+      "Bucks genel menajeriyle yollarını ayırdı",
+      "Jon Horst, Gary Trent Jr. anlaşmasında maaş tavanını dolanmaya çalışmaktan NBA cezası almasının ardından görevden alındı.",
+      "Spokesman-Review",
+      "https://www.spokesman.com/stories/2026/dec/22/digest/"
+    ],
+    [
+      "Nike ve Durant ayrılığı",
+      "20 yıllık ortaklık sona erdi. Durant, nedenin Nike’ın gençlik programlarına rakip olan Futures League’e yaptığı yatırım olduğunu doğruladı.",
+      "Spokesman-Review",
+      "https://www.spokesman.com/stories/2026/dec/22/digest/"
+    ],
+    [
+      "Dončić son anlarda işi bitirdi",
+      "39 sayı atan yıldız, Lakers’ın Pacers’ı 109-108 geçtiği maçta son bölümde sahneye çıktı.",
+      "NBA.com",
+      "https://www.nba.com/news/starting-5-december-22-2026"
+    ],
+    [
+      "Booker ile LaMelo’nun sayı düellosu",
+      "Booker 40, LaMelo Ball 39 sayı attı. Kazanan 119-113 ile Suns oldu ve serisini beş maça çıkardı.",
+      "NBA.com",
+      "https://www.nba.com/news/starting-5-december-22-2026"
+    ],
+    [
+      "Noel’de beş maç",
+      "25 Aralık’ta perde Türkiye saatiyle 20:00’de Spurs–Knicks ile açılıyor, 22:30’da Heat–Celtics var.",
+      "NBA.com",
+      "https://www.nba.com/news/nba-mailbag-december-22-2026"
+    ]
+  ]
+}

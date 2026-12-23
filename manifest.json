@@ -1,0 +1,16 @@
+{
+  "name": "NBA Takip",
+  "short_name": "NBA",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#10072a",
+  "theme_color": "#10072a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
