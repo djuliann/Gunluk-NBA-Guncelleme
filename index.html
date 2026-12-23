@@ -20,8 +20,8 @@ main{max-width:1180px;width:100%;margin:0 auto;overflow:visible;background:var(-
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
 h1{font-size:clamp(24px,3vw,36px);font-weight:800;margin-right:auto;line-height:1.1}
 .pill{background:var(--bg);border-radius:99px;padding:6px 16px}
-h2{margin:36px 0 14px;font-size:23px}
-.sub{margin:-8px 0 14px;color:var(--mute);font-size:13px}
+h2{margin:32px 0 14px;font-size:23px}
+.sub{margin:0 0 14px;color:var(--mute);font-size:13px}
 @keyframes in{from{opacity:0;translate:-20px}}
 @keyframes pop2{from{scale:.6;opacity:0}}
 .scroll{overflow-x:auto}
@@ -46,16 +46,33 @@ main{background:var(--card);}
 #th{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:38px;height:38px;border-radius:50%;background:var(--solid);border:1px solid var(--line);z-index:50}
 #tp{position:fixed;inset:auto 12px calc(58px + env(safe-area-inset-bottom,0px)) auto;margin:0;border:1px solid var(--line);border-radius:18px;padding:10px;background:var(--solid);color:var(--ink)}#tp:popover-open{animation:pop2 .3s cubic-bezier(.3,1.5,.5,1)}
 #tp .opts{position:static;translate:none;display:none;box-shadow:none}#tp .open .opts{display:flex}
+.sec{margin-top:26px}
+.sec:first-of-type{margin-top:8px}
+.sec-hd{width:100%;display:flex;align-items:center;gap:10px;padding:10px 16px;margin-bottom:14px;border-radius:18px;background:var(--bg);text-align:left;transition:background .2s,transform .18s}
+.sec-hd:hover{transform:none;background:color-mix(in srgb,var(--ac) 14%,var(--bg))}
+.sec-hd:active{transform:scale(.99)}
+.sec-hd h2{margin:0;font-size:22px;line-height:1.2;margin-right:auto}
+.sec-meta{font-size:13px;color:var(--mute);font-weight:600}
+.chev{font-style:normal;font-size:18px;color:var(--ac);transition:transform .25s ease;display:inline-block}
+.sec.closed .sec-hd{margin-bottom:0}
+.sec.closed .chev{transform:rotate(-90deg)}
+.sec.closed .sec-body{display:none}
 .nb{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(275px,100%),1fr));gap:16px}
 .nb.news-grid{grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr));gap:18px}
 .tm{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
 .tlg{width:26px;height:26px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 3px #0005)}
+.tbtn{display:inline-flex;align-items:center;gap:8px;padding:3px 7px;margin:-3px -7px;border-radius:10px;text-align:left;transition:background .15s}
+.tbtn:hover{transform:none;background:color-mix(in srgb,var(--ac) 18%,transparent)}
+.tbtn:active{transform:scale(.97)}
 .sb{display:block;width:100%;text-align:left}
 .sb table{width:100%;border-collapse:collapse;margin:8px 0 6px}
 .sb td,.sb th{padding:5px 4px;text-align:right}.sb td:first-child{text-align:left}
 .sb .q{color:var(--mute);font-size:13px}.sb tr:not(.win){opacity:.65}.sb .win th{color:var(--ac);font-size:21px}
 .pf{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}.pf th,.pf td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}.pf th:first-child,.pf td:first-child{text-align:left;position:sticky;left:0;background:var(--solid);z-index:1}.pf .on{color:var(--ac);font-weight:800}
 .pl-cell{display:inline-flex;align-items:center;gap:9px}
+.pl-btn{display:inline-flex;align-items:center;gap:9px;padding:3px 8px 3px 3px;margin:-3px -8px -3px -3px;border-radius:12px;text-align:left;transition:background .15s}
+.pl-btn:hover{transform:none;background:color-mix(in srgb,var(--ac) 18%,transparent)}
+.pl-btn:active{transform:scale(.98)}
 .pimg{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:top center;background:var(--bg);border:1px solid var(--line);flex:none}
 .mvp-bar{display:flex;align-items:center;gap:10px;margin-top:6px}
 .mvp-bar .pimg{width:34px;height:34px;border-color:var(--ac)}
@@ -71,20 +88,43 @@ main{background:var(--card);}
 .st-tbl tr.po td:first-child{color:var(--ac)}
 .st-tbl tr.cut-po td{border-bottom:2px dashed color-mix(in srgb,var(--ac) 65%,transparent)}
 .st-tbl tr.cut-pi td{border-bottom:2px dashed var(--mute)}
-.st-tbl .sr-w{color:#52d3a0;font-weight:700}.st-tbl .sr-l{color:#ff7b93;font-weight:700}
-.st-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--mute)}
+.st-tbl tr[data-team]{cursor:pointer;transition:background .15s}
+.st-tbl tr[data-team]:hover{background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.st-tbl .sr-w,.res-w{color:#52d3a0;font-weight:700}.st-tbl .sr-l,.res-l{color:#ff7b93;font-weight:700}
 .news{display:flex;flex-direction:column;gap:8px}.news-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.news-badge{font-size:11px;font-weight:700;letter-spacing:.3px;padding:2px 9px;border-radius:99px;background:var(--bg);color:var(--ac);border:1px solid var(--line)}.news b{font-size:16.5px;line-height:1.3}.news p{margin:2px 0 6px;line-height:1.5;color:var(--ink);opacity:.92}.news a{margin-top:auto;display:inline-flex;align-items:center;gap:5px;color:var(--ac);font-weight:700;text-decoration:none}.news a:hover{text-decoration:underline}
 .star{color:var(--ac);font-style:normal;text-shadow:0 0 9px var(--ac)}
-.cmp{width:100%;border-collapse:collapse;text-align:center}.cmp td,.cmp th{padding:7px;border-bottom:1px solid var(--line)}.cmp td:nth-child(2){color:var(--mute);font-size:13px}.cmp th .tm{justify-content:center}
+.cmp{width:100%;border-collapse:collapse;text-align:center}.cmp td,.cmp th{padding:7px;border-bottom:1px solid var(--line)}.cmp td:nth-child(2){color:var(--mute);font-size:13px}.cmp th .tbtn{justify-content:center}
+dialog#modal{margin:auto;border:1px solid var(--line);border-radius:26px;background:var(--solid);color:var(--ink);padding:22px 24px 26px;width:min(780px,95vw);max-height:88vh;overflow:auto;box-shadow:0 24px 64px #0009}
+dialog#modal[open]{animation:pop2 .28s cubic-bezier(.3,1.4,.5,1)}
+dialog#modal::backdrop{background:#0009;backdrop-filter:blur(4px)}
+.m-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.m-head .tlg{width:42px;height:42px}
+.m-head .pimg{width:52px;height:52px;border-width:2px;border-color:var(--ac)}
+.m-title{flex:1;min-width:0}.m-title h3{font-size:21px;line-height:1.2}.m-title small{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px;margin-top:2px;flex-wrap:wrap}
+.m-title small .tlg{width:18px;height:18px}
+.m-close{width:36px;height:36px;border-radius:50%;background:var(--bg);font-size:18px;display:grid;place-items:center;flex:none}
+.m-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.m-chip{background:var(--bg);border-radius:14px;padding:7px 13px;text-align:center;min-width:74px}.m-chip b{display:block;font-size:18px;color:var(--ac);line-height:1.1}.m-chip small{font-size:11px;color:var(--mute)}
+.htbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.htbl th,.htbl td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}
+.htbl th{color:var(--mute);font-size:12px}
+.htbl th:nth-child(1),.htbl td:nth-child(1),.htbl th:nth-child(2),.htbl td:nth-child(2){text-align:left}
+.htbl .tlg{width:22px;height:22px}
+.badge-r{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}
+.badge-w{background:#52d3a026;color:#52d3a0}.badge-l{background:#ff7b9326;color:#ff7b93}
+.m-msg{padding:18px 8px;text-align:center;color:var(--mute)}
 @media(max-width:700px){
 body{padding:10px 8px 54px}
 main{padding:16px 12px 28px;border-radius:22px}
-h2{margin:26px 0 10px;font-size:21px}
+.sec{margin-top:18px}
+.sec-hd{padding:9px 13px;margin-bottom:10px}.sec-hd h2{font-size:19px}
 .nb,.nb.news-grid,.st-grid{gap:12px}
 .box{padding:14px}
 .tlg{width:22px;height:22px}
 .pimg{width:26px;height:26px}
 .st-tbl{font-size:13px}.st-tbl th,.st-tbl td{padding:6px 4px}
+dialog#modal{padding:16px 14px 20px;border-radius:22px}
+.htbl{font-size:13px}.htbl th,.htbl td{padding:7px 5px}
 }
 @media(min-width:701px){
 .nba-det .pill{font-size:15px;padding:6px 18px}
@@ -107,13 +147,15 @@ h2{margin:26px 0 10px;font-size:21px}
 .nba-det .pimg{width:34px;height:34px}
 .st-tbl{font-size:15px}
 .st-tbl .tlg{width:25px;height:25px}
+.htbl{font-size:15px}
 }
 </style></head><body>
 <div id="bg" aria-hidden="true"></div>
 <button id="th" popovertarget="tp" aria-label="Tema seç">🎨</button><div id="tp" popover></div>
 <main id="main"></main>
+<dialog id="modal"></dialog>
 <script>
-const $=s=>document.querySelector(s),main=$('#main');
+const $=s=>document.querySelector(s),main=$('#main'),modal=$('#modal');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const TH={mor:['Koyu mor','#10072a','#2b175e','#a98bff','#1a1138'],lacivert:['Koyu lacivert','#040a1d','#10245a','#7d9cff','#0c1533'],yesil:['Koyu yeşil','#021510','#0b3a2a','#52d3a0','#09241c'],gul:['Koyu gül','#1c0611','#521536','#ff8fbd','#290e1d'],koyu:['Gece siyahı','#050508','#15151f','#a98bff','#121219'],
 ucurum:['Uçurum rüzgârı','#3a76b4','#9cc6dd','#7cc4ff','#173349','#76a1a4','#4d8848','#d3e1e8'],batim:['Gün batımı','#43377c','#dc9672','#ffab84','#37233f','#855875','#3f5438','#e8bcb0'],deniz:['Deniz kıyısı','#2f7ca8','#a3d0d8','#62d6e8','#12384a','#22728f','#c2ac74','#d2e2e6'],gece:['Ateş böcekleri','#090e2e','#34427c','#9fb4ff','#131a36','#243760','#11213a','#6975a8']};
@@ -162,11 +204,23 @@ let saved;try{saved=localStorage.tema2}catch(e){}theme(saved);
 const TN={ATL:'Hawks',BOS:'Celtics',BKN:'Nets',CHA:'Hornets',CHI:'Bulls',CLE:'Cavaliers',DAL:'Mavericks',DEN:'Nuggets',DET:'Pistons',GSW:'Warriors',HOU:'Rockets',IND:'Pacers',LAC:'Clippers',LAL:'Lakers',MEM:'Grizzlies',MIA:'Heat',MIL:'Bucks',MIN:'Timberwolves',NOP:'Pelicans',NYK:'Knicks',OKC:'Thunder',ORL:'Magic',PHI:'76ers',PHX:'Suns',POR:'Trail Blazers',SAC:'Kings',SAS:'Spurs',TOR:'Raptors',UTA:'Jazz',WAS:'Wizards'};
 const NBA_ID={"ATL":1610612737,"BOS":1610612738,"BKN":1610612751,"CHA":1610612766,"CHI":1610612741,"CLE":1610612739,"DAL":1610612742,"DEN":1610612743,"DET":1610612765,"GSW":1610612744,"HOU":1610612745,"IND":1610612754,"LAC":1610612746,"LAL":1610612747,"MEM":1610612763,"MIA":1610612748,"MIL":1610612749,"MIN":1610612750,"NOP":1610612740,"NYK":1610612752,"OKC":1610612760,"ORL":1610612753,"PHI":1610612755,"PHX":1610612756,"POR":1610612757,"SAC":1610612758,"SAS":1610612759,"TOR":1610612761,"UTA":1610612762,"WAS":1610612764};
 const LG_FB={GSW:'gs',NOP:'no',NYK:'ny',SAS:'sa',UTA:'utah',WAS:'wsh'};
+const ESPN_ABBR={GS:'GSW',NY:'NYK',NO:'NOP',SA:'SAS',UTAH:'UTA',UTH:'UTA',WSH:'WAS',PHO:'PHX',BRK:'BKN',CHO:'CHA'};
+const AY_S=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+const normCode=c=>ESPN_ABBR[String(c||'').toUpperCase()]||String(c||'').toUpperCase();
 const tlogo=a=>{const id=NBA_ID[a],fb=`https://a.espncdn.com/i/teamlogos/nba/500/${LG_FB[a]||String(a).toLowerCase()}.png`;const src=id?`https://cdn.nba.com/logos/nba/${id}/primary/L/logo.svg`:fb;return `<img class="tlg" src="${src}" alt="${esc(a)}" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='${fb}'}else{this.style.display='none'}">`};
 const phead=h=>{if(!h)return '';const src=String(h).startsWith('http')?h:`https://a.espncdn.com/i/headshots/nba/players/full/${h}.png`;return `<img class="pimg" src="${esc(src)}" alt="" loading="lazy" onerror="this.style.display='none'">`};
+const fmtShortDate=iso=>{if(!iso)return '';const d=new Date(iso);return isNaN(d)?'':`${d.getDate()} ${AY_S[d.getMonth()]}`};
 const NBA0={"u":1798010000000,"when":"23 Aralık 2026 Çarşamba","prev":[["TOR","WAS",[21,35,27,19],[29,25,24,31]],["DET","OKC",[32,37,35,23],[32,28,35,22]],["DAL","GSW",[34,32,37,25],[32,26,32,28]]],"det":[{"s":"Immanuel Quickley","t":["34/92,11/33,23/24,48,19,12,10,4,38","41/77,10/26,17/24,55,23,18,3,8,56"],"p":["Immanuel Quickley,35,40,3,6,2,0,1,10/26,4/11,16/16,+13;Collin Murray-Boyles,35,22,11,4,4,2,0,10/19,1/1,1/2,-7;Jamal Shead,33,8,5,4,1,1,4,2/5,0/3,4/4,-25;RJ Barrett,33,9,5,3,1,0,4,4/16,1/3,0/0,-21;Ja'Kobe Walter,31,5,5,2,0,0,0,1/6,1/2,2/2,-1;Jamison Battle,24,11,3,0,1,0,0,4/9,3/7,0/0,+9;Allen Graves,24,2,4,0,0,0,0,1/7,0/3,0/0,-17;Alijah Martin,16,3,4,0,1,0,1,1/2,1/2,0/0,+10;Nate Bittle,4,2,3,0,0,1,0,1/2,0/1,0/0,+5;Malachi Smith,4,0,0,0,0,0,0,0/0,0/0,0/0,-1","Kyshawn George,37,23,5,3,1,1,5,8/16,2/6,5/5,+18;AJ Dybantsa,35,23,6,5,1,1,3,9/15,1/4,4/6,+19;Trae Young,34,12,4,11,1,0,3,4/9,1/5,3/5,+5;Anthony Davis,33,15,16,1,0,3,1,6/8,1/1,2/2,+7;Alex Sarr,27,12,5,1,0,2,1,5/9,2/2,0/2,+4;Bilal Coulibaly,26,8,2,0,0,0,1,2/5,1/2,3/4,+2;Will Riley,26,13,4,2,0,1,2,6/8,1/2,0/0,+10;Tre Johnson,13,3,2,0,0,0,2,1/4,1/2,0/0,-15;Khris Middleton,6,0,1,0,0,0,0,0/2,0/1,0/0,-11;Bub Carrington,4,0,1,0,0,0,0,0/1,0/1,0/0,-4"]},{"s":"Ausar Thompson","t":["46/85,20/42,15/16,37,36,14,7,6,46","44/80,11/22,18/21,42,24,20,6,5,54"],"p":["Daniss Jenkins,36,21,5,6,0,0,1,8/14,5/9,0/0,+11;Duncan Robinson,33,22,5,2,1,0,3,8/11,5/8,1/2,+16;John Collins,31,17,5,0,0,2,5,6/10,3/6,2/2,+10;Ausar Thompson,31,12,5,13,2,1,1,4/7,0/0,4/4,+5;Isaiah Joe,30,14,0,8,0,0,0,5/9,4/7,0/0,+5;Kevin Huerter,25,8,3,2,1,0,1,4/8,0/2,0/0,+3;Paul Reed,21,12,8,2,2,1,1,5/11,0/1,2/2,+2;Ebuka Okorie,12,6,0,1,0,1,1,2/5,0/1,2/2,-1;Ronald Holland II,12,9,2,1,1,1,0,2/5,1/3,4/4,-1;Javonte Green,9,6,0,1,0,0,0,2/5,2/5,0/0,0","Shai Gilgeous-Alexander,36,31,2,4,3,2,3,10/27,1/3,10/10,-15;Isaiah Hartenstein,34,19,12,2,0,0,4,8/10,2/2,1/4,-8;Jared McCain,31,15,4,2,0,0,2,3/11,2/8,7/7,-8;Aday Mara,30,16,7,6,1,2,6,8/9,0/0,0/0,-2;Kenrich Williams,26,14,2,0,0,0,0,6/6,2/2,0/0,-15;Bennett Stirtz,25,5,2,3,0,1,1,2/4,1/1,0/0,-8;Nique Clifford,20,12,1,2,0,0,1,5/5,2/2,0/0,-6;Nikola Topic,17,5,2,3,1,0,1,2/6,1/2,0/0,+10;Josh Dix,16,0,5,2,1,0,1,0/2,0/2,0/0,+4;Brooks Barnhizer,4,0,1,0,0,0,0,0/0,0/0,0/0,-2"]},{"s":"Brandin Podziemski","t":["47/87,18/41,16/22,55,33,16,6,10,56","45/100,15/39,13/16,49,35,10,12,4,54"],"p":["Cooper Flagg,37,29,8,7,1,2,4,9/17,3/7,8/9,+9;Daniel Gafford,33,13,13,6,1,1,3,5/6,1/1,2/3,+8;Morez Johnson Jr.,31,16,13,2,0,1,0,7/10,0/0,2/4,+9;Max Christie,30,22,2,3,0,0,1,8/14,6/11,0/0,+1;Zaccharie Risacher,29,20,2,2,1,3,0,8/14,2/5,2/2,+6;Caleb Martin,26,16,1,4,1,1,2,6/14,4/8,0/0,+12;Santi Aldama,19,6,3,3,1,1,0,2/6,0/4,2/4,+1;Walter Clayton Jr.,17,3,1,5,0,0,2,1/5,1/4,0/0,+6;Naji Marshall,12,3,0,1,1,0,2,1/1,1/1,0/0,-1;Moussa Cisse,5,0,5,0,0,1,2,0/0,0/0,0/0,-1","Brandin Podziemski,33,29,4,11,1,0,0,9/14,7/9,4/5,-5;Yaxel Lendeborg,33,13,4,6,1,1,0,6/19,1/3,0/0,-9;Charles Bassey,30,13,13,2,0,1,1,5/9,0/0,3/4,-13;Gui Santos,27,18,3,3,1,0,2,6/11,4/6,2/2,+4;Will Richard,25,15,2,1,1,0,1,5/9,1/3,4/5,-11;Graham Ike,18,4,2,4,2,0,0,2/3,0/0,0/0,+3;Brandon Williams,16,4,1,3,3,0,2,2/9,0/4,0/0,-3;Georges Niang,15,11,2,3,1,0,3,5/12,1/7,0/0,-2;LJ Cryer,15,5,2,1,0,0,1,2/5,1/3,0/0,-1;Malevy Leons,14,2,3,0,0,2,0,1/1,0/0,0/0,-4;Gary Payton II,13,4,3,1,2,0,0,2/8,0/4,0/0,-9"]}],"nextDay":"24 Aralık Perşembe","next":"03:00 DET ATL,03:00 CLE WAS,03:00 CHA ORL,03:30 CHI MIA,03:30 SAS BKN,03:30 UTA NYK,03:30 POR BOS,03:30 HOU PHI,04:00 OKC NOP,04:00 MIN MIL,04:00 TOR MEM,05:00 IND PHX,06:00 DEN LAL,06:00 DAL SAC,06:30 GSW LAC","news":[["Las Vegas resmen NBA’de","Takım sahipleri Nancy ve Bill Laurie’nin grubuna yeni takımı oybirliğiyle verdi. Kaynaklara göre bedel 10,5 milyar dolar, yeni salon için de ek 2,5 milyar söz verildi. Takım 2029-30’da sahaya çıkacak.","ESPN","https://www.espn.com/nba/story/_/id/50862104/nba-owners-unanimously-approve-las-vegas-expansion-team"],["Bucks genel menajeriyle yollarını ayırdı","Jon Horst, Gary Trent Jr. anlaşmasında maaş tavanını dolanmaya çalışmaktan NBA cezası almasının ardından görevden alındı.","Spokesman-Review","https://www.spokesman.com/stories/2026/dec/22/digest/"],["Nike ve Durant ayrılığı","20 yıllık ortaklık sona erdi. Durant, nedenin Nike’ın gençlik programlarına rakip olan Futures League’e yaptığı yatırım olduğunu doğruladı.","Spokesman-Review","https://www.spokesman.com/stories/2026/dec/22/digest/"],["Dončić son anlarda işi bitirdi","39 sayı atan yıldız, Lakers’ın Pacers’ı 109-108 geçtiği maçta son bölümde sahneye çıktı.","NBA.com","https://www.nba.com/news/starting-5-december-22-2026"],["Booker ile LaMelo’nun sayı düellosu","Booker 40, LaMelo Ball 39 sayı attı. Kazanan 119-113 ile Suns oldu ve serisini beş maça çıkardı.","NBA.com","https://www.nba.com/news/starting-5-december-22-2026"],["Noel’de beş maç","25 Aralık’ta perde Türkiye saatiyle 20:00’de Spurs–Knicks ile açılıyor, 22:30’da Heat–Celtics var.","NBA.com","https://www.nba.com/news/nba-mailbag-december-22-2026"]]};
 let DATA=NBA0,gm=null;
 try{const c=JSON.parse(localStorage.nba_cache||'null');if(c&&c.u>DATA.u)DATA=c}catch(e){}
+
+let secState={prev:true,next:true,standings:true,news:true};
+try{const s=JSON.parse(localStorage.nba_sec||'null');if(s&&typeof s=='object')secState={...secState,...s}}catch(e){}
+function saveSec(){try{localStorage.nba_sec=JSON.stringify(secState)}catch(e){}}
+function sectionWrap(id,title,meta,body){
+ const isOpen=secState[id]!==false;
+ return `<section class="sec ${isOpen?'':'closed'}" data-sec="${id}"><button class="sec-hd" data-toggle="${id}" aria-expanded="${isOpen}"><h2>${title}</h2>${meta?`<span class="sec-meta">${esc(meta)}</span>`:''}<i class="chev">▾</i></button><div class="sec-body">${body}</div></section>`;
+}
 
 function render(){main.innerHTML=nbaView()}
 function open(el){
@@ -181,16 +235,17 @@ function standingsHtml(st){
    const[code,w,l,pct,gb,strk,l10]=r;
    const rank=idx+1,cls=[rank<=6?'po':'',rank==6?'cut-po':'',rank==10?'cut-pi':''].filter(Boolean).join(' ');
    const sc=String(strk||'').startsWith('G')?'sr-w':String(strk||'').startsWith('M')?'sr-l':'';
-   return `<tr class="${cls}"><td>${rank}</td><td><span class="tm">${tlogo(code)}<span><b>${esc(code)}</b> <small>${TN[code]||''}</small></span></span></td><td>${w}</td><td>${l}</td><td>${esc(pct)}</td><td>${esc(gb)}</td><td>${esc(l10||'-')}</td><td class="${sc}">${esc(strk||'-')}</td></tr>`;
+   return `<tr class="${cls}" data-team="${esc(code)}" title="${esc(TN[code]||code)} geçmiş maçları"><td>${rank}</td><td><span class="tm">${tlogo(code)}<span><b>${esc(code)}</b> <small>${TN[code]||''}</small></span></span></td><td>${w}</td><td>${l}</td><td>${esc(pct)}</td><td>${esc(gb)}</td><td>${esc(l10||'-')}</td><td class="${sc}">${esc(strk||'-')}</td></tr>`;
   }).join('');
   return `<div class="box st-card"><h3>${title}<small>İlk 6 Playoff · 7–10 Play-In</small></h3><div class="scroll"><table class="st-tbl"><tr><th>#</th><th>Takım</th><th>G</th><th>M</th><th>%</th><th>Fark</th><th>S10</th><th>Seri</th></tr>${body}</table></div></div>`;
  };
- return `<h2>Puan durumu</h2><div class="st-grid">${tbl('Doğu Konferansı',st.east)}${tbl('Batı Konferansı',st.west)}</div>`;
+ return sectionWrap('standings','Puan durumu','Doğu · Batı',`<p class="sub">Geçmiş maçlarını görmek için bir takıma dokun.</p><div class="st-grid">${tbl('Doğu Konferansı',st.east)}${tbl('Batı Konferansı',st.west)}</div>`);
 }
 function nbaView(){
  const n=DATA;
  const tm=a=>`<span class="tm">${tlogo(a)}<span><b>${esc(a)}</b> <small>${TN[a]||''}</small></span></span>`;
- const tmShort=a=>`<span class="tm">${tlogo(a)}<b>${esc(a)}</b></span>`;
+ const tmBtn=a=>`<button class="tbtn" data-team="${esc(a)}" title="${esc(TN[a]||a)} geçmiş maçları">${tlogo(a)}<span><b>${esc(a)}</b> <small>${TN[a]||''}</small></span></button>`;
+ const tmShortBtn=a=>`<button class="tbtn" data-team="${esc(a)}" title="${esc(TN[a]||a)} geçmiş maçları">${tlogo(a)}<b>${esc(a)}</b></button>`;
  const sum=q=>q.reduce((a,b)=>a+(+b||0),0);
  const row=(t,q,w)=>`<tr class="${w?'win':''}"><td>${tm(t)}</td>${q.map(c=>`<td class="q">${+c}</td>`).join('')}<th>${sum(q)}</th></tr>`;
  const board=([a,h,x,y])=>`<table>${row(a,x,sum(x)>sum(y))}${row(h,y,sum(y)>sum(x))}</table>`,star='<i class="star">★</i>';
@@ -198,16 +253,152 @@ function nbaView(){
  if(d){const ts=d.t.map(x=>String(x).split(',')),pct=v=>{const[a,b]=String(v).split('/');return b?`${esc(v)} <small>%${Math.round(a/b*100)||0}</small>`:esc(v)};
   const cmp=['Saha içi','3 sayı','Serbest atış','Ribaund','Asist','Top kaybı','Top çalma','Blok','Boyalı alan'].map((l,i)=>`<tr><td>${pct(ts[0][i]??'-')}</td><td>${l}</td><td>${pct(ts[1][i]??'-')}</td></tr>`).join('');
   const hd=['Oyuncu','DK','SAY','RİB','AST','TÇ','BLK','TK','Şut','3’lük','SA','+/-'];
-  let mvpPhoto='';
-  const team=i=>`<h2>${tm(g[i])}</h2><div class="scroll"><table class="pf"><tr>${hd.map(x=>`<th>${x}</th>`).join('')}</tr>${String(d.p[i]).split(';').filter(Boolean).map(r=>{const c=r.split(',');const hid=c[12]||'';if(c[0]==d.s&&hid)mvpPhoto=hid;const cells=c.slice(0,12);return `<tr>${cells.map((v,j)=>j===0?`<td><span class="pl-cell">${phead(hid)}<span>${esc(v)}${v==d.s?' '+star:''}</span></span></td>`:`<td>${esc(v)}</td>`).join('')}</tr>`}).join('')}</table></div>`;
+  let mvpPhoto='',mvpTeam='';
+  const team=i=>`<h2>${tmBtn(g[i])}</h2><div class="scroll"><table class="pf"><tr>${hd.map(x=>`<th>${x}</th>`).join('')}</tr>${String(d.p[i]).split(';').filter(Boolean).map(r=>{const c=r.split(',');const hid=c[12]||'';if(c[0]==d.s){if(hid)mvpPhoto=hid;mvpTeam=g[i]}const cells=c.slice(0,12);return `<tr>${cells.map((v,j)=>j===0?`<td><button class="pl-btn" data-pid="${esc(hid)}" data-pname="${esc(v)}" data-pteam="${esc(g[i])}" title="Geçmiş istatistikler">${phead(hid)}<span>${esc(v)}${v==d.s?' '+star:''}</span></button></td>`:`<td>${esc(v)}</td>`).join('')}</tr>`}).join('')}</table></div>`;
   const t0=team(0),t1=team(1);
-  return `<div class="nba-det"><button class="pill" data-gm="">‹ Tüm maçlar</button><div class="box sb" style="margin:14px 0">${board(g)}<div class="mvp-bar">${phead(mvpPhoto)}<small>${star} Maçın oyuncusu: <b>${esc(d.s)}</b></small></div></div><h2>Takım karşılaştırması</h2><table class="cmp"><tr><th>${tmShort(g[0])}</th><th></th><th>${tmShort(g[1])}</th></tr>${cmp}</table>${t0}${t1}</div>`}
- const games=(n.prev||[]).length?n.prev.map((x,i)=>`<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${n.det?.[i]?.s?`<small>${star} ${esc(n.det[i].s)}</small>`:''}</button>`).join(''):'<p class="box">Son maç verisi bulunamadı.</p>';
- const next=(n.next||'').trim()?n.next.split(',').filter(Boolean).map(x=>{const[t,a,h]=x.split(' ');return `<div class="box nx"><b>${esc(t)}</b><div class="nx-teams"><div class="nx-row"><span class="nx-at"></span>${tm(a)}</div><div class="nx-row"><span class="nx-at">@</span>${tm(h)}</div></div></div>`}).join(''):'<p class="box">Yaklaşan maç bulunamadı.</p>';
- const news=(n.news||[]).length?n.news.map(([t,x,src,url])=>`<article class="box news"><div class="news-top"><span class="news-badge">${esc(src)}</span></div><b>${esc(t)}</b><p>${esc(x)}</p>${String(url).startsWith('https://')?`<a href="${esc(url)}" target="_blank" rel="noopener">Haberin devamını oku (${esc(src)}) ↗</a>`:''}</article>`).join(''):'<p class="box">Haber bulunamadı.</p>';
- return `<header><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></header><h2>Son maçlar</h2><div class="nb">${games}</div><h2>Sıradaki maçlar, ${esc(n.nextDay||'')}</h2><p class="sub">Saatler Türkiye saatidir.</p><div class="nb">${next}</div>${standingsHtml(n.standings)}<h2>Haberler</h2><div class="nb news-grid">${news}</div>`;
+  return `<div class="nba-det"><button class="pill" data-gm="">‹ Tüm maçlar</button><div class="box sb" style="margin:14px 0">${board(g)}<div class="mvp-bar"><button class="pl-btn" data-pid="${esc(mvpPhoto)}" data-pname="${esc(d.s)}" data-pteam="${esc(mvpTeam)}">${phead(mvpPhoto)}<small>${star} Maçın oyuncusu: <b>${esc(d.s)}</b> ›</small></button></div></div><p class="sub">Geçmiş istatistikler için oyuncu veya takım adına dokun.</p><h2>Takım karşılaştırması</h2><table class="cmp"><tr><th>${tmShortBtn(g[0])}</th><th></th><th>${tmShortBtn(g[1])}</th></tr>${cmp}</table>${t0}${t1}</div>`}
+ const prevList=n.prev||[];
+ const games=prevList.length?prevList.map((x,i)=>`<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${n.det?.[i]?.s?`<small>${star} ${esc(n.det[i].s)}</small>`:''}</button>`).join(''):'<p class="box">Son maç verisi bulunamadı.</p>';
+ const nextList=(n.next||'').trim()?n.next.split(',').filter(Boolean):[];
+ const next=nextList.length?nextList.map(x=>{const[t,a,h]=x.split(' ');return `<div class="box nx"><b>${esc(t)}</b><div class="nx-teams"><div class="nx-row"><span class="nx-at"></span>${tmBtn(a)}</div><div class="nx-row"><span class="nx-at">@</span>${tmBtn(h)}</div></div></div>`}).join(''):'<p class="box">Yaklaşan maç bulunamadı.</p>';
+ const newsList=n.news||[];
+ const news=newsList.length?newsList.map(([t,x,src,url])=>`<article class="box news"><div class="news-top"><span class="news-badge">${esc(src)}</span></div><b>${esc(t)}</b><p>${esc(x)}</p>${String(url).startsWith('https://')?`<a href="${esc(url)}" target="_blank" rel="noopener">Haberin devamını oku (${esc(src)}) ↗</a>`:''}</article>`).join(''):'<p class="box">Haber bulunamadı.</p>';
+ return `<header><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></header>`
+  + sectionWrap('prev','Son maçlar',prevList.length?`${prevList.length} maç`:'',`<div class="nb">${games}</div>`)
+  + sectionWrap('next',`Sıradaki maçlar${n.nextDay?', '+esc(n.nextDay):''}`,nextList.length?`${nextList.length} maç`:'',`<p class="sub">Saatler Türkiye saatidir. Geçmiş maçlar için takıma dokun.</p><div class="nb">${next}</div>`)
+  + standingsHtml(n.standings)
+  + sectionWrap('news','Haberler',newsList.length?`${newsList.length} haber`:'',`<div class="nb news-grid">${news}</div>`);
 }
-main.addEventListener('click',e=>{const t=e.target.closest('[data-gm]');if(!t)return;gm=t.dataset.gm===''?null:+t.dataset.gm;open(t)});
+
+const teamCache={},playerCache={};
+function findTeamRecord(code){
+ const st=DATA.standings;if(!st)return null;
+ for(const[k,lab]of[['east','Doğu'],['west','Batı']]){
+  const idx=(st[k]||[]).findIndex(r=>r[0]===code);
+  if(idx>=0){const r=st[k][idx];return{conf:lab,rank:idx+1,w:r[1],l:r[2],pct:r[3],strk:r[5],l10:r[6]}}
+ }
+ return null;
+}
+function renderTeamModal(code,games,loading=false,err=''){
+ const rec=findTeamRecord(code);
+ const sub=rec?`${rec.conf} #${rec.rank} · ${rec.w}G-${rec.l}M (${rec.pct}) · Seri: ${rec.strk}`:'NBA Takımı';
+ let body='';
+ if(loading)body='<p class="m-msg">Geçmiş maçlar yükleniyor…</p>';
+ else if(!games||!games.length)body=`<p class="m-msg">${esc(err||'Geçmiş maç verisi bulunamadı.')}</p>`;
+ else{
+  const wCount=games.filter(g=>g[5]).length,lCount=games.length-wCount;
+  const ptsFor=(games.reduce((a,g)=>a+(+g[3]||0),0)/games.length).toFixed(1);
+  const ptsAg=(games.reduce((a,g)=>a+(+g[4]||0),0)/games.length).toFixed(1);
+  const rows=games.map(([dt,opp,home,ms,os,win])=>`<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute);width:16px">${home?'vs':'@'}</small>${tlogo(opp)}<b>${esc(opp)}</b> <small>${TN[opp]||''}</small></span></td><td><b>${ms}</b> – ${os}</td><td><span class="badge-r ${win?'badge-w':'badge-l'}">${win?'G':'M'}</span></td></tr>`).join('');
+  body=`<div class="m-chips"><div class="m-chip"><b>${wCount}G-${lCount}M</b><small>Son ${games.length} Maç</small></div><div class="m-chip"><b>${ptsFor}</b><small>Atılan Ort.</small></div><div class="m-chip"><b>${ptsAg}</b><small>Yenen Ort.</small></div></div><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Skor</th><th>Sonuç</th></tr>${rows}</table></div>`;
+ }
+ modal.innerHTML=`<div class="m-head">${tlogo(code)}<div class="m-title"><h3>${esc(TN[code]||code)} <small style="display:inline;color:var(--mute)">${esc(code)}</small></h3><small>${esc(sub)}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${body}`;
+}
+async function openTeamModal(code){
+ const local=DATA.teamHist?.[code];
+ if(local&&local.length){renderTeamModal(code,local);modal.showModal();return}
+ if(teamCache[code]){renderTeamModal(code,teamCache[code]);modal.showModal();return}
+ renderTeamModal(code,null,true);modal.showModal();
+ try{
+  const espnSlug=LG_FB[code]||code.toLowerCase();
+  const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/${espnSlug}/schedule`);
+  if(!r.ok)throw new Error('Veri alınamadı');
+  const d=await r.json();
+  const list=[];
+  for(const ev of (d.events||[])){
+   const comp=(ev.competitions||[])[0];if(!comp)continue;
+   const st=comp.status?.type||{};
+   if(!st.completed&&st.state!=='post')continue;
+   const cs=comp.competitors||[];
+   const me=cs.find(c=>normCode(c.team?.abbreviation)===code);
+   const op=cs.find(c=>c!==me);
+   if(!me||!op)continue;
+   const ms=+(me.score?.value??me.score?.displayValue??me.score??0);
+   const os=+(op.score?.value??op.score?.displayValue??op.score??0);
+   list.push([fmtShortDate(ev.date),normCode(op.team?.abbreviation),me.homeAway==='home'?1:0,ms,os,ms>os?1:0]);
+  }
+  const recent=list.slice(-10).reverse();
+  teamCache[code]=recent;
+  if(modal.open)renderTeamModal(code,recent);
+ }catch(e){
+  if(modal.open)renderTeamModal(code,[],false,'Geçmiş maçlar şu an yüklenemedi. Günlük güncelleme çalıştığında otomatik kaydedilir.');
+ }
+}
+
+function renderPlayerModal(pid,name,team,games,loading=false,err=''){
+ let body='';
+ if(loading)body='<p class="m-msg">Oyuncu geçmiş istatistikleri yükleniyor…</p>';
+ else if(!games||!games.length)body=`<p class="m-msg">${esc(err||'Bu oyuncu için geçmiş maç istatistiği bulunamadı.')}</p>`;
+ else{
+  const n=games.length;
+  const avg=idx=>(games.reduce((a,g)=>a+(parseFloat(g[idx])||0),0)/n).toFixed(1);
+  const rows=games.map(g=>{
+   const[dt,atVs,opp,res,min,pts,reb,ast,stl,blk,fg,tp]=g;
+   const rCls=String(res||'').startsWith('G')?'res-w':String(res||'').startsWith('M')?'res-l':'';
+   return `<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp?tlogo(opp):''}<b>${esc(opp||'-')}</b></span></td><td class="${rCls}">${esc(res||'-')}</td><td>${esc(min)}</td><td><b>${esc(pts)}</b></td><td>${esc(reb)}</td><td>${esc(ast)}</td><td>${esc(stl)}</td><td>${esc(blk)}</td><td>${esc(fg)}</td><td>${esc(tp)}</td></tr>`;
+  }).join('');
+  body=`<div class="m-chips"><div class="m-chip"><b>${avg(5)}</b><small>SAY Ort.</small></div><div class="m-chip"><b>${avg(6)}</b><small>RİB Ort.</small></div><div class="m-chip"><b>${avg(7)}</b><small>AST Ort.</small></div><div class="m-chip"><b>${avg(4)}</b><small>DK Ort.</small></div></div><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TÇ</th><th>BLK</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
+ }
+ const subTeam=team?`${tlogo(team)}<span>${esc(TN[team]||team)} · Son maçlar</span>`:'Son maçlar';
+ modal.innerHTML=`<div class="m-head">${phead(pid)}<div class="m-title"><h3>${esc(name)}</h3><small>${subTeam}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${body}`;
+}
+async function openPlayerModal(pid,name,team){
+ const key=pid||name;
+ if(playerCache[key]){renderPlayerModal(pid,name,team,playerCache[key]);modal.showModal();return}
+ const local=DATA.playerHist?.[key]||DATA.playerHist?.[name];
+ if(!pid){renderPlayerModal(pid,name,team,local||[],false,'Oyuncu ID verisi günlük güncelleme sonrası dolduğunda geçmiş maç logu otomatik açılır.');modal.showModal();return}
+ renderPlayerModal(pid,name,team,null,true);modal.showModal();
+ try{
+  const r=await fetch(`https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/${encodeURIComponent(pid)}/gamelog`);
+  if(!r.ok)throw new Error('Veri alınamadı');
+  const d=await r.json();
+  const labels=(d.labels||[]).map(x=>String(x).toUpperCase());
+  const evMap=d.events||{};
+  const idx=k=>labels.indexOf(k);
+  const iMin=idx('MIN'),iPts=idx('PTS'),iReb=idx('REB'),iAst=idx('AST'),iStl=idx('STL'),iBlk=idx('BLK'),iFg=idx('FG'),iTp=idx('3PT');
+  const rows=[];
+  const seen=new Set();
+  for(const st of (d.seasonTypes||[])){
+   for(const cat of (st.categories||[])){
+    for(const ev of (cat.events||[])){
+     const eid=String(ev.eventId||'');
+     if(!eid||seen.has(eid))continue;
+     const stats=ev.stats||[];
+     if(!stats.length)continue;
+     seen.add(eid);
+     const meta=evMap[eid]||{};
+     const opp=normCode(meta.opponent?.abbreviation||'');
+     const atVs=meta.atVs==='@'?'@':'vs';
+     let res='';
+     if(meta.gameResult){const gr=String(meta.gameResult).toUpperCase();res=(gr==='W'?'G':gr==='L'?'M':gr)+(meta.score?' '+meta.score:'')}
+     const val=i=>(i>=0&&stats[i]!=null)?String(stats[i]).replace(/-/g,'/'):'-';
+     const minV=(iMin>=0&&stats[iMin]!=null)?String(stats[iMin]).split(':')[0]:'-';
+     rows.push({ts:Date.parse(meta.gameDate||0)||0,row:[fmtShortDate(meta.gameDate),atVs,opp,res,minV,val(iPts),val(iReb),val(iAst),val(iStl),val(iBlk),val(iFg),val(iTp)]});
+    }
+   }
+  }
+  rows.sort((a,b)=>b.ts-a.ts);
+  const recent=rows.slice(0,12).map(x=>x.row);
+  if(recent.length){playerCache[key]=recent;if(modal.open)renderPlayerModal(pid,name,team,recent);return}
+  if(local&&local.length){if(modal.open)renderPlayerModal(pid,name,team,local);return}
+  if(modal.open)renderPlayerModal(pid,name,team,[],false,'Bu sezon için kayıtlı maç istatistiği bulunamadı.');
+ }catch(e){
+  if(local&&local.length){if(modal.open)renderPlayerModal(pid,name,team,local);return}
+  if(modal.open)renderPlayerModal(pid,name,team,[],false,'Oyuncu geçmişi şu an ESPN üzerinden alınamadı (reklam engelleyici veya ağ kısıtlaması olabilir).');
+ }
+}
+
+modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('[data-mclose]'))modal.close()});
+main.addEventListener('click',e=>{
+ const tog=e.target.closest('[data-toggle]');
+ if(tog){const id=tog.dataset.toggle;secState[id]=secState[id]===false;saveSec();const sec=tog.closest('.sec');sec.classList.toggle('closed',!secState[id]);tog.setAttribute('aria-expanded',String(secState[id]));return}
+ const pl=e.target.closest('[data-pname]');
+ if(pl){openPlayerModal(pl.dataset.pid||'',pl.dataset.pname,pl.dataset.pteam||'');return}
+ const tmEl=e.target.closest('[data-team]');
+ if(tmEl){openTeamModal(tmEl.dataset.team);return}
+ const t=e.target.closest('[data-gm]');
+ if(t){gm=t.dataset.gm===''?null:+t.dataset.gm;open(t)}
+});
 
 async function loadFresh(){
  try{
@@ -215,7 +406,7 @@ async function loadFresh(){
   if(!r.ok)return;
   const fresh=await r.json();
   if(fresh&&fresh.prev){
-   const changed=fresh.u!==DATA.u||fresh.when!==DATA.when||Boolean(fresh.standings)!==Boolean(DATA.standings);
+   const changed=fresh.u!==DATA.u||fresh.when!==DATA.when||Boolean(fresh.standings)!==Boolean(DATA.standings)||Boolean(fresh.teamHist)!==Boolean(DATA.teamHist);
    DATA=fresh;
    try{localStorage.nba_cache=JSON.stringify(fresh)}catch(e){}
    if(gm!=null&&!DATA.prev?.[gm])gm=null;
