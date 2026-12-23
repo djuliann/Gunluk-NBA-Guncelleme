@@ -122,8 +122,18 @@ h2{margin:32px 0 14px;font-size:23px}
 .pl-btn:hover{transform:none;background:color-mix(in srgb,var(--ac) 18%,transparent)}
 .pl-btn:active{transform:scale(.98)}
 .pimg{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:top center;background:var(--bg);border:1px solid var(--line);flex:none}
-.mvp-bar{display:flex;align-items:center;gap:10px;margin-top:6px}
-.mvp-bar .pimg{width:34px;height:34px;border-color:var(--ac)}
+.mvp-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.mvp-bar .pimg{width:36px;height:36px;border-color:var(--ac)}
+.mvp-pills{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.mvp-pill{display:inline-flex;align-items:baseline;gap:4px;padding:4px 10px;border-radius:10px;background:color-mix(in srgb,var(--line) 42%,transparent);font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;line-height:1.2}
+.mvp-pill b{color:var(--ink);font-size:14px;font-weight:800}
+.pf tr.dnp-first td{border-top:2px solid var(--line)}
+.pf tr.dnp-row{opacity:.76}
+.pf tr.dnp-row:hover{opacity:1}
+.pf td.dnp-cell{text-align:left;color:var(--mute);font-size:13px;font-style:italic;padding-left:12px}
+.pf td.dnp-cell.dnp-inj{font-style:normal}
+.dnp-wrap{display:inline-flex;align-items:center;gap:6px}
+.med-ic{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;background:#ff475726;color:#ff4d5e;font-size:11px;font-weight:900;line-height:1;flex:none;border:1px solid #ff475755}
 .nx{display:flex;gap:14px;align-items:center}
 .nx>b{font-size:20px;color:var(--ac);min-width:54px}
 .nx-teams{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -183,9 +193,10 @@ h2{margin:32px 0 14px;font-size:23px}
 .news a{margin-top:auto;display:inline-flex;align-items:center;gap:5px;color:var(--ac);font-weight:700;text-decoration:none}
 .news a:hover{text-decoration:underline}
 .star{color:#ffd24c;font-style:normal;text-shadow:0 0 8px #ffd24c88}
-.mvp-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:4px;font-size:12.5px;color:var(--ink)}
-.mvp-st{color:var(--mute);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
-.mvp-bar .mvp-st{margin-left:4px;font-size:13px;color:var(--ink);opacity:.9}
+.mvp-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink)}
+.mvp-chips{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px}
+.mvp-chip{display:inline-flex;align-items:baseline;gap:3px;padding:2px 7px;border-radius:8px;background:color-mix(in srgb,var(--line) 42%,transparent);font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.mvp-chip b{color:var(--ink);font-size:12px;font-weight:800}
 .cmp{width:100%;border-collapse:collapse;text-align:center}
 .cmp td,.cmp th{padding:7px;border-bottom:1px solid var(--line)}
 .cmp td:nth-child(2){color:var(--mute);font-size:13px}
@@ -373,21 +384,29 @@ function norm5Pos(raw, hCm) {
   if (p === 'F-C' || p === 'C-F') return (hCm && hCm >= 210) ? 'C' : 'PF';
   return '';
 }
-function mvpStatsSummary(det) {
-  if (!det || !det.s || !det.p) return '';
+function mvpStatItems(det) {
+  if (!det || !det.s || !det.p) return [];
   for (let ti = 0; ti < det.p.length; ti++) {
     const rows = String(det.p[ti] || '').split(';').filter(Boolean);
     for (let ri = 0; ri < rows.length; ri++) {
       const c = rows[ri].split(',');
       if (c[0] === det.s) {
-        const parts = [`${c[2]} SAY`, `${c[3]} RİB`, `${c[4]} AST`];
-        if (Number(c[5]) >= 2) parts.push(`${c[5]} TÇ`);
-        if (Number(c[6]) >= 2) parts.push(`${c[6]} BLK`);
-        return parts.join(' · ');
+        const items = [[c[2], 'SAY'], [c[3], 'RİB'], [c[4], 'AST']];
+        if (Number(c[5]) >= 2) items.push([c[5], 'TÇ']);
+        if (Number(c[6]) >= 2) items.push([c[6], 'BLK']);
+        return items;
       }
     }
   }
-  return '';
+  return [];
+}
+function mvpPillsHtml(det, compact) {
+  const items = mvpStatItems(det);
+  if (!items.length) return '';
+  if (compact) {
+    return `<span class="mvp-chips">${items.map(([v, l]) => `<span class="mvp-chip"><b>${esc(v)}</b>${l}</span>`).join('')}</span>`;
+  }
+  return `<div class="mvp-pills">${items.map(([v, l]) => `<span class="mvp-pill"><b>${esc(v)}</b>${l}</span>`).join('')}</div>`;
 }
 function wlOf(code) {
   const rec = findTeamRecord(code);
@@ -600,19 +619,30 @@ function nbaView() {
           : `<td>${esc(v)}</td>`
         ).join('')}</tr>`;
       }).join('');
-      return `<h2>${tmBtn(g[i])}</h2><div class="scroll"><table class="pf"><tr>${hd.map(x => `<th>${x}</th>`).join('')}</tr>${pRows}</table></div>`;
+      const dnpList = (d.dnp && Array.isArray(d.dnp[i])) ? d.dnp[i] : [];
+      const dnpRows = dnpList.map((item, idx) => {
+        const [hid, nm, rawPos, kind, reason] = item;
+        const bioE = (n.bio && hid) ? n.bio[hid] : null;
+        const pos = norm5Pos(rawPos || (bioE ? bioE[0] : ''), bioE ? bioE[1] : 0);
+        const isInj = kind === 'inj';
+        const noteHtml = isInj
+          ? `<span class="dnp-wrap"><span class="med-ic" title="Sakat">✚</span><span>${esc(reason || 'Sakat')}</span></span>`
+          : `<span>${esc(reason || 'Koçun kararı')}</span>`;
+        return `<tr class="dnp-row${idx === 0 ? ' dnp-first' : ''}"><td><button class="pl-btn" data-pid="${esc(hid || '')}" data-pname="${esc(nm)}" data-pteam="${esc(g[i])}" data-ppos="${esc(pos)}" title="Sezon istatistikleri">${phead(hid)}<span>${esc(nm)}${posTag(pos)}</span></button></td><td colspan="11" class="dnp-cell${isInj ? ' dnp-inj' : ''}">${noteHtml}</td></tr>`;
+      }).join('');
+      return `<h2>${tmBtn(g[i])}</h2><div class="scroll"><table class="pf"><tr>${hd.map(x => `<th>${x}</th>`).join('')}</tr>${pRows}${dnpRows}</table></div>`;
     };
     const t0 = team(0);
     const t1 = team(1);
-    return `<div class="nba-det"><button class="pill" data-gm="">‹ Tüm maçlar</button><div class="box sb" style="margin:14px 0">${board(g)}<div class="mvp-bar"><button class="pl-btn" data-pid="${esc(mvpPhoto)}" data-pname="${esc(d.s)}" data-pteam="${esc(mvpTeam)}" data-ppos="${esc(mvpPos)}">${phead(mvpPhoto)}<small>${star} Maçın oyuncusu: <b>${esc(d.s)}</b>${posTag(mvpPos)}${mvpStatsSummary(d) ? `<span class="mvp-st">(${esc(mvpStatsSummary(d))})</span>` : ''} ›</small></button></div></div><p class="sub">Sezon başından beri istatistikler için oyuncu veya takım adına dokun.</p><h2>Takım karşılaştırması</h2><table class="cmp"><tr><th>${tmShortBtn(g[0])}</th><th></th><th>${tmShortBtn(g[1])}</th></tr>${cmp}</table>${t0}${t1}</div>`;
+    return `<div class="nba-det"><button class="pill" data-gm="">‹ Tüm maçlar</button><div class="box sb" style="margin:14px 0">${board(g)}<div class="mvp-bar"><button class="pl-btn" data-pid="${esc(mvpPhoto)}" data-pname="${esc(d.s)}" data-pteam="${esc(mvpTeam)}" data-ppos="${esc(mvpPos)}">${phead(mvpPhoto)}<small>${star} Maçın oyuncusu: <b>${esc(d.s)}</b>${posTag(mvpPos)} ›</small></button>${mvpPillsHtml(d, false)}</div></div><p class="sub">Sezon başından beri istatistikler için oyuncu veya takım adına dokun.</p><h2>Takım karşılaştırması</h2><table class="cmp"><tr><th>${tmShortBtn(g[0])}</th><th></th><th>${tmShortBtn(g[1])}</th></tr>${cmp}</table>${t0}${t1}</div>`;
   }
 
   const prevList = n.prev || [];
   const games = prevList.length
     ? prevList.map((x, i) => {
         const dt = n.det && n.det[i];
-        const ms = dt ? mvpStatsSummary(dt) : '';
-        return `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${dt && dt.s ? `<div class="mvp-line"><span>${star} <b>${esc(dt.s)}</b></span>${ms ? `<span class="mvp-st">${esc(ms)}</span>` : ''}</div>` : ''}</button>`;
+        const pills = dt ? mvpPillsHtml(dt, true) : '';
+        return `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${dt && dt.s ? `<div class="mvp-line"><span>${star} <b>${esc(dt.s)}</b></span>${pills}</div>` : ''}</button>`;
       }).join('')
     : '<p class="box">Veriler yükleniyor…</p>';
   const nextList = (n.next || '').trim() ? n.next.split(',').filter(Boolean) : [];
@@ -754,8 +784,10 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err) {
     const avg = idx => (games.reduce((a, g) => a + (parseFloat(g[idx]) || 0), 0) / n).toFixed(1);
     const rows = games.map(g => {
       const [dt, atVs, opp, res, min, pts, reb, ast, stl, blk, fg, tp] = g;
-      const rCls = String(res || '').startsWith('G') ? 'res-w' : (String(res || '').startsWith('M') ? 'res-l' : '');
-      return `<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp ? tlogo(opp) : ''}<b>${esc(opp || '-')}</b></span></td><td class="${rCls}">${esc(res || '-')}</td><td>${esc(min)}</td><td><b>${esc(pts)}</b></td><td>${esc(reb)}</td><td>${esc(ast)}</td><td>${esc(stl)}</td><td>${esc(blk)}</td><td>${esc(fg)}</td><td>${esc(tp)}</td></tr>`;
+      const rawRes = String(res || '').trim();
+      const rCls = /^[GW]\b/i.test(rawRes) ? 'res-w' : (/^[ML]\b/i.test(rawRes) ? 'res-l' : '');
+      const dispRes = rawRes.replace(/^[GWML]\s+/i, '').trim() || '-';
+      return `<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp ? tlogo(opp) : ''}<b>${esc(opp || '-')}</b></span></td><td class="${rCls}">${esc(dispRes)}</td><td>${esc(min)}</td><td><b>${esc(pts)}</b></td><td>${esc(reb)}</td><td>${esc(ast)}</td><td>${esc(stl)}</td><td>${esc(blk)}</td><td>${esc(fg)}</td><td>${esc(tp)}</td></tr>`;
     }).join('');
     const statChips = [
       `<div class="m-chip"><b>${n}</b><small>Maç</small></div>`,
@@ -847,9 +879,19 @@ async function openPlayerModal(pid, name, team, pos) {
           const opp = normCode(meta.opponent && meta.opponent.abbreviation);
           const atVs = meta.atVs === '@' ? '@' : 'vs';
           let res = '';
-          if (meta.gameResult) {
-            const gr = String(meta.gameResult).toUpperCase();
-            res = (gr === 'W' ? 'G' : (gr === 'L' ? 'M' : gr)) + (meta.score ? (' ' + meta.score) : '');
+          if (meta.gameResult || meta.score) {
+            const gr = String(meta.gameResult || '').toUpperCase();
+            let sc = String(meta.score || '').trim();
+            if (sc && !/OT/i.test(sc)) {
+              const otText = String(meta.shortDetail || meta.statusDetail || meta.status || '');
+              const otM = otText.match(/(\d*OT)/i);
+              if (otM) sc += ' ' + otM[1].toUpperCase();
+              else if (Number(meta.period) > 4) {
+                const otN = Number(meta.period) - 4;
+                sc += otN === 1 ? ' OT' : (' ' + otN + 'OT');
+              }
+            }
+            res = (gr === 'W' ? 'G' : (gr === 'L' ? 'M' : gr)) + (sc ? (' ' + sc) : '');
           }
           const val = i => (i >= 0 && stats[i] != null) ? String(stats[i]).replace(/-/g, '/') : '-';
           const minV = (iMin >= 0 && stats[iMin] != null) ? String(stats[iMin]).split(':')[0] : '-';
