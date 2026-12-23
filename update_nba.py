@@ -1038,6 +1038,119 @@ def fetch_team_histories(team_map, fallback_hist=None):
     return hist
 
 
+
+
+def fetch_single_box(eid, bio_map=None, depth_by_id=None, depth_by_name=None):
+    base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
+    try:
+        summary = fetch_json(f"{base}/summary", params={"event": eid}, retries=2)
+    except Exception:
+        return eid, None
+
+    header = summary.get("header") or {}
+    comp = (header.get("competitions") or [{}])[0]
+    comps = comp.get("competitors") or []
+    away = next((c for c in comps if c.get("homeAway") == "away"), None)
+    home = next((c for c in comps if c.get("homeAway") == "home"), None)
+    if not away or not home:
+        return eid, None
+
+    away_code = norm_abbr((away.get("team") or {}).get("abbreviation", ""))
+    home_code = norm_abbr((home.get("team") or {}).get("abbreviation", ""))
+    away_q = [to_int(ls.get("displayValue", ls.get("value", 0))) for ls in (away.get("linescores") or [])]
+    home_q = [to_int(ls.get("displayValue", ls.get("value", 0))) for ls in (home.get("linescores") or [])]
+    if not away_q:
+        away_q = [to_int(away.get("score", 0))]
+    if not home_q:
+        home_q = [to_int(home.get("score", 0))]
+
+    date_lbl = fmt_short_date_tr(comp.get("date") or header.get("date") or "")
+
+    bx = summary.get("boxscore") or {}
+    bx_teams = bx.get("teams") or []
+    bx_players = bx.get("players") or []
+
+    def match_by_code(items, code, home_away):
+        for it in items:
+            if it.get("homeAway") == home_away:
+                return it
+        for it in items:
+            if norm_abbr((it.get("team") or {}).get("abbreviation", "")) == code:
+                return it
+        return None
+
+    sum_inj = parse_summary_injuries(summary, away_code, home_code, bio_map)
+
+    def build_inj_maps(tcode):
+        by_pid, by_name = {}, {}
+        for pid, nm, _, lbl, _ in sum_inj.get(tcode) or []:
+            if pid:
+                by_pid[pid] = lbl
+            nk = norm_name_key(nm)
+            if nk:
+                by_name[nk] = lbl
+        return by_pid, by_name
+
+    t_away = match_by_code(bx_teams, away_code, "away")
+    t_home = match_by_code(bx_teams, home_code, "home")
+    p_away = match_by_code(bx_players, away_code, "away")
+    p_home = match_by_code(bx_players, home_code, "home")
+
+    inj_a_pid, inj_a_name = build_inj_maps(away_code)
+    inj_h_pid, inj_h_name = build_inj_maps(home_code)
+
+    ts_away = extract_team_stats_line((t_away or {}).get("statistics"))
+    ts_home = extract_team_stats_line((t_home or {}).get("statistics"))
+    pl_away, best_a, gm_a, dnp_a = extract_players(p_away, bio_map, depth_by_id, depth_by_name, inj_a_pid, inj_a_name)
+    pl_home, best_h, gm_h, dnp_h = extract_players(p_home, bio_map, depth_by_id, depth_by_name, inj_h_pid, inj_h_name)
+
+    if not pl_away and not pl_home:
+        return eid, None
+
+    star = best_a if gm_a >= gm_h else best_h
+    return eid, {
+        "a": away_code,
+        "h": home_code,
+        "aq": away_q,
+        "hq": home_q,
+        "d": date_lbl,
+        "s": star,
+        "t": [ts_away, ts_home],
+        "p": [pl_away, pl_home],
+        "dnp": [dnp_a, dnp_h],
+    }
+
+
+def fetch_season_boxes(team_hist, existing_boxes=None, bio_map=None, depth_by_id=None, depth_by_name=None):
+    """Incrementally cache box scores for all completed season games in nba-data.json."""
+    boxes = dict(existing_boxes or {})
+    all_eids = []
+    seen = set()
+    for games in (team_hist or {}).values():
+        for g in games or []:
+            if len(g) > 6 and g[6]:
+                eid = str(g[6]).strip()
+                if eid and eid not in seen:
+                    seen.add(eid)
+                    all_eids.append(eid)
+
+    missing = [eid for eid in all_eids if eid not in boxes]
+    added = 0
+    if missing:
+        print(f"Boxscore cache: fetching {len(missing)} missing games (already have {len(boxes)})...")
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            for eid, box in pool.map(
+                lambda e: fetch_single_box(e, bio_map, depth_by_id, depth_by_name),
+                missing,
+            ):
+                if box:
+                    boxes[eid] = box
+                    added += 1
+
+    print(f"Boxscore cache: {len(boxes)}/{len(all_eids)} season games ready (+{added} new)")
+    return boxes
+
+
 def parse_byathlete_page(data):
     cat_meta = []
     for cat in data.get("categories") or []:
@@ -1885,6 +1998,7 @@ def main():
     standings = fetch_standings(existing.get("standings"))
     team_hist = fetch_team_histories(team_map, existing.get("teamHist"))
     rosters = build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team, starters_by_team) or existing.get("rosters", {})
+    boxes = fetch_season_boxes(team_hist, existing.get("boxes"), bio_map, depth_by_id, depth_by_name)
     player_hist = update_player_history(
         existing.get("playerHist"),
         prev_games if prev_games else existing.get("prev", []),
@@ -1906,13 +2020,14 @@ def main():
         "leaders": leaders,
         "teamHist": team_hist,
         "rosters": rosters,
+        "boxes": boxes,
         "bio": bio_map,
         "playerHist": player_hist,
         "news": news,
     }
 
     with open("nba-data.json", "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
 
     print(
@@ -1920,6 +2035,7 @@ def main():
         f"{len(payload['next'].split(',')) if payload['next'] else 0} upcoming, "
         f"{len(payload['trTv'])} TR broadcasts, "
         f"{len(payload['injuries']['daily'])} daily / {len(payload['injuries']['stars'])} star injuries, "
+        f"{len(payload['boxes'])} cached boxes, "
         f"{len(payload['news'])} news items."
     )
 
