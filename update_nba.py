@@ -358,6 +358,23 @@ def fetch_depth_positions(team_map):
     return by_id, by_name, depth_by_team
 
 
+AGES = {}
+COACHES = {}
+
+
+def coach_photo(name):
+    """Koç fotoğrafı Wikipedia özetinden; basketbolla ilgili değilse boş döner."""
+    base = "https://en.wikipedia.org/api/rest_v1/page/summary/"
+    for title in (name, f"{name} (basketball)"):
+        try:
+            d = fetch_json(base + title.replace(" ", "_"), retries=1)
+            if "basketball" in (str(d.get("description", "")) + str(d.get("extract", ""))).lower():
+                return (d.get("thumbnail") or {}).get("source", "")
+        except Exception:
+            pass
+    return ""
+
+
 def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
     bio = dict(fallback_bio or {})
     roster_by_team = {}
@@ -369,6 +386,12 @@ def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
         try:
             data = fetch_json(url, retries=2)
             athletes = data.get("athletes") or []
+            coaches = data.get("coach") or []
+            if coaches:
+                c = coaches[0]
+                cname = f"{c.get('firstName', '')} {c.get('lastName', '')}".strip()
+                if cname:
+                    COACHES[code] = [cname, coach_photo(cname)]
             flat = []
             for a in athletes:
                 if isinstance(a, dict) and "items" in a:
@@ -389,6 +412,8 @@ def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
                     or depth_by_name.get(norm_name_key(nm))
                     or normalize_5pos(raw_pos, h_cm)
                 )
+                if a.get("age"):
+                    AGES[pid] = a.get("age")
                 entries.append((pid, nm, [pos, h_cm, w_kg, code]))
             return True, code, entries
         except Exception as exc:
@@ -2094,6 +2119,8 @@ def main():
         "rosters": rosters,
         "boxes": boxes,
         "bio": bio_map,
+        "ages": {**existing.get("ages", {}), **AGES},
+        "coaches": {**existing.get("coaches", {}), **COACHES},
         "playerHist": player_hist,
         "news": news,
         "shooting": SHOOTING or existing.get("shooting", []),
