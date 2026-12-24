@@ -347,16 +347,19 @@ dialog#modal .htbl .badge-r{padding:2px 6px;font-size:11px}
 dialog#modal .htbl .g-arr{display:none}
 .nba-det .pf,.m-box .pf{font-size:12px}
 .nba-det .pf th,.nba-det .pf td,.m-box .pf th,.m-box .pf td{padding:6px 5px}
-.nba-det .pf th:first-child,.nba-det .pf td:first-child,.m-box .pf th:first-child,.m-box .pf td:first-child{max-width:132px;padding-right:6px}
-.nba-det .pl-btn,.m-box .pl-btn{gap:5px;padding:2px 3px 2px 1px;margin:0;max-width:100%}
-.nba-det .pl-btn>span,.m-box .pl-btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nba-det .pimg,.m-box .pimg{width:22px;height:22px}
-.nba-det .pos-tag,.m-box .pos-tag{font-size:9px;padding:0 4px;margin-left:3px}
+.nba-det .pf th:first-child,.nba-det .pf td:first-child,.m-box .pf th:first-child,.m-box .pf td:first-child{max-width:136px;width:136px;padding-right:5px;vertical-align:middle}
+.nba-det .pl-btn,.m-box .pl-btn{display:flex;align-items:center;gap:5px;padding:2px 2px;margin:0;width:100%;max-width:130px;overflow:hidden}
+.nba-det .pl-btn>span,.m-box .pl-btn>span{display:inline-flex;align-items:center;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nba-det .nm-full,.nba-det .nm-short,.m-box .nm-full,.m-box .nm-short{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nba-det .pimg,.m-box .pimg{width:22px;height:22px;flex:none}
+.nba-det .pos-tag,.m-box .pos-tag{font-size:8.5px;padding:0 4px;margin-left:3px;flex:none}
+.nba-det .star,.m-box .star{font-size:11px;margin-left:2px;flex:none}
 .m-chips{gap:6px}
 .m-chip{min-width:58px;padding:6px 8px}
 .m-chip b{font-size:15.5px}
 }
 .st-pill{display:inline-flex;align-items:center;justify-content:center;min-width:28px;padding:2px 7px;border-radius:8px;font-weight:800;line-height:1.25;position:relative;overflow:hidden}
+.st-top-pts{border:1.5px solid color-mix(in srgb,var(--ac) 82%,#ffd24c);background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 28%,transparent),color-mix(in srgb,#ffd24c 16%,transparent));color:var(--ink);box-shadow:0 0 10px color-mix(in srgb,var(--ac) 35%,transparent)}
 .st-hi{border:1px solid var(--ac);background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ink);box-shadow:0 0 8px color-mix(in srgb,var(--ac) 28%,transparent)}
 .st-epic{border:1.5px solid #ffd24c;background:linear-gradient(135deg,color-mix(in srgb,#ffd24c 28%,var(--bg)),color-mix(in srgb,var(--ac) 16%,var(--bg)));color:#ffd24c;text-shadow:0 0 8px #ffd24c55;box-shadow:0 0 10px #ffd24c38}
 .st-epic::after{content:"";position:absolute;inset:0;width:50%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:statShine 3.4s ease-in-out infinite;pointer-events:none}
@@ -473,10 +476,15 @@ function shortName(nm) {
 function plNameHtml(nm) {
   return `<span class="nm-full">${esc(nm)}</span><span class="nm-short">${esc(shortName(nm))}</span>`;
 }
-function boxStatCell(v, j) {
+function boxStatCell(v, j, isTopPts) {
   const s = esc(v);
   let tier = '';
-  if (j === 2) { const n = Number(v); if (n >= 40) tier = 'st-epic'; else if (n >= 30) tier = 'st-hi'; }
+  if (j === 2) {
+    const n = Number(v);
+    if (n >= 40) tier = 'st-epic';
+    else if (n >= 30) tier = 'st-hi';
+    else if (isTopPts && n > 0) tier = 'st-top-pts';
+  }
   else if (j === 3) { const n = Number(v); if (n >= 16) tier = 'st-epic'; else if (n >= 13) tier = 'st-hi'; }
   else if (j === 4) { const n = Number(v); if (n >= 13) tier = 'st-epic'; else if (n >= 10) tier = 'st-hi'; }
   else if (j === 5) { const n = Number(v); if (n >= 5) tier = 'st-epic'; else if (n >= 4) tier = 'st-hi'; }
@@ -720,6 +728,11 @@ function nbaView() {
     let mvpPhoto = '';
     let mvpTeam = '';
     let mvpPos = '';
+    let topPts = 0;
+    [0, 1].forEach(ti => String((d.p && d.p[ti]) || '').split(';').filter(Boolean).forEach(r => {
+      const pts = Number(r.split(',')[2]) || 0;
+      if (pts > topPts) topPts = pts;
+    }));
     const team = i => {
       const pRows = String(d.p[i] || '').split(';').filter(Boolean).map(r => {
         const c = r.split(',');
@@ -733,7 +746,7 @@ function nbaView() {
         const cells = c.slice(0, 12);
         return `<tr>${cells.map((v, j) => j === 0
           ? `<td><button class="pl-btn" data-pid="${esc(hid)}" data-pname="${esc(v)}" data-pteam="${esc(g[i])}" data-ppos="${esc(pos)}" title="Sezon istatistikleri">${phead(hid)}<span>${plNameHtml(v)}${posTag(pos)}${v === d.s ? ' ' + star : ''}</span></button></td>`
-          : boxStatCell(v, j)
+          : boxStatCell(v, j, j === 2 && Number(v) === topPts)
         ).join('')}</tr>`;
       }).join('');
       const playedSet = new Set(String(d.p[i] || '').split(';').filter(Boolean).map(r => foldNameJs(r.split(',')[0])));
@@ -1328,6 +1341,11 @@ function renderGameBoxModal(box, backTeamCode, loading, err) {
   const cmpLabels = ['Saha içi','3 sayı','Serbest atış','Ribaund','Asist','Top kaybı','Top çalma','Blok','Boyalı alan'];
   const cmpRows = cmpLabels.map((l, i) => `<tr><td>${pct(box.teamStats[0][i] ?? '-')}</td><td>${l}</td><td>${pct(box.teamStats[1][i] ?? '-')}</td></tr>`).join('');
 
+  let topPts = 0;
+  (box.players || []).forEach(arr => (arr || []).forEach(c => {
+    const pts = Number(c && c[2]) || 0;
+    if (pts > topPts) topPts = pts;
+  }));
   const hd = ['Oyuncu','DK','SAY','RİB','AST','TÇ','BLK','TK','Şut','3’lük','SA','+/-'];
   const renderTeamTable = (idx, tcode) => {
     const pRows = (box.players[idx] || []).map(c => {
@@ -1335,7 +1353,7 @@ function renderGameBoxModal(box, backTeamCode, loading, err) {
       const isMvp = box.mvp && c[0] === box.mvp.name;
       return `<tr>${c.slice(0, 12).map((v, j) => j === 0
         ? `<td><button class="pl-btn" data-pid="${esc(hid)}" data-pname="${esc(v)}" data-pteam="${esc(tcode)}" data-ppos="${esc(pos)}" data-frommodal="game" title="Sezon istatistikleri">${phead(hid)}<span>${plNameHtml(v)}${posTag(pos)}${isMvp ? ' ' + star : ''}</span></button></td>`
-        : boxStatCell(v, j)
+        : boxStatCell(v, j, j === 2 && Number(v) === topPts)
       ).join('')}</tr>`;
     }).join('');
     const dnpRows = (box.dnp[idx] || []).map((item, di) => {
