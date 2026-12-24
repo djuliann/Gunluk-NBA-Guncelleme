@@ -359,6 +359,7 @@ def fetch_depth_positions(team_map):
 
 
 AGES = {}
+BORN = {}
 COACHES = {}
 
 
@@ -414,6 +415,8 @@ def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
                 )
                 if a.get("age"):
                     AGES[pid] = a.get("age")
+                if a.get("dateOfBirth"):
+                    BORN[pid] = str(a["dateOfBirth"])[:10]
                 entries.append((pid, nm, [pos, h_cm, w_kg, code]))
             return True, code, entries
         except Exception as exc:
@@ -2120,6 +2123,7 @@ def main():
         "boxes": boxes,
         "bio": bio_map,
         "ages": {**existing.get("ages", {}), **AGES},
+        "born": {**existing.get("born", {}), **BORN},
         "coaches": {**existing.get("coaches", {}), **COACHES},
         "playerHist": player_hist,
         "news": news,
