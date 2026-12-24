@@ -1456,12 +1456,22 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
   } else {
     const n = games.length;
     const avg = idx => (games.reduce((a, g) => a + (parseFloat(g[idx]) || 0), 0) / n).toFixed(1);
+    // Maç kutucukları: olağanüstü (sarı) ve sezon en yükseği (altın çerçeve)
+    const gNum = (g, c) => c === 11 ? (parseInt(String(g[c]).split('/')[0], 10) || 0) : (Number(g[c]) || 0);
+    const seasonMax = {};
+    [5, 6, 7, 8, 9, 11].forEach(c => { seasonMax[c] = Math.max(0, ...games.map(g => gNum(g, c))); });
+    const OLAG = { 5: 40, 6: 16, 7: 13, 8: 5, 9: 5, 11: 7 };
+    const gc = (c, g, inner) => {
+      const v = gNum(g, c);
+      const cls = v >= OLAG[c] ? 'st-epic' : (v > 0 && v === seasonMax[c] ? 'st-top-pts' : '');
+      return cls ? `<td><span class="st-pill ${cls}">${inner}</span></td>` : `<td>${inner}</td>`;
+    };
     const rows = games.map(g => {
       const [dt, atVs, opp, res, min, pts, reb, ast, stl, blk, fg, tp] = g;
       const rawRes = String(res || '').trim();
       const rCls = /^[GW]\b/i.test(rawRes) ? 'res-w' : (/^[ML]\b/i.test(rawRes) ? 'res-l' : '');
       const dispRes = rawRes.replace(/^[GWML]\s+/i, '').trim() || '-';
-      return `<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp ? tlogo(opp) : ''}<b>${esc(opp || '-')}</b></span></td><td class="${rCls}">${esc(dispRes)}</td><td>${esc(min)}</td><td><b>${esc(pts)}</b></td><td>${esc(reb)}</td><td>${esc(ast)}</td><td>${esc(stl)}</td><td>${esc(blk)}</td><td>${esc(fg)}</td><td>${esc(tp)}</td></tr>`;
+      return `<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp ? tlogo(opp) : ''}<b>${esc(opp || '-')}</b></span></td><td class="${rCls}">${esc(dispRes)}</td><td>${esc(min)}</td>${gc(5, g, '<b>' + esc(pts) + '</b>')}${gc(6, g, esc(reb))}${gc(7, g, esc(ast))}${gc(8, g, esc(stl))}${gc(9, g, esc(blk))}<td>${esc(fg)}</td>${gc(11, g, esc(tp))}</tr>`;
     }).join('');
     const vPts = parseFloat(avg(5)), vReb = parseFloat(avg(6)), vAst = parseFloat(avg(7)), vStl = parseFloat(avg(8)), vBlk = parseFloat(avg(9));
     const ldrList = (DATA.leaders && DATA.leaders.off && DATA.leaders.def) ? DATA.leaders : null;
