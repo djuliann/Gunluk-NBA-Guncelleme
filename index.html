@@ -356,6 +356,11 @@ dialog#modal .htbl .g-arr{display:none}
 .m-chip{min-width:58px;padding:6px 8px}
 .m-chip b{font-size:15.5px}
 }
+.st-pill{display:inline-flex;align-items:center;justify-content:center;min-width:28px;padding:2px 7px;border-radius:8px;font-weight:800;line-height:1.25;position:relative;overflow:hidden}
+.st-hi{border:1px solid var(--ac);background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ink);box-shadow:0 0 8px color-mix(in srgb,var(--ac) 28%,transparent)}
+.st-epic{border:1.5px solid #ffd24c;background:linear-gradient(135deg,color-mix(in srgb,#ffd24c 28%,var(--bg)),color-mix(in srgb,var(--ac) 16%,var(--bg)));color:#ffd24c;text-shadow:0 0 8px #ffd24c55;box-shadow:0 0 10px #ffd24c38}
+.st-epic::after{content:"";position:absolute;inset:0;width:50%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:statShine 3.4s ease-in-out infinite;pointer-events:none}
+@media(max-width:700px){.st-pill{min-width:22px;padding:1px 5px;border-radius:6px}}
 </style>
 </head>
 <body>
@@ -467,6 +472,17 @@ function shortName(nm) {
 }
 function plNameHtml(nm) {
   return `<span class="nm-full">${esc(nm)}</span><span class="nm-short">${esc(shortName(nm))}</span>`;
+}
+function boxStatCell(v, j) {
+  const s = esc(v);
+  let tier = '';
+  if (j === 2) { const n = Number(v); if (n >= 40) tier = 'st-epic'; else if (n >= 30) tier = 'st-hi'; }
+  else if (j === 3) { const n = Number(v); if (n >= 16) tier = 'st-epic'; else if (n >= 13) tier = 'st-hi'; }
+  else if (j === 4) { const n = Number(v); if (n >= 13) tier = 'st-epic'; else if (n >= 10) tier = 'st-hi'; }
+  else if (j === 5) { const n = Number(v); if (n >= 5) tier = 'st-epic'; else if (n >= 4) tier = 'st-hi'; }
+  else if (j === 6) { const n = Number(v); if (n >= 5) tier = 'st-epic'; else if (n >= 4) tier = 'st-hi'; }
+  else if (j === 9) { const m = parseInt(String(v).split('/')[0], 10) || 0; if (m >= 7) tier = 'st-epic'; else if (m >= 6) tier = 'st-hi'; }
+  return tier ? `<td><span class="st-pill ${tier}">${s}</span></td>` : `<td>${s}</td>`;
 }
 function posTag(p) {
   return p ? `<span class="pos-tag">${esc(p)}</span>` : '';
@@ -717,7 +733,7 @@ function nbaView() {
         const cells = c.slice(0, 12);
         return `<tr>${cells.map((v, j) => j === 0
           ? `<td><button class="pl-btn" data-pid="${esc(hid)}" data-pname="${esc(v)}" data-pteam="${esc(g[i])}" data-ppos="${esc(pos)}" title="Sezon istatistikleri">${phead(hid)}<span>${plNameHtml(v)}${posTag(pos)}${v === d.s ? ' ' + star : ''}</span></button></td>`
-          : `<td>${esc(v)}</td>`
+          : boxStatCell(v, j)
         ).join('')}</tr>`;
       }).join('');
       const playedSet = new Set(String(d.p[i] || '').split(';').filter(Boolean).map(r => foldNameJs(r.split(',')[0])));
@@ -1319,7 +1335,7 @@ function renderGameBoxModal(box, backTeamCode, loading, err) {
       const isMvp = box.mvp && c[0] === box.mvp.name;
       return `<tr>${c.slice(0, 12).map((v, j) => j === 0
         ? `<td><button class="pl-btn" data-pid="${esc(hid)}" data-pname="${esc(v)}" data-pteam="${esc(tcode)}" data-ppos="${esc(pos)}" data-frommodal="game" title="Sezon istatistikleri">${phead(hid)}<span>${plNameHtml(v)}${posTag(pos)}${isMvp ? ' ' + star : ''}</span></button></td>`
-        : `<td>${esc(v)}</td>`
+        : boxStatCell(v, j)
       ).join('')}</tr>`;
     }).join('');
     const dnpRows = (box.dnp[idx] || []).map((item, di) => {
