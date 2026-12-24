@@ -1995,50 +1995,13 @@ def fetch_news(fallback_news):
 
 
 
-COACH_HEADSHOT_OVERRIDES = {
-    "ATL": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_atl.png",
-    "BOS": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_bos.png",
-    "BKN": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_bkn.png",
-    "CHA": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_cha.png",
-    "CHI": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_chi.png",
-    "CLE": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_cle.png",
-    "DAL": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_dal.png",
-    "DEN": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_den.png",
-    "DET": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_det.png",
-    "GSW": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_gsw.png",
-    "HOU": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_hou.png",
-    "IND": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_ind.png",
-    "LAC": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_lac.png",
-    "LAL": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_lal.png",
-    "MEM": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_mem.png",
-    "MIA": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_mia.png",
-    "MIL": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_mil.png",
-    "MIN": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_min.png",
-    "NOP": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_nop.png",
-    "NYK": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_nyk.png",
-    "OKC": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_okc.png",
-    "ORL": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_orl.png",
-    "PHI": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_phi.png",
-    "PHX": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_phx.png",
-    "POR": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_por.png",
-    "SAC": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_sac.png",
-    "SAS": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_sas.png",
-    "TOR": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_tor.png",
-    "UTA": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_uta.png",
-    "WAS": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_was.png",
-}
-
-
-def resolve_coach_photo(code: str, coach_id: str = "", existing_photo: str = "") -> str:
-    """Resolve coach headshot with NBA.com -> ESPN -> fallback verification."""
+def resolve_coach_photo(coach_id: str = "", existing_photo: str = "") -> str:
+    """Resolve coach headshot using existing URL or ESPN coach headshot endpoint."""
     candidates = []
     if existing_photo and str(existing_photo).startswith("https://"):
         candidates.append(str(existing_photo).strip())
     if coach_id and str(coach_id).isdigit():
-        candidates.append(f"https://cdn.nba.com/headshots/nba/latest/1040x760/{coach_id}.png")
         candidates.append(f"https://a.espncdn.com/i/headshots/nba/coaches/full/{coach_id}.png")
-    if code in COACH_HEADSHOT_OVERRIDES:
-        candidates.append(COACH_HEADSHOT_OVERRIDES[code])
     for url in candidates:
         try:
             r = requests.head(url, headers=HEADERS, timeout=6, allow_redirects=True)

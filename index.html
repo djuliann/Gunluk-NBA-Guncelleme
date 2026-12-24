@@ -365,12 +365,12 @@ dialog#modal .htbl .g-arr{display:none}
 .st-epic::after{content:"";position:absolute;inset:0;width:50%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);animation:statShine 3.4s ease-in-out infinite;pointer-events:none}
 @media(max-width:700px){.st-pill{min-width:22px;padding:1px 5px;border-radius:6px}}
 
-.court-widget{flex:none;width:148px;height:66px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--bg);box-shadow:0 6px 18px #0004;position:relative;display:flex;flex-direction:column}
+.court-widget{flex:none;width:176px;height:78px;border-radius:15px;overflow:hidden;border:1px solid var(--line);background:var(--bg);box-shadow:0 8px 22px #0005;position:relative;display:flex;flex-direction:column}
 .court-widget canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
 .court-tag{position:absolute;left:6px;top:4px;font-size:9px;font-weight:800;letter-spacing:.3px;padding:1px 5px;border-radius:6px;background:#0008;color:#fff;pointer-events:none}
 .court-mode{position:absolute;right:6px;bottom:3px;font-size:8.5px;font-weight:800;letter-spacing:.25px;color:#ffd24c;text-shadow:0 1px 2px #000;pointer-events:none}
 @media(max-width:700px){
-.court-widget{width:112px;height:52px;border-radius:12px}
+.court-widget{width:132px;height:60px;border-radius:12px}
 .court-tag{font-size:8px;padding:0 4px}
 .court-mode{font-size:7.5px}
 }
@@ -812,7 +812,7 @@ function nbaView() {
     ? newsList.map(([t, x, src, url]) => `<article class="box news"><div class="news-top"><span class="news-badge">${esc(src)}</span></div><b>${esc(t)}</b><p>${esc(x)}</p>${String(url).startsWith('https://') ? `<a href="${esc(url)}" target="_blank" rel="noopener">Haberin devamını oku (${esc(src)}) ↗</a>` : ''}</article>`).join('')
     : '<p class="box">Haber bulunamadı.</p>';
 
-  return `<header><h1>🏀 NBA</h1><div class="court-widget" id="courtWidget" title="Piksel saha hücum/savunma animasyonu"><canvas id="courtCanvas" width="148" height="66"></canvas><span class="court-tag" id="courtMatch">BOS vs LAL</span><span class="court-mode" id="courtPhase">HÜCUM</span></div><span class="pill">Güncelleme: ${esc(n.when)}</span></header>`
+  return `<header><h1>🏀 NBA</h1><div class="court-widget" id="courtWidget" title="Piksel saha hücum/savunma animasyonu"><canvas id="courtCanvas" width="176" height="78"></canvas><span class="court-tag" id="courtMatch">BOS vs LAL</span><span class="court-mode" id="courtPhase">HÜCUM</span></div><span class="pill">Güncelleme: ${esc(n.when)}</span></header>`
     + sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`)
     + sectionWrap('next', 'Sıradaki maçlar' + (n.nextDay ? ', ' + esc(n.nextDay) : ''), nextList.length ? (nextList.length + ' maç') : '', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${next}</div>`)
     + standingsHtml(n.standings)
@@ -1479,7 +1479,18 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
       const rawRes = String(res || '').trim();
       const rCls = /^[GW]\b/i.test(rawRes) ? 'res-w' : (/^[ML]\b/i.test(rawRes) ? 'res-l' : '');
       const dispRes = rawRes.replace(/^[GWML]\s+/i, '').trim() || '-';
-      return `<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp ? tlogo(opp) : ''}<b>${esc(opp || '-')}</b></span></td><td class="${rCls}">${esc(dispRes)}</td><td>${esc(min)}</td><td><b>${esc(pts)}</b></td><td>${esc(reb)}</td><td>${esc(ast)}</td><td>${esc(stl)}</td><td>${esc(blk)}</td><td>${esc(fg)}</td><td>${esc(tp)}</td></tr>`;
+      const gCell = (val, kind) => {
+        const num = parseFloat(val) || 0;
+        let cls = '';
+        if (kind === 'pts') { if (num >= 40) cls = 'st-epic'; else if (num >= 30) cls = 'st-hi'; else if (bPts && num >= vPts * 1.25) cls = 'st-top-pts'; }
+        else if (kind === 'reb') { if (num >= 16) cls = 'st-epic'; else if (num >= 13) cls = 'st-hi'; else if (bReb && num >= vReb * 1.35) cls = 'st-top-pts'; }
+        else if (kind === 'ast') { if (num >= 13) cls = 'st-epic'; else if (num >= 10) cls = 'st-hi'; else if (bAst && num >= vAst * 1.35) cls = 'st-top-pts'; }
+        else if (kind === 'stl') { if (num >= 5) cls = 'st-epic'; else if (num >= 4) cls = 'st-hi'; }
+        else if (kind === 'blk') { if (num >= 5) cls = 'st-epic'; else if (num >= 4) cls = 'st-hi'; }
+        else if (kind === 'tp') { const m = parseInt(String(val).split('/')[0], 10) || 0; if (m >= 7) cls = 'st-epic'; else if (m >= 6) cls = 'st-hi'; }
+        return cls ? `<td><span class="st-pill ${cls}">${esc(val)}</span></td>` : `<td>${esc(val)}</td>`;
+      };
+      return `<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp ? tlogo(opp) : ''}<b>${esc(opp || '-')}</b></span></td><td class="${rCls}">${esc(dispRes)}</td><td>${esc(min)}</td>${gCell(pts,'pts')}${gCell(reb,'reb')}${gCell(ast,'ast')}${gCell(stl,'stl')}${gCell(blk,'blk')}<td>${esc(fg)}</td>${gCell(tp,'tp')}</tr>`;
     }).join('');
     const vPts = parseFloat(avg(5)), vReb = parseFloat(avg(6)), vAst = parseFloat(avg(7)), vStl = parseFloat(avg(8)), vBlk = parseFloat(avg(9));
     const ldrList = (DATA.leaders && DATA.leaders.off && DATA.leaders.def) ? DATA.leaders : null;
@@ -1502,13 +1513,18 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
     const mkChip = (val, lbl, badge) => badge
       ? `<div class="m-chip ${badge.cls}"><b>${esc(val)}</b><small>${lbl}</small><span class="hi-rk">${esc(badge.txt)}</span></div>`
       : `<div class="m-chip"><b>${esc(val)}</b><small>${lbl}</small></div>`;
+    const bPts = evalBadge(ldrList?.off?.pts, vPts, 25);
+    const bReb = evalBadge(ldrList?.def?.reb, vReb, 10);
+    const bAst = evalBadge(ldrList?.off?.ast, vAst, 7.5);
+    const bStl = evalBadge(ldrList?.def?.stl, vStl, 1.8);
+    const bBlk = evalBadge(ldrList?.def?.blk, vBlk, 1.8);
     const statChips = [
       mkChip(String(n), 'Maç', null),
-      mkChip(avg(5), 'SAY Ort.', evalBadge(ldrList?.off?.pts, vPts, 25)),
-      mkChip(avg(6), 'RİB Ort.', evalBadge(ldrList?.def?.reb, vReb, 10)),
-      mkChip(avg(7), 'AST Ort.', evalBadge(ldrList?.off?.ast, vAst, 7.5)),
-      mkChip(avg(8), 'TÇ Ort.', evalBadge(ldrList?.def?.stl, vStl, 1.8)),
-      mkChip(avg(9), 'BLK Ort.', evalBadge(ldrList?.def?.blk, vBlk, 1.8)),
+      mkChip(avg(5), 'SAY Ort.', bPts),
+      mkChip(avg(6), 'RİB Ort.', bReb),
+      mkChip(avg(7), 'AST Ort.', bAst),
+      mkChip(avg(8), 'TÇ Ort.', bStl),
+      mkChip(avg(9), 'BLK Ort.', bBlk),
       mkChip(avg(4), 'DK Ort.', null)
     ].concat(bioChips).join('');
     body = `<div class="m-chips">${statChips}</div><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TÇ</th><th>BLK</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
@@ -1943,61 +1959,158 @@ function initCourtScene() {
   const matchEl = document.getElementById('courtMatch');
   const phaseEl = document.getElementById('courtPhase');
 
+  // Isometric projection helper (Hoop Land-inspired 3D pixel court)
+  const iso = (u, v, z = 0) => {
+    const cx = 88, cy = 22;
+    const x = Math.round(cx + (u - v) * 34);
+    const y = Math.round(cy + (u + v) * 14 - z);
+    return [x, y];
+  };
+
+  const drawPixelSprite = (x, y, jersey, trim, isOff, bob) => {
+    const yy = y + bob;
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.fillRect(x - 3, y + 1, 7, 2);
+    // Legs / shorts
+    ctx.fillStyle = '#1b1d2b';
+    ctx.fillRect(x - 2, yy - 2, 2, 3);
+    ctx.fillRect(x + 1, yy - 2, 2, 3);
+    ctx.fillStyle = jersey;
+    ctx.fillRect(x - 3, yy - 5, 7, 3);
+    // Torso & stripe
+    ctx.fillRect(x - 3, yy - 9, 7, 4);
+    ctx.fillStyle = trim;
+    ctx.fillRect(x - 1, yy - 9, 3, 2);
+    // Pixel head + outline
+    ctx.fillStyle = '#241815';
+    ctx.fillRect(x - 2, yy - 14, 5, 5);
+    ctx.fillStyle = isOff ? '#f6c794' : '#d69c6c';
+    ctx.fillRect(x - 1, yy - 13, 3, 3);
+  };
+
   const drawFrame = () => {
     const [offT, defT, offC, defC] = COURT_MATCHUPS[mIdx % COURT_MATCHUPS.length];
     if (matchEl) matchEl.textContent = isOffense ? `${offT} Hücum` : `${defT} Savunma`;
     if (phaseEl) phaseEl.textContent = isOffense ? 'HÜCUM' : 'SAVUNMA';
 
     ctx.clearRect(0, 0, cv.width, cv.height);
-    // Crowd stands (top rows)
-    for (let y = 0; y < 14; y += 3) {
-      for (let x = 2; x < cv.width - 2; x += 4) {
-        const bob = ((tick + x + y) % 6 === 0) ? -1 : 0;
-        ctx.fillStyle = ((x + y) % 3 === 0) ? offC : ((x * 7 + y) % 5 === 0 ? defC : '#9ea4c8');
-        ctx.fillRect(x, y + 2 + bob, 3, 2);
+
+    // Arena backdrop & animated pixel crowd tiers
+    ctx.fillStyle = '#121526';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 44; col++) {
+        const px = col * 4;
+        const py = row * 4 + 1;
+        const wave = ((tick + col * 2 + row * 5) % 10 < 2) ? -1 : 0;
+        const rPick = (col + row * 3) % 7;
+        ctx.fillStyle = rPick === 0 ? offC : (rPick === 1 ? defC : (rPick % 2 === 0 ? '#6e769c' : '#434a6e'));
+        ctx.fillRect(px, py + wave, 3, 3);
       }
     }
-    // Half-court floor
-    ctx.fillStyle = '#c88a4b';
-    ctx.fillRect(6, 15, cv.width - 12, cv.height - 19);
-    ctx.strokeStyle = '#f6e7cf';
+
+    // 3D court base apron (extruded thickness)
+    const p00 = iso(-1.05, -0.78, 0);
+    const p10 = iso(1.05, -0.78, 0);
+    const p11 = iso(1.05, 0.92, 0);
+    const p01 = iso(-1.05, 0.92, 0);
+
+    ctx.fillStyle = '#5c371c';
+    ctx.beginPath();
+    ctx.moveTo(p01[0], p01[1]);
+    ctx.lineTo(p11[0], p11[1]);
+    ctx.lineTo(p11[0], p11[1] + 5);
+    ctx.lineTo(p01[0], p01[1] + 5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Hardwood court surface
+    ctx.fillStyle = '#cf8d49';
+    ctx.beginPath();
+    ctx.moveTo(p00[0], p00[1]);
+    ctx.lineTo(p10[0], p10[1]);
+    ctx.lineTo(p11[0], p11[1]);
+    ctx.lineTo(p01[0], p01[1]);
+    ctx.closePath();
+    ctx.fill();
+
+    // Painted key (team tinted)
+    const k0 = iso(0.32, -0.26, 0);
+    const k1 = iso(1.05, -0.26, 0);
+    const k2 = iso(1.05, 0.34, 0);
+    const k3 = iso(0.32, 0.34, 0);
+    ctx.fillStyle = isOffense ? (offC + '99') : (defC + '99');
+    ctx.beginPath();
+    ctx.moveTo(k0[0], k0[1]);
+    ctx.lineTo(k1[0], k1[1]);
+    ctx.lineTo(k2[0], k2[1]);
+    ctx.lineTo(k3[0], k3[1]);
+    ctx.closePath();
+    ctx.fill();
+
+    // Court lines
+    ctx.strokeStyle = '#f8ebd6';
     ctx.lineWidth = 1;
-    ctx.strokeRect(8, 17, cv.width - 16, cv.height - 23);
-    // Key / paint & hoop
-    ctx.fillStyle = isOffense ? (offC + '66') : (defC + '66');
-    ctx.fillRect(114, 27, 24, 22);
-    ctx.fillStyle = '#ff6b35';
-    ctx.fillRect(138, 36, 4, 4);
+    ctx.beginPath();
+    ctx.moveTo(p00[0], p00[1]); ctx.lineTo(p10[0], p10[1]);
+    ctx.lineTo(p11[0], p11[1]); ctx.lineTo(p01[0], p01[1]); ctx.closePath();
+    ctx.moveTo(k0[0], k0[1]); ctx.lineTo(k1[0], k1[1]);
+    ctx.moveTo(k3[0], k3[1]); ctx.lineTo(k2[0], k2[1]);
+    ctx.moveTo(k0[0], k0[1]); ctx.lineTo(k3[0], k3[1]);
+    ctx.stroke();
 
-    // Animated players (5 offense vs 5 defense)
-    const shift = Math.sin(tick * 0.35) * 8;
-    const offPts = [[44, 26], [62, 48], [92, 24], [104, 50], [122, 36]];
-    const defPts = [[54, 28], [72, 47], [99, 28], [112, 47], [128, 38]];
+    // 3D Backboard & Rim at right baseline
+    const bbBase = iso(1.02, 0.04, 0);
+    const bbTop = iso(1.02, 0.04, 15);
+    ctx.strokeStyle = '#dce3f5';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bbBase[0], bbBase[1]);
+    ctx.lineTo(bbTop[0], bbTop[1]);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(bbTop[0] - 1, bbTop[1] - 7, 3, 10);
+    ctx.fillStyle = '#ff6b2b';
+    ctx.fillRect(bbTop[0] - 5, bbTop[1] - 1, 5, 2);
+
+    // 5 Offense vs 5 Defense isometric pixel players
     const dir = isOffense ? 1 : -1;
+    const shiftU = Math.sin(tick * 0.22) * 0.24 * dir;
+    const offCoords = [
+      [-0.45, -0.35], [-0.30, 0.45], [0.22, -0.52], [0.35, 0.56], [0.68, 0.04]
+    ];
+    const defCoords = [
+      [-0.18, -0.25], [-0.08, 0.35], [0.42, -0.34], [0.52, 0.40], [0.82, 0.06]
+    ];
 
-    offPts.forEach(([bx, by], i) => {
-      const px = Math.round(bx + shift * dir + (i === 4 ? Math.cos(tick * 0.4) * 3 : 0));
-      const py = Math.round(by + ((i % 2 === 0 ? 1 : -1) * Math.sin(tick * 0.25 + i) * 2));
-      ctx.fillStyle = offC;
-      ctx.fillRect(px, py, 5, 6);
-      ctx.fillStyle = '#ffd24c';
-      ctx.fillRect(px + 1, py - 2, 3, 2);
+    const actors = [];
+    offCoords.forEach(([u, v], i) => {
+      const [x, y] = iso(u + shiftU, v + Math.cos(tick * 0.18 + i) * 0.08, 0);
+      actors.push({ y, x, jersey: offC, trim: '#ffd24c', isOff: true, bob: (tick + i) % 4 < 2 ? 0 : -1, u, v });
     });
-    defPts.forEach(([bx, by], i) => {
-      const px = Math.round(bx - shift * 0.55 * dir);
-      const py = Math.round(by + ((i % 2 === 0 ? -1 : 1) * Math.cos(tick * 0.25 + i) * 2));
-      ctx.fillStyle = defC;
-      ctx.fillRect(px, py, 5, 6);
-      ctx.fillStyle = '#e8ecf8';
-      ctx.fillRect(px + 1, py - 2, 3, 2);
+    defCoords.forEach(([u, v], i) => {
+      const [x, y] = iso(u + shiftU * 0.55, v + Math.sin(tick * 0.18 + i) * 0.08, 0);
+      actors.push({ y, x, jersey: defC, trim: '#f4f6ff', isOff: false, bob: (tick + i + 2) % 4 < 2 ? 0 : -1, u, v });
     });
+    actors.sort((a, b) => a.y - b.y);
+    actors.forEach(a => drawPixelSprite(a.x, a.y, a.jersey, a.trim, a.isOff, a.bob));
 
-    // Basketball
-    const ballIdx = tick % offPts.length;
-    const ballX = Math.round(offPts[ballIdx][0] + shift * dir + 2);
-    const ballY = Math.round(offPts[ballIdx][1] + (isOffense ? -3 : 2));
+    // Animated pixel basketball (arcing shot every 48 ticks)
+    const phase = tick % 48;
+    const ballOwner = actors[tick % 5] || actors[0];
+    let bx = ballOwner.x + 2, by = ballOwner.y - 8;
+    if (phase >= 36) {
+      const t = (phase - 36) / 12;
+      const start = iso(0.45, 0.12, 8);
+      const hoop = [bbTop[0] - 3, bbTop[1] - 2];
+      bx = Math.round(start[0] + (hoop[0] - start[0]) * t);
+      by = Math.round(start[1] + (hoop[1] - start[1]) * t - Math.sin(t * Math.PI) * 14);
+    }
     ctx.fillStyle = '#ff7b29';
-    ctx.fillRect(ballX, ballY, 3, 3);
+    ctx.fillRect(bx, by, 4, 4);
+    ctx.fillStyle = '#ffd24c';
+    ctx.fillRect(bx + 1, by, 1, 1);
 
     tick++;
     if (tick % 48 === 0) isOffense = !isOffense;
@@ -2012,7 +2125,6 @@ render = () => {
   origRender();
   initCourtScene();
 };
-
 let lastCheck = Date.now();
 let freshPromise = null;
 render();
