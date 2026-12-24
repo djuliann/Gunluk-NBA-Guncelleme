@@ -316,6 +316,32 @@ dialog#modal{padding:16px 14px 20px;border-radius:22px}
 .st-tbl .tlg{width:25px;height:25px}
 .htbl{font-size:15px}
 }
+
+@keyframes hiStatPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 35%,transparent)}50%{box-shadow:0 0 12px 2px color-mix(in srgb,var(--ac) 30%,transparent)}}
+.m-chip.hi{border:1.5px solid var(--ac);background:color-mix(in srgb,var(--ac) 18%,var(--bg));animation:hiStatPulse 2.6s ease-in-out infinite}
+.m-chip.hi b{color:var(--ac);font-size:18.5px}
+.m-chip.hi .hi-rk{display:inline-block;margin-top:3px;padding:1px 6px;border-radius:99px;background:var(--ac);color:var(--solid);font-size:9.5px;font-weight:800;letter-spacing:.3px}
+@media(max-width:700px){
+dialog#modal,dialog#modal.wide{width:97vw;max-width:97vw;padding:14px 10px 20px;border-radius:20px}
+.m-box .htbl{font-size:11.5px}
+.m-box .htbl th,.m-box .htbl td{padding:6px 4px}
+.m-box .htbl .tlg{width:17px;height:17px}
+.m-box .htbl .tm{gap:5px}
+.m-box .htbl .tm b{font-size:11.5px}
+.m-box .htbl .tm small{display:none}
+.m-box .badge-r{padding:2px 6px;font-size:11px}
+.nba-det .pf{font-size:11.5px}
+.nba-det .pf th,.nba-det .pf td{padding:5px 4px}
+.nba-det .pf th:first-child,.nba-det .pf td:first-child{max-width:138px;overflow:hidden;text-overflow:ellipsis}
+.nba-det .pl-btn{gap:5px;padding:2px 4px 2px 2px;margin:0}
+.nba-det .pl-btn span{overflow:hidden;text-overflow:ellipsis;max-width:104px}
+.nba-det .pimg{width:24px;height:24px}
+.nba-det .pos-tag{font-size:9.5px;padding:0 4px;margin-left:3px}
+.m-chips{gap:6px}
+.m-chip{min-width:56px;padding:6px 8px}
+.m-chip b{font-size:15px}
+}
+
 </style>
 </head>
 <body>
@@ -1389,14 +1415,24 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
       const dispRes = rawRes.replace(/^[GWML]\s+/i, '').trim() || '-';
       return `<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp ? tlogo(opp) : ''}<b>${esc(opp || '-')}</b></span></td><td class="${rCls}">${esc(dispRes)}</td><td>${esc(min)}</td><td><b>${esc(pts)}</b></td><td>${esc(reb)}</td><td>${esc(ast)}</td><td>${esc(stl)}</td><td>${esc(blk)}</td><td>${esc(fg)}</td><td>${esc(tp)}</td></tr>`;
     }).join('');
+    const vPts = parseFloat(avg(5)), vReb = parseFloat(avg(6)), vAst = parseFloat(avg(7)), vStl = parseFloat(avg(8)), vBlk = parseFloat(avg(9));
+    const ldrList = (DATA.leaders && DATA.leaders.off && DATA.leaders.def) ? DATA.leaders : null;
+    const isTop1 = (arr, pid, nm) => {
+      const top = arr && arr[0];
+      if (!top) return false;
+      return (pid && String(top[1]) === String(pid)) || (nm && foldNameJs(top[2]) === foldNameJs(nm));
+    };
+    const mkChip = (val, lbl, hiBadge) => hiBadge
+      ? `<div class="m-chip hi"><b>${esc(val)}</b><small>${lbl}</small><span class="hi-rk">${esc(hiBadge)}</span></div>`
+      : `<div class="m-chip"><b>${esc(val)}</b><small>${lbl}</small></div>`;
     const statChips = [
-      `<div class="m-chip"><b>${n}</b><small>Maç</small></div>`,
-      `<div class="m-chip"><b>${avg(5)}</b><small>SAY Ort.</small></div>`,
-      `<div class="m-chip"><b>${avg(6)}</b><small>RİB Ort.</small></div>`,
-      `<div class="m-chip"><b>${avg(7)}</b><small>AST Ort.</small></div>`,
-      `<div class="m-chip"><b>${avg(8)}</b><small>TÇ Ort.</small></div>`,
-      `<div class="m-chip"><b>${avg(9)}</b><small>BLK Ort.</small></div>`,
-      `<div class="m-chip"><b>${avg(4)}</b><small>DK Ort.</small></div>`
+      mkChip(String(n), 'Maç', ''),
+      mkChip(avg(5), 'SAY Ort.', isTop1(ldrList?.off?.pts, pid, name) ? 'LİDER' : (vPts >= 28 ? 'ELİT' : '')),
+      mkChip(avg(6), 'RİB Ort.', isTop1(ldrList?.def?.reb, pid, name) ? 'LİDER' : (vReb >= 11.5 ? 'ELİT' : '')),
+      mkChip(avg(7), 'AST Ort.', isTop1(ldrList?.off?.ast, pid, name) ? 'LİDER' : (vAst >= 8.5 ? 'ELİT' : '')),
+      mkChip(avg(8), 'TÇ Ort.', isTop1(ldrList?.def?.stl, pid, name) ? 'LİDER' : (vStl >= 2.0 ? 'ELİT' : '')),
+      mkChip(avg(9), 'BLK Ort.', isTop1(ldrList?.def?.blk, pid, name) ? 'LİDER' : (vBlk >= 2.2 ? 'ELİT' : '')),
+      mkChip(avg(4), 'DK Ort.', '')
     ].concat(bioChips).join('');
     body = `<div class="m-chips">${statChips}</div><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TÇ</th><th>BLK</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
   }
@@ -1739,6 +1775,45 @@ window.addEventListener('unhandledrejection', ev => {
     main.innerHTML = `<div class="box"><b>Veri yüklenemedi</b><p style="margin-top:8px;color:var(--mute)">${esc(ev && ev.reason && ev.reason.message ? ev.reason.message : (ev && ev.reason) || 'Ağ hatası')}</p></div>`;
   }
 });
+let navDepth = 0, ignorePop = false;
+const origShowModal = modal.showModal.bind(modal);
+modal.showModal = () => {
+  if (!modal.open) {
+    origShowModal();
+    try { history.pushState({ nbaModal: 1 }, ''); navDepth++; } catch (e) {}
+  }
+};
+const origCloseModal = modal.close.bind(modal);
+modal.close = () => {
+  if (modal.open) {
+    origCloseModal();
+    if (navDepth > 0) { navDepth--; try { history.back(); } catch (e) {} }
+  }
+};
+window.addEventListener('popstate', () => {
+  if (ignorePop) { ignorePop = false; return; }
+  if (modal.open) {
+    navDepth = Math.max(0, navDepth - 1);
+    modalBackFn = null;
+    activeTeamModalCode = '';
+    origCloseModal();
+    return;
+  }
+  if (gm !== null) {
+    gm = null;
+    render();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+});
+const origOpenDetail = openDetail;
+openDetail = el => {
+  const prevGm = gm;
+  origOpenDetail(el);
+  if (prevGm === null && gm !== null) {
+    try { history.pushState({ nbaGm: gm }, ''); } catch (e) {}
+  }
+};
+
 let lastCheck = Date.now();
 let freshPromise = null;
 render();
