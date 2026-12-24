@@ -2012,6 +2012,68 @@ def resolve_coach_photo(coach_id: str = "", existing_photo: str = "") -> str:
     return candidates[0] if candidates else ""
 
 
+
+
+def fetch_coaches(team_map, existing_coaches=None):
+    """Fetch NBA head coaches (name, id, headshot URL) for all 30 teams with ESPN/NBA fallback."""
+    coaches = dict(existing_coaches or {})
+    ok = 0
+
+    def worker(item):
+        code, tid = item
+        prev = coaches.get(code) or {}
+        name = str(prev.get("name") or "").strip()
+        cid = str(prev.get("id") or "").strip()
+        photo = str(prev.get("photo") or "").strip()
+
+        # 1. Try ESPN team endpoint (often includes coaches array)
+        try:
+            d = fetch_json(f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}", retries=2)
+            t = d.get("team") or {}
+            clist = t.get("coaches") or []
+            if clist:
+                c0 = clist[0]
+                first = str(c0.get("firstName") or "").strip()
+                last = str(c0.get("lastName") or "").strip()
+                full = clean_name(f"{first} {last}".strip() or c0.get("displayName") or name)
+                if full:
+                    name = full
+                exp = c0.get("experience") or 0
+                raw_id = str(c0.get("id") or "").strip()
+                if raw_id.isdigit():
+                    cid = raw_id
+        except Exception:
+            pass
+
+        # 2. Try ESPN coaches endpoint if name/id missing
+        if not name or not cid:
+            try:
+                d = fetch_json(f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}/coaches", retries=2)
+                clist = d.get("coaches") or d.get("items") or []
+                if clist:
+                    c0 = clist[0]
+                    full = clean_name(c0.get("displayName") or f"{c0.get('firstName','')} {c0.get('lastName','')}".strip() or name)
+                    if full:
+                        name = full
+                    raw_id = str(c0.get("id") or "").strip()
+                    if raw_id.isdigit():
+                        cid = raw_id
+            except Exception:
+                pass
+
+        photo = resolve_coach_photo(cid, photo)
+        return code, {"name": name, "id": cid, "photo": photo}
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for code, info in pool.map(worker, list(team_map.items())):
+            if info.get("name"):
+                coaches[code] = info
+                ok += 1
+
+    print(f"Coaches fetched: {ok}/30 teams")
+    return coaches
+
+
 def main():
     existing = {}
     if os.path.exists("nba-data.json"):
@@ -2048,6 +2110,7 @@ def main():
     team_hist = fetch_team_histories(team_map, existing.get("teamHist"))
     rosters = build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team, starters_by_team) or existing.get("rosters", {})
     boxes = fetch_season_boxes(team_hist, existing.get("boxes"), bio_map, depth_by_id, depth_by_name)
+    coaches = fetch_coaches(team_map, existing.get("coaches"))
     player_hist = update_player_history(
         existing.get("playerHist"),
         prev_games if prev_games else existing.get("prev", []),
@@ -2070,6 +2133,7 @@ def main():
         "teamHist": team_hist,
         "rosters": rosters,
         "boxes": boxes,
+        "coaches": coaches,
         "bio": bio_map,
         "playerHist": player_hist,
         "news": news,

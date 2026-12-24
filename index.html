@@ -374,6 +374,12 @@ dialog#modal .htbl .g-arr{display:none}
 .court-tag{font-size:8px;padding:0 4px}
 .court-mode{font-size:7.5px}
 }
+
+.m-coach{display:flex;align-items:center;gap:10px;padding:9px 12px;margin:10px 0 4px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+.m-coach img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:top center;border:1.5px solid var(--ac);background:var(--card);flex:none}
+.m-coach-fb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 22%,var(--card));border:1.5px solid var(--ac);font-weight:800;font-size:13px;color:var(--ac);flex:none}
+.m-coach small{display:block;font-size:11px;color:var(--mute);line-height:1.15}
+.m-coach b{display:block;font-size:14.5px;color:var(--ink);line-height:1.2}
 </style>
 </head>
 <body>
@@ -965,7 +971,15 @@ function renderTeamModal(code, loadingGames, errGames, loadingRoster) {
     gamesHtml = `<div class="m-sec-hd"><h4>Sezon Maçları (${games.length})</h4><small>Box score için maça dokun</small></div><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Skor</th><th>Sonuç</th></tr>${rows}</table></div>`;
   }
 
-  modal.innerHTML = `<div class="m-head">${tlogo(code)}<div class="m-title"><h3>${esc(TN[code] || code)} <small style="display:inline;color:var(--mute)">${esc(code)}</small></h3><small>${esc(sub)}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${chipsHtml}${rosterHtml}${gamesHtml}`;
+  const cInfo = (DATA.coaches && DATA.coaches[code]) || null;
+  const cName = (cInfo && cInfo.name) ? cInfo.name : 'Baş Antrenör';
+  const cPhoto = (cInfo && cInfo.photo) ? cInfo.photo : (cInfo && cInfo.id ? ('https://a.espncdn.com/i/headshots/nba/coaches/full/' + cInfo.id + '.png') : '');
+  const cInit = cName.split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase() || 'HC';
+  const cAvatar = cPhoto
+    ? `<img src="${esc(cPhoto)}" alt="${esc(cName)}" loading="lazy" onerror="this.outerHTML='<div class=\'m-coach-fb\'>${esc(cInit)}</div>'">`
+    : `<div class="m-coach-fb">${esc(cInit)}</div>`;
+  const coachHtml = `<div class="m-coach">${cAvatar}<div><small>Baş Antrenör</small><b>${esc(cName)}</b></div></div>`;
+  modal.innerHTML = `<div class="m-head">${tlogo(code)}<div class="m-title"><h3>${esc(TN[code] || code)} <small style="display:inline;color:var(--mute)">${esc(code)}</small></h3><small>${esc(sub)}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${coachHtml}${chipsHtml}${rosterHtml}${gamesHtml}`;
 }
 
 async function fetchTeamScheduleLive(code) {
@@ -1649,7 +1663,17 @@ async function openPlayerModal(pid, name, team, pos, backLabel) {
       if (modal.open) renderPlayerModal(pid, name, team, fbBio || bio, local, false, '', backLabel);
       return;
     }
-    if (modal.open) renderPlayerModal(pid, name, team, fbBio || bio, [], false, 'Oyuncu geçmişi şu an ESPN üzerinden alınamadı (reklam engelleyici veya ağ kısıtlaması olabilir).', backLabel);
+    const ldrFallback = [];
+    if (DATA.leaders && DATA.leaders.off && DATA.leaders.def) {
+      const cats = [['pts','SAY'],['reb','RİB'],['ast','AST'],['stl','TÇ'],['blk','BLK']];
+      cats.forEach(([k, lbl]) => {
+        const grp = (DATA.leaders.off[k] || DATA.leaders.def[k]) || [];
+        const hit = grp.find(x => (pid && String(x[1]) === String(pid)) || foldNameJs(x[2]) === foldNameJs(name));
+        if (hit) ldrFallback.push(`${lbl}: ${hit[4]} (#${hit[0]})`);
+      });
+    }
+    const extraNote = ldrFallback.length ? (' Lig liderliği kayıtları: ' + ldrFallback.join(' · ') + '.') : '';
+    if (modal.open) renderPlayerModal(pid, name, team, fbBio || bio, [], false, 'Maç logu şu an ESPN üzerinden alınamadı (reklam engelleyici veya ağ kısıtlaması olabilir).' + extraNote, backLabel);
   }
 }
 
