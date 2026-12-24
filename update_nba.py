@@ -4,6 +4,7 @@ import os
 import re
 import time
 import unicodedata
+import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -363,16 +364,43 @@ BORN = {}
 COACHES = {}
 
 
-def coach_photo(name):
-    """Koç fotoğrafı Wikipedia özetinden; basketbolla ilgili değilse boş döner."""
-    base = "https://en.wikipedia.org/api/rest_v1/page/summary/"
-    for title in (name, f"{name} (basketball)"):
+NBCA_PAGES = {}
+
+
+def nbca_images(url):
+    """NBCA sayfasındaki yüklenmiş görsel adresleri (bir kez indirilir)."""
+    if url not in NBCA_PAGES:
         try:
-            d = fetch_json(base + title.replace(" ", "_"), retries=1)
-            if "basketball" in (str(d.get("description", "")) + str(d.get("extract", ""))).lower():
-                return (d.get("thumbnail") or {}).get("source", "")
-        except Exception:
-            pass
+            req = urllib.request.Request(url, headers={"User-Agent": HEADERS.get("User-Agent", "Mozilla/5.0")})
+            with urllib.request.urlopen(req, timeout=20) as res:
+                page = res.read().decode("utf-8", "ignore")
+            NBCA_PAGES[url] = re.findall(r"https://nbacoaches\.com/wp-content/uploads/[^\"'\s)]+?\.(?:jpe?g|png|webp)", page, re.I)
+        except Exception as exc:
+            print(f"NBCA page skipped ({url}): {exc}")
+            NBCA_PAGES[url] = []
+    return NBCA_PAGES[url]
+
+
+def coach_photo(name):
+    """Yalnızca NBCA (nbacoaches.com) portresi; bulunamazsa boş döner."""
+    def key(text):
+        text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+        return re.sub(r"[^a-z]", "", text.lower())
+
+    parts = [x for x in name.split() if x.rstrip(".").lower() not in ("jr", "sr", "ii", "iii")]
+    last, full = key(parts[-1]), key("".join(parts))
+    slug = "-".join(key(x) for x in parts)
+    for url in ("https://nbacoaches.com/nba-head-coaches/", f"https://nbacoaches.com/{slug}/"):
+        best = ""
+        for img in nbca_images(url):
+            base = key(img.rsplit("/", 1)[-1].rsplit(".", 1)[0])
+            if any(x in base for x in ("logo", "button", "wins", "award")):
+                continue
+            if full in base or (last in base and ("head" in base or base.startswith(last))):
+                best = img
+                break
+        if best:
+            return best
     return ""
 
 
@@ -2136,6 +2164,8 @@ def main():
         print(f"Fixtures fetch failed, preserving previous: {exc}")
         payload["fikstur"] = existing.get("fikstur", [])
     print(f"Fikstür: {len(payload['fikstur'])} maç")
+
+    print(f"Koç fotoğrafı (NBCA): {sum(1 for c in payload.get('coaches', {}).values() if c[1])}/{len(payload.get('coaches', {}))}")
 
     with open("nba-data.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))

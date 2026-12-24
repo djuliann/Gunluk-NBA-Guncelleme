@@ -369,6 +369,11 @@ dialog#modal .htbl .g-arr{display:none}
 .coach{display:flex;align-items:center;gap:10px;margin:10px 0}
 .coach img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid var(--line)}
 .coach small{display:block;font-size:11px;opacity:.7}
+.p-card-st span.cs-hi{border:1.5px solid var(--ac);border-radius:12px;background:linear-gradient(145deg,color-mix(in srgb,var(--ac) 28%,var(--bg)),color-mix(in srgb,var(--ac) 10%,var(--bg)));animation:hiStatPulse 2.4s ease-in-out infinite;padding:3px 2px}
+.p-card-st span em{display:block;width:max-content;margin:3px auto 0;padding:1px 5px;border-radius:99px;background:var(--ac);color:var(--solid);font-style:normal;font-size:8.5px;font-weight:800;white-space:nowrap}
+.p-card-st span.cs-top1{border-color:#ffd24c;border-width:2px}
+.p-card-st span.cs-top1 b{color:#ffd24c}
+.p-card-st span.cs-top1 em{background:#ffd24c;color:#1a1138}
 </style>
 </head>
 <body>
@@ -944,6 +949,22 @@ function getTeamRosterData(code) {
   return buildLocalRosterFallback(code);
 }
 
+// Kadro kartı: profildeki etiketle aynı kural (maç sayısına göre düzeltilmiş ortalama, K=5)
+function cardStat(pid, col, eliteMin, val, lbl) {
+  const list = Object.values(DATA.rosters || {}).flat().filter(r => +r[3] > 0 && Number.isFinite(parseFloat(r[col])));
+  const me = list.find(r => String(r[0]) === String(pid));
+  let cls = '', txt = '';
+  const mac = list.reduce((t, r) => t + +r[3], 0);
+  if (me && mac) {
+    const lg = list.reduce((t, r) => t + parseFloat(r[col]) * r[3], 0) / mac;
+    const adj = r => (parseFloat(r[col]) * r[3] + 5 * lg) / (+r[3] + 5);
+    const v = adj(me), rk = 1 + list.filter(r => adj(r) > v).length;
+    if (rk === 1) { cls = 'cs-hi cs-top1'; txt = '🏆 LİDER'; }
+    else if (rk <= 5) { cls = 'cs-hi'; txt = '🔥 TOP ' + rk; }
+    else if (v >= eliteMin) { cls = 'cs-hi'; txt = '⚡ ELİT'; }
+  }
+  return `<span class="${cls}"><b>${esc(val)}</b>${lbl}${txt ? `<em>${txt}</em>` : ''}</span>`;
+}
 function renderPlayerCardHtml(r, code) {
   const [pid, nm, rawPos, gp, min, pts, reb, ast, stl, blk, injKey, injType, injRet] = r;
   const bioE = (DATA.bio && pid) ? DATA.bio[pid] : null;
@@ -954,7 +975,7 @@ function renderPlayerCardHtml(r, code) {
     const shortInfo = [injType, injRet && injRet !== 'Belirsiz' ? injRet : ''].filter(Boolean).join(' · ');
     injHtml = `<div class="p-card-inj"><span class="med-ic" title="Sakat">✚</span><span class="inj-st ${injKey === 'out' ? 'out' : 'dtd'}">${esc(stLbl)}</span>${shortInfo ? `<span>${esc(shortInfo)}</span>` : ''}</div>`;
   }
-  return `<button class="p-card" data-pid="${esc(pid || '')}" data-pname="${esc(nm)}" data-pteam="${esc(code)}" data-ppos="${esc(pos)}" data-frommodal="team" title="Sezon istatistikleri"><div class="p-card-top">${phead(pid)}<div class="p-card-id"><div class="p-card-nm">${esc(nm)}</div><div class="p-card-meta">${posTag(pos)}${min && min !== '-' ? `<span>${esc(min)} dk</span>` : ''}</div></div></div><div class="p-card-st"><span><b>${esc(pts)}</b>SAY</span><span><b>${esc(reb)}</b>RİB</span><span><b>${esc(ast)}</b>AST</span></div>${injHtml}</button>`;
+  return `<button class="p-card" data-pid="${esc(pid || '')}" data-pname="${esc(nm)}" data-pteam="${esc(code)}" data-ppos="${esc(pos)}" data-frommodal="team" title="Sezon istatistikleri"><div class="p-card-top">${phead(pid)}<div class="p-card-id"><div class="p-card-nm">${esc(nm)}</div><div class="p-card-meta">${posTag(pos)}${min && min !== '-' ? `<span>${esc(min)} dk</span>` : ''}</div></div></div><div class="p-card-st">${cardStat(pid, 5, 25, pts, 'SAY')}${cardStat(pid, 6, 10, reb, 'RİB')}${cardStat(pid, 7, 7.5, ast, 'AST')}</div>${injHtml}</button>`;
 }
 
 function renderTeamModal(code, loadingGames, errGames, loadingRoster) {
