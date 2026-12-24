@@ -805,6 +805,20 @@ function nbaView() {
         return `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${dt && dt.s ? `<div class="mvp-line"><span>${star} <b>${esc(dt.s)}</b></span>${pills}</div>` : ''}</button>`;
       }).join('')
     : '<p class="box">Veriler yükleniyor…</p>';
+  const fixCard = g => {
+    const saat = g.tip.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
+    const oynandi = g.st.state !== 'pre';
+    const durum = g.st.state === 'post' ? 'Maç sonu' : g.st.state === 'in' ? 'Canlı' : '';
+    const row = (t, at) => `<div class="nx-row"><span class="nx-at">${at}</span>${tmBtn(t.ab)}${oynandi ? `<span class="wl-pill">${esc(t.score)}</span>` : wlOf(t.ab) ? `<span class="wl-pill">${esc(wlOf(t.ab))}</span>` : ''}</div>`;
+    return `<div class="box nx-wrap"><div class="nx-main"><b>${esc(durum || saat)}</b><div class="nx-teams">${row(g.a, '')}${row(g.h, '@')}</div></div>${oynandi ? '' : tvBadgesHtml(g.a.ab, g.h.ab)}</div>`;
+  };
+  // Biten maçın ayrıntısı nba-data.json'da varsa istatistikli kart gösterilir
+  const sonCard = g => {
+    const i = g.st.state === 'post' ? prevList.findIndex(p => p[0] === g.a.ab && p[1] === g.h.ab && String(p[2]) === String(g.a.q) && String(p[3]) === String(g.h.q)) : -1;
+    if (i < 0) return fixCard(g);
+    const dt = n.det && n.det[i];
+    return `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(prevList[i])}${dt && dt.s ? `<div class="mvp-line"><span>${star} <b>${esc(dt.s)}</b></span>${mvpPillsHtml(dt, true)}</div>` : ''}</button>`;
+  };
   const nextList = (n.next || '').trim() ? n.next.split(',').filter(Boolean) : [];
   const next = nextList.length
     ? nextList.map(x => {
@@ -820,8 +834,12 @@ function nbaView() {
     : '<p class="box">Haber bulunamadı.</p>';
 
   return `<header><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></header>`
-    + sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`)
-    + sectionWrap('next', 'Sıradaki maçlar' + (n.nextDay ? ', ' + esc(n.nextDay) : ''), nextList.length ? (nextList.length + ' maç') : '', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${next}</div>`)
+    + (SLATES
+      ? sectionWrap('prev', 'Son maçlar', SLATES.son.games.length + ' maç', `<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
+      : sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`))
+    + (SLATES && SLATES.next
+      ? sectionWrap('next', 'Sıradaki maçlar, ' + gunAdi(dayIn(SLATES.next.games[0].tip, 'Europe/Istanbul')), SLATES.next.games.length + ' maç', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${SLATES.next.games.map(fixCard).join('')}</div>`)
+      : sectionWrap('next', 'Sıradaki maçlar' + (n.nextDay ? ', ' + esc(n.nextDay) : ''), nextList.length ? (nextList.length + ' maç') : '', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${next}</div>`))
     + standingsHtml(n.standings)
     + dailyInjuriesHtml(n.injuries)
     + generalInjuriesHtml(n.injuries)
@@ -1874,6 +1892,57 @@ async function loadInjuriesFallback() {
   } catch (e) {}
 }
 
+// ---- Fikstür: gün, Türkiye saatiyle 01.00'de değişir ----
+let SLATES = null, slateDay = '', slateAt = 0;
+const ESPN_KOD = { GS: 'GSW', SA: 'SAS', NY: 'NYK', NO: 'NOP', UTAH: 'UTA', WSH: 'WAS' };
+const addDays = (d, k) => new Date(Date.parse(d + 'T12:00:00Z') + k * 864e5).toISOString().slice(0, 10);
+const dayIn = (date, zone) => new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(date);
+const activeDay = () => new Date(Date.now() + 2 * 36e5).toISOString().slice(0, 10); // TR (UTC+3) eksi 1 saat
+const gunAdi = d => new Date(d + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' });
+
+async function loadSlates() {
+  const D = activeDay();
+  slateAt = Date.now();
+  try {
+    // Önce canlı ESPN; alınamazsa botun nba-data.json'a yazdığı fikstür
+    let gunler;
+    try {
+    gunler = await Promise.all(Array.from({ length: 17 }, (_, k) =>
+      fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, k - 8).replace(/-/g, ''))
+        .then(r => r.ok ? r.json() : Promise.reject(new Error('ESPN ' + r.status)))));
+    } catch (e) {
+      if (!(DATA.fikstur || []).length) throw e;
+      gunler = [{ events: DATA.fikstur }];
+    }
+    const byEt = {};
+    gunler.flatMap(g => g.events || []).sort((x, y) => x.date.localeCompare(y.date)).forEach(ev => {
+      const c = ev.competitions[0].competitors;
+      const side = k => {
+        const t = c.find(x => x.homeAway === k);
+        const ab = t.team.abbreviation;
+        return { ab: ESPN_KOD[ab] || ab, score: t.score, q: (t.linescores || []).map(l => Number(l.value)) };
+      };
+      const tip = new Date(ev.date);
+      (byEt[dayIn(tip, 'America/New_York')] ||= []).push({ tip, st: ev.status.type, a: side('away'), h: side('home') });
+    });
+    // NBA gecesi normalde Türkiye'de ertesi güne sayılır. Öncesi boşsa ve maç aynı gün başlıyorsa (25 Aralık gibi) o gün sayılır.
+    const list = Object.keys(byEt).sort().map(et => ({
+      day: !byEt[addDays(et, -1)] && dayIn(byEt[et][0].tip, 'Europe/Istanbul') === et ? et : addDays(et, 1),
+      games: byEt[et]
+    }));
+    const i = list.map(x => x.day <= D).lastIndexOf(true);
+    if (i < 0) throw new Error('maç bulunamadı');
+    SLATES = { son: list[i], next: list[i + 1] || null };
+    slateDay = D;
+    render();
+  } catch (e) {}
+}
+setInterval(() => {
+  if (!document.hidden && (activeDay() !== slateDay || Date.now() - slateAt > 300000)) loadSlates();
+}, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadSlates(); });
+loadSlates();
+
 async function loadFresh() {
   try {
     const r = await fetch('./nba-data.json?t=' + Date.now(), { cache: 'no-store' });
@@ -1960,7 +2029,7 @@ window.addEventListener('popstate', () => {
 let lastCheck = Date.now();
 let freshPromise = null;
 render();
-freshPromise = loadFresh().finally(() => { lastCheck = Date.now(); });
+freshPromise = loadFresh().then(loadSlates).finally(() => { lastCheck = Date.now(); });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && Date.now() - lastCheck > 600000) {
     lastCheck = Date.now();
