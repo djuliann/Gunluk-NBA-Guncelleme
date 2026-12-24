@@ -1504,7 +1504,8 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
   if (bio && bio.pos) bioChips.push(`<div class="m-chip bio"><b>${esc(bio.pos)}</b><small>Pozisyon</small></div>`);
   if (bio && bio.h) bioChips.push(`<div class="m-chip bio"><b>${bio.h} cm</b><small>Boy</small></div>`);
   const yas = (DATA.ages || {})[pid];
-  if (yas) bioChips.push(`<div class="m-chip bio"><b>${esc(yas)}</b><small>Yaş</small></div>`);
+  const dogum = String((DATA.born || {})[pid] || '').split('-').reverse().join('.'); // gün.ay.yıl
+  if (yas) bioChips.push(`<div class="m-chip bio"><b>${esc(yas)}</b><small>Yaş${dogum ? '<br>' + esc(dogum) : ''}</small></div>`);
   if (bio && bio.w) bioChips.push(`<div class="m-chip bio"><b>${bio.w} kg</b><small>Kilo</small></div>`);
 
   let body = '';
