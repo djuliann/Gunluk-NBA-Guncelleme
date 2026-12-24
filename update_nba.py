@@ -1981,13 +1981,8 @@ def fetch_news(fallback_news):
         raw_items = interleave_news(espn_items, yahoo_items, total_limit=8)
         if not raw_items:
             return fallback_news
-        gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-        if gemini_key:
-            try:
-                return translate_with_gemini(raw_items, gemini_key)
-            except Exception as exc:
-                print(f"Gemini translate failed, falling back to translator chain: {exc}")
-        return translate_news_fallback(raw_items)
+        # Haberler çevrilmeden, orijinal İngilizce olarak gösterilir
+        return [[it["title"], it["summary"], it["src"], it["url"]] for it in raw_items]
     except Exception as exc:
         print(f"News fetch failed, preserving previous news: {exc}")
         return fallback_news
