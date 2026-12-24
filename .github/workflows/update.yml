@@ -2,7 +2,7 @@ name: Gunluk NBA Guncelleme
 
 on:
   schedule:
-    - cron: '20 6 * * *'
+    - cron: '30 3-7 * * *'   # TR 06:30-10:30 arasi, saat basi bir kez
   workflow_dispatch:
 
 permissions:
