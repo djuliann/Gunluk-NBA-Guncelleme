@@ -4,7 +4,6 @@ import os
 import re
 import time
 import unicodedata
-import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -359,51 +358,6 @@ def fetch_depth_positions(team_map):
     return by_id, by_name, depth_by_team
 
 
-AGES = {}
-BORN = {}
-COACHES = {}
-
-
-NBCA_PAGES = {}
-
-
-def nbca_images(url):
-    """NBCA sayfasındaki yüklenmiş görsel adresleri (bir kez indirilir)."""
-    if url not in NBCA_PAGES:
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": HEADERS.get("User-Agent", "Mozilla/5.0")})
-            with urllib.request.urlopen(req, timeout=20) as res:
-                page = res.read().decode("utf-8", "ignore")
-            NBCA_PAGES[url] = re.findall(r"https://nbacoaches\.com/wp-content/uploads/[^\"'\s)]+?\.(?:jpe?g|png|webp)", page, re.I)
-        except Exception as exc:
-            print(f"NBCA page skipped ({url}): {exc}")
-            NBCA_PAGES[url] = []
-    return NBCA_PAGES[url]
-
-
-def coach_photo(name):
-    """Yalnızca NBCA (nbacoaches.com) portresi; bulunamazsa boş döner."""
-    def key(text):
-        text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-        return re.sub(r"[^a-z]", "", text.lower())
-
-    parts = [x for x in name.split() if x.rstrip(".").lower() not in ("jr", "sr", "ii", "iii")]
-    last, full = key(parts[-1]), key("".join(parts))
-    slug = "-".join(key(x) for x in parts)
-    for url in ("https://nbacoaches.com/nba-head-coaches/", f"https://nbacoaches.com/{slug}/"):
-        best = ""
-        for img in nbca_images(url):
-            base = key(img.rsplit("/", 1)[-1].rsplit(".", 1)[0])
-            if any(x in base for x in ("logo", "button", "wins", "award")):
-                continue
-            if full in base or (last in base and ("head" in base or base.startswith(last))):
-                best = img
-                break
-        if best:
-            return best
-    return ""
-
-
 def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
     bio = dict(fallback_bio or {})
     roster_by_team = {}
@@ -415,12 +369,6 @@ def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
         try:
             data = fetch_json(url, retries=2)
             athletes = data.get("athletes") or []
-            coaches = data.get("coach") or []
-            if coaches:
-                c = coaches[0]
-                cname = f"{c.get('firstName', '')} {c.get('lastName', '')}".strip()
-                if cname:
-                    COACHES[code] = [cname, coach_photo(cname)]
             flat = []
             for a in athletes:
                 if isinstance(a, dict) and "items" in a:
@@ -441,10 +389,6 @@ def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
                     or depth_by_name.get(norm_name_key(nm))
                     or normalize_5pos(raw_pos, h_cm)
                 )
-                if a.get("age"):
-                    AGES[pid] = a.get("age")
-                if a.get("dateOfBirth"):
-                    BORN[pid] = str(a["dateOfBirth"])[:10]
                 entries.append((pid, nm, [pos, h_cm, w_kg, code]))
             return True, code, entries
         except Exception as exc:
@@ -1265,14 +1209,7 @@ def parse_byathlete_page(data):
         tov = get_num(["avgturnovers"], ["TO", "TOV"])
         tpm = get_num(["avgthreepointfieldgoalsmade", "avgthreepointmade"], ["3PM"])
 
-        fgm = get_num(["avgfieldgoalsmade"], ["FGM"])
-        fga = get_num(["avgfieldgoalsattempted"], ["FGA"])
-        tpa = get_num(["avgthreepointfieldgoalsattempted", "avgthreepointattempted"], ["3PA"])
-
         out.append({
-            "fgm": fgm,
-            "fga": fga,
-            "tpa": tpa,
             "pid": pid,
             "name": name,
             "team": team_code,
@@ -1302,9 +1239,6 @@ def top5_with_ties(players, key):
             prev_val = val
         top.append([cur_rank, p["pid"], p["name"], p["team"], f"{val:.1f}", p["pos"]])
     return top
-
-
-SHOOTING = []
 
 
 def fetch_leaders_and_player_stats(bio_map, existing):
@@ -1401,11 +1335,6 @@ def fetch_leaders_and_player_stats(bio_map, existing):
                 "stl": top5_with_ties(pool, "stl"),
             },
         }
-    # Gelişmiş FG / 3'lük için sezon toplamları (maç başı x maç sayısı)
-    global SHOOTING
-    SHOOTING = [[p["pid"], p["name"], p["team"], p["pos"]] + [round(p[k] * p["gp"]) for k in ("fgm", "fga", "tpm", "tpa")]
-                for p in all_players if p.get("fga", 0) > 0]
-    print(f"Shooting totals: {len(SHOOTING)} players")
     return leaders, all_map
 
 
@@ -2052,32 +1981,72 @@ def fetch_news(fallback_news):
         raw_items = interleave_news(espn_items, yahoo_items, total_limit=8)
         if not raw_items:
             return fallback_news
-        # Haberler çevrilmeden, orijinal İngilizce olarak gösterilir
-        return [[it["title"], it["summary"], it["src"], it["url"]] for it in raw_items]
+        gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if gemini_key:
+            try:
+                return translate_with_gemini(raw_items, gemini_key)
+            except Exception as exc:
+                print(f"Gemini translate failed, falling back to translator chain: {exc}")
+        return translate_news_fallback(raw_items)
     except Exception as exc:
         print(f"News fetch failed, preserving previous news: {exc}")
         return fallback_news
 
 
-def fetch_fixtures(now_tr: datetime):
-    """8 gün öncesinden 8 gün sonrasına fikstür; sayfa 01.00 geçişini bununla yapar."""
-    url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
-    out = []
-    for k in range(-8, 9):
-        day = (now_tr + timedelta(days=k)).strftime("%Y%m%d")
-        for ev in fetch_json(url, params={"dates": day}).get("events") or []:
-            teams = [{
-                "homeAway": c.get("homeAway"),
-                "team": {"abbreviation": (c.get("team") or {}).get("abbreviation", "")},
-                "score": c.get("score", ""),
-                "linescores": [{"value": q.get("value")} for q in c.get("linescores") or []],
-            } for c in ev["competitions"][0]["competitors"]]
-            out.append({
-                "date": ev["date"],
-                "status": {"type": {"state": ev["status"]["type"]["state"]}},
-                "competitions": [{"competitors": teams}],
-            })
-    return out
+
+
+COACH_HEADSHOT_OVERRIDES = {
+    "ATL": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_atl.png",
+    "BOS": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_bos.png",
+    "BKN": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_bkn.png",
+    "CHA": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_cha.png",
+    "CHI": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_chi.png",
+    "CLE": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_cle.png",
+    "DAL": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_dal.png",
+    "DEN": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_den.png",
+    "DET": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_det.png",
+    "GSW": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_gsw.png",
+    "HOU": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_hou.png",
+    "IND": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_ind.png",
+    "LAC": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_lac.png",
+    "LAL": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_lal.png",
+    "MEM": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_mem.png",
+    "MIA": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_mia.png",
+    "MIL": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_mil.png",
+    "MIN": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_min.png",
+    "NOP": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_nop.png",
+    "NYK": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_nyk.png",
+    "OKC": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_okc.png",
+    "ORL": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_orl.png",
+    "PHI": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_phi.png",
+    "PHX": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_phx.png",
+    "POR": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_por.png",
+    "SAC": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_sac.png",
+    "SAS": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_sas.png",
+    "TOR": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_tor.png",
+    "UTA": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_uta.png",
+    "WAS": "https://cdn.nba.com/headshots/nba/latest/1040x760/coach_was.png",
+}
+
+
+def resolve_coach_photo(code: str, coach_id: str = "", existing_photo: str = "") -> str:
+    """Resolve coach headshot with NBA.com -> ESPN -> fallback verification."""
+    candidates = []
+    if existing_photo and str(existing_photo).startswith("https://"):
+        candidates.append(str(existing_photo).strip())
+    if coach_id and str(coach_id).isdigit():
+        candidates.append(f"https://cdn.nba.com/headshots/nba/latest/1040x760/{coach_id}.png")
+        candidates.append(f"https://a.espncdn.com/i/headshots/nba/coaches/full/{coach_id}.png")
+    if code in COACH_HEADSHOT_OVERRIDES:
+        candidates.append(COACH_HEADSHOT_OVERRIDES[code])
+    for url in candidates:
+        try:
+            r = requests.head(url, headers=HEADERS, timeout=6, allow_redirects=True)
+            if r.status_code == 200 and "image" in (r.headers.get("Content-Type") or "").lower():
+                return url
+        except Exception:
+            continue
+    return candidates[0] if candidates else ""
 
 
 def main():
@@ -2111,18 +2080,7 @@ def main():
     if not prev_games and not next_str:
         raise RuntimeError("ESPN'den maç verisi alınamadı, mevcut nba-data.json korundu.")
 
-    # S Sport eşleşmesi: sonraki 3 günün maçları da aranır (01.00'den sonra 'Sıradaki'ye geçenler)
-    tv_games = list(upcoming_tuples)
-    kod = {"GS": "GSW", "SA": "SAS", "NY": "NYK", "NO": "NOP", "UTAH": "UTA", "WSH": "WAS"}
-    try:
-        for ev in fetch_fixtures(now_tr):
-            tip = datetime.fromisoformat(ev["date"].replace("Z", "+00:00"))
-            if now_tr <= tip <= now_tr + timedelta(days=3):
-                t = {c["homeAway"]: c["team"]["abbreviation"] for c in ev["competitions"][0]["competitors"]}
-                tv_games.append((tip, kod.get(t["away"], t["away"]), kod.get(t["home"], t["home"])))
-    except Exception as exc:
-        print(f"TV fixtures skipped: {exc}")
-    tr_tv = fetch_tr_broadcasts(tv_games)
+    tr_tv = fetch_tr_broadcasts(upcoming_tuples)
     standings = fetch_standings(existing.get("standings"))
     team_hist = fetch_team_histories(team_map, existing.get("teamHist"))
     rosters = build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team, starters_by_team) or existing.get("rosters", {})
@@ -2150,22 +2108,9 @@ def main():
         "rosters": rosters,
         "boxes": boxes,
         "bio": bio_map,
-        "ages": {**existing.get("ages", {}), **AGES},
-        "born": {**existing.get("born", {}), **BORN},
-        "coaches": {**existing.get("coaches", {}), **COACHES},
         "playerHist": player_hist,
         "news": news,
-        "shooting": SHOOTING or existing.get("shooting", []),
     }
-
-    try:
-        payload["fikstur"] = fetch_fixtures(now_tr)
-    except Exception as exc:
-        print(f"Fixtures fetch failed, preserving previous: {exc}")
-        payload["fikstur"] = existing.get("fikstur", [])
-    print(f"Fikstür: {len(payload['fikstur'])} maç")
-
-    print(f"Koç fotoğrafı (NBCA): {sum(1 for c in payload.get('coaches', {}).values() if c[1])}/{len(payload.get('coaches', {}))}")
 
     with open("nba-data.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
