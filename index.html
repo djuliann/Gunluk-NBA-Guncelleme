@@ -1555,4 +1555,367 @@ async function openPlayerModal(pid, name, team, pos, backLabel) {
     const iMin = idx('MIN'), iPts = idx('PTS'), iReb = idx('REB'), iAst = idx('AST'), iStl = idx('STL'), iBlk = idx('BLK'), iFg = idx('FG'), iTp = idx('3PT');
     const allTypes = d.seasonTypes || [];
     const regTypes = allTypes.filter(st => String(st.id || '') === '2' || /regular/i.test(st.displayName || ''));
-    const targetTypes = regTypes.length ? 
+    const targetTypes = regTypes.length ? regTypes : allTypes.filter(st => !/preseason/i.test(st.displayName || ''));
+    const useTypes = targetTypes.length ? targetTypes : allTypes;
+    const rows = [];
+    const seen = new Set();
+    for (let si = 0; si < useTypes.length; si++) {
+      const cats = useTypes[si].categories || [];
+      for (let ci = 0; ci < cats.length; ci++) {
+        const evs = cats[ci].events || [];
+        for (let ei = 0; ei < evs.length; ei++) {
+          const ev = evs[ei];
+          const eid = String(ev.eventId || '');
+          if (!eid || seen.has(eid)) continue;
+          const stats = ev.stats || [];
+          if (!stats.length) continue;
+          seen.add(eid);
+          const meta = evMap[eid] || {};
+          const opp = normCode(meta.opponent && meta.opponent.abbreviation);
+          const atVs = meta.atVs === '@' ? '@' : 'vs';
+          let res = '';
+          if (meta.gameResult || meta.score) {
+            const gr = String(meta.gameResult || '').toUpperCase();
+            let sc = String(meta.score || '').trim();
+            if (sc && !/OT/i.test(sc)) {
+              const otText = String(meta.shortDetail || meta.statusDetail || meta.status || '');
+              const otM = otText.match(/(\d*OT)/i);
+              if (otM) sc += ' ' + otM[1].toUpperCase();
+              else if (Number(meta.period) > 4) {
+                const otN = Number(meta.period) - 4;
+                sc += otN === 1 ? ' OT' : (' ' + otN + 'OT');
+              }
+            }
+            res = (gr === 'W' ? 'G' : (gr === 'L' ? 'M' : gr)) + (sc ? (' ' + sc) : '');
+          }
+          const val = i => (i >= 0 && stats[i] != null) ? String(stats[i]).replace(/-/g, '/') : '-';
+          const minV = (iMin >= 0 && stats[iMin] != null) ? String(stats[iMin]).split(':')[0] : '-';
+          rows.push({
+            ts: Date.parse(meta.gameDate || 0) || 0,
+            row: [fmtShortDate(meta.gameDate), atVs, opp, res, minV, val(iPts), val(iReb), val(iAst), val(iStl), val(iBlk), val(iFg), val(iTp)]
+          });
+        }
+      }
+    }
+    rows.sort((a, b) => b.ts - a.ts);
+    const fullSeason = rows.map(x => x.row);
+    if (fullSeason.length) {
+      playerCache[key] = fullSeason;
+      if (modal.open) renderPlayerModal(pid, name, team, bio, fullSeason, false, '', backLabel);
+      return;
+    }
+    if (local && local.length) {
+      if (modal.open) renderPlayerModal(pid, name, team, bio, local, false, '', backLabel);
+      return;
+    }
+    if (modal.open) renderPlayerModal(pid, name, team, bio, [], false, 'Bu sezon için kayıtlı maç istatistiği bulunamadı.', backLabel);
+  } catch (e) {
+    const fbBio = await bioPromise.catch(() => bio);
+    if (local && local.length) {
+      if (modal.open) renderPlayerModal(pid, name, team, fbBio || bio, local, false, '', backLabel);
+      return;
+    }
+    if (modal.open) renderPlayerModal(pid, name, team, fbBio || bio, [], false, 'Oyuncu geçmişi şu an ESPN üzerinden alınamadı (reklam engelleyici veya ağ kısıtlaması olabilir).', backLabel);
+  }
+}
+
+let lastOpenedGame = null;
+modal.addEventListener('click', e => {
+  if (e.target === modal || e.target.closest('[data-mclose]')) {
+    modalBackFn = null;
+    activeTeamModalCode = '';
+    modal.close();
+    return;
+  }
+  const backBtn = e.target.closest('[data-mback]');
+  if (backBtn && modalBackFn) {
+    const fn = modalBackFn;
+    fn();
+    return;
+  }
+  const backTeam = e.target.closest('[data-backteam]');
+  if (backTeam) {
+    openTeamModal(backTeam.dataset.backteam);
+    return;
+  }
+  const gRow = e.target.closest('[data-gidx]');
+  if (gRow) {
+    const bt = gRow.dataset.gteam || activeTeamModalCode || '';
+    const idx = Number(gRow.dataset.gidx);
+    const games = getTeamGamesData(bt) || [];
+    const row = games[idx] || null;
+    const eid = gRow.dataset.geid || (row && row[6]) || '';
+    lastOpenedGame = { eid, bt, row };
+    openGameBoxModal(eid, bt, row);
+    return;
+  }
+  const pl = e.target.closest('[data-pname]');
+  if (pl) {
+    const origin = pl.dataset.frommodal;
+    let backLabel = '';
+    if (origin === 'team' && activeTeamModalCode) {
+      const savedCode = activeTeamModalCode;
+      modalBackFn = () => openTeamModal(savedCode);
+      backLabel = (TN[savedCode] || savedCode) + ' sayfasına dön';
+    } else if (origin === 'game' && lastOpenedGame) {
+      const lg = lastOpenedGame;
+      modalBackFn = () => openGameBoxModal(lg.eid, lg.bt, lg.row);
+      backLabel = 'Maç box score’una dön';
+    } else {
+      modalBackFn = null;
+    }
+    openPlayerModal(pl.dataset.pid || '', pl.dataset.pname, pl.dataset.pteam || '', pl.dataset.ppos || '', backLabel);
+  }
+});
+
+main.addEventListener('click', e => {
+  const tog = e.target.closest('[data-toggle]');
+  if (tog) {
+    const id = tog.dataset.toggle;
+    secState[id] = secState[id] === false;
+    saveSec();
+    const sec = tog.closest('.sec');
+    sec.classList.toggle('closed', !secState[id]);
+    tog.setAttribute('aria-expanded', String(secState[id]));
+    return;
+  }
+  const pl = e.target.closest('[data-pname]');
+  if (pl) {
+    modalBackFn = null;
+    openPlayerModal(pl.dataset.pid || '', pl.dataset.pname, pl.dataset.pteam || '', pl.dataset.ppos || '', '');
+    return;
+  }
+  const tmEl = e.target.closest('[data-team]');
+  if (tmEl) {
+    openTeamModal(tmEl.dataset.team);
+    return;
+  }
+  const t = e.target.closest('[data-gm]');
+  if (t) {
+    const nextGm = t.dataset.gm === '' ? null : Number(t.dataset.gm);
+    if (gm === null && nextGm !== null) {
+      gm = nextGm;
+      try { history.pushState({ nbaView: 'gm', gm }, ''); } catch (e) {}
+      openDetail(t);
+    } else if (gm !== null && nextGm === null) {
+      gm = null;
+      openDetail(t);
+      if (history.state && history.state.nbaView === 'gm') {
+        ignorePop = true;
+        try { history.back(); } catch (e) {}
+      }
+    } else {
+      gm = nextGm;
+      openDetail(t);
+    }
+  }
+});
+
+const INJ_PARTS_JS = [
+  [['achilles'], 'Aşil Tendonu', 'achilles'],
+  [['knee','acl','mcl','meniscus','patella'], 'Diz', 'knee'],
+  [['ankle'], 'Ayak Bileği', 'ankle'],
+  [['foot','toe','heel','plantar','metatarsal'], 'Ayak', 'foot'],
+  [['hamstring'], 'Arka Adale', 'muscle'],
+  [['calf'], 'Baldır', 'muscle'],
+  [['quad','thigh'], 'Üst Bacak', 'muscle'],
+  [['groin','adductor'], 'Kasık', 'muscle'],
+  [['hip','pelvis','glute'], 'Kalça', 'hip'],
+  [['back','spine','lumbar','neck'], 'Bel / Sırt', 'back'],
+  [['shoulder','rotator','clavicle','collarbone'], 'Omuz', 'shoulder'],
+  [['wrist'], 'El Bileği', 'hand'],
+  [['hand','thumb','finger','knuckle'], 'El / Parmak', 'hand'],
+  [['elbow','arm','bicep','tricep','forearm'], 'Dirsek / Kol', 'arm'],
+  [['concussion','head','nose','face','eye','jaw','orbital','mouth'], 'Baş / Yüz', 'head'],
+  [['rib','chest','abdominal','oblique','core','sternum'], 'Gövde / Kaburga', 'torso'],
+  [['illness','flu','sick','virus','respiratory','stomach','migraine'], 'Hastalık', 'illness'],
+  [['rest','load','personal','conditioning'], 'Dinlenme / Kişisel', 'rest']
+];
+const INJ_DET_JS = [
+  ['acl','Ön Çapraz Bağ'],['mcl','İç Yan Bağ'],['meniscus','Menisküs'],['concussion','Beyin Sarsıntısı'],
+  ['surgery','Ameliyat'],['tear','Yırtık'],['torn','Yırtık'],['fracture','Kırık'],['broken','Kırık'],
+  ['sprain','Burkulma'],['strain','Zorlanma'],['soreness','Ağrı'],['contusion','Ezilme'],
+  ['inflammation','İltihaplanma'],['tendinitis','Tendinit'],['tendonitis','Tendinit'],
+  ['spasm','Spazm'],['tightness','Gerginlik'],['swelling','Şişlik']
+];
+const KNOWN_STARS_JS = new Set([
+  'nikola jokic','luka doncic','shai gilgeous alexander','giannis antetokounmpo','victor wembanyama',
+  'jayson tatum','anthony edwards','stephen curry','lebron james','kevin durant','joel embiid',
+  'anthony davis','jaylen brown','donovan mitchell','devin booker','jalen brunson','tyrese haliburton',
+  'paolo banchero','ja morant','kawhi leonard','kyrie irving','damian lillard','jimmy butler',
+  'trae young','cade cunningham','alperen sengun','karl anthony towns','domantas sabonis',
+  'bam adebayo','de aaron fox','lamelo ball','zion williamson','chet holmgren','jalen williams',
+  'franz wagner','evan mobley','scottie barnes','tyrese maxey','paul george','james harden',
+  'cooper flagg','lauri markkanen','jaren jackson jr','darius garland','desmond bane','jamal murray'
+]);
+function foldNameJs(s) {
+  return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function classifyInjJs(rawType, rawDet, side, comment) {
+  const comb = (rawType + ' ' + rawDet + ' ' + comment).toLowerCase();
+  let part = 'Sakatlık', ic = 'general';
+  for (let i = 0; i < INJ_PARTS_JS.length; i++) {
+    if (INJ_PARTS_JS[i][0].some(k => comb.includes(k))) { part = INJ_PARTS_JS[i][1]; ic = INJ_PARTS_JS[i][2]; break; }
+  }
+  let det = '';
+  for (let i = 0; i < INJ_DET_JS.length; i++) {
+    if (comb.includes(INJ_DET_JS[i][0])) { det = INJ_DET_JS[i][1]; break; }
+  }
+  const sLow = String(side || '').toLowerCase();
+  const sTr = sLow === 'left' ? 'Sol ' : (sLow === 'right' ? 'Sağ ' : '');
+  const lbl = (ic === 'illness' || ic === 'rest') ? part : (det ? (sTr + part + ' (' + det + ')') : (sTr + part));
+  return [lbl, ic];
+}
+function fmtRetJs(retDate, comment, stLow) {
+  const cLow = String(comment || '').toLowerCase();
+  if (cLow.includes('out for the season') || cLow.includes('out for season') || cLow.includes('season-ending')) return 'Sezonu kapattı';
+  if (retDate) { const d = fmtShortDate(retDate); if (d) return '~' + d; }
+  if (stLow.includes('day-to-day') || stLow.includes('questionable') || stLow.includes('probable')) return 'Maç saatinde netleşir';
+  return 'Belirsiz';
+}
+async function loadInjuriesFallback() {
+  if (DATA.injuries && ((DATA.injuries.daily && DATA.injuries.daily.length) || (DATA.injuries.stars && DATA.injuries.stars.length))) return;
+  try {
+    const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries');
+    if (!r.ok) return;
+    const d = await r.json();
+    const activeTeams = new Set();
+    (DATA.prev || []).forEach(g => { activeTeams.add(g[0]); activeTeams.add(g[1]); });
+    ((DATA.next || '').trim() ? DATA.next.split(',').filter(Boolean) : []).forEach(x => {
+      const p = x.split(' '); if (p[1]) activeTeams.add(p[1]); if (p[2]) activeTeams.add(p[2]);
+    });
+    const nowMs = Date.now();
+    const all = [];
+    const stTrMap = { out:'OUT', 'day-to-day':'Day to Day', questionable:'Day to Day', doubtful:'Day to Day', probable:'Day to Day', suspension:'OUT', suspended:'OUT' };
+    (d.injuries || []).forEach(grp => {
+      (grp.injuries || []).forEach(inj => {
+        const ath = inj.athlete || {};
+        const pid = String(ath.id || '');
+        const name = String(ath.displayName || ath.shortName || '').trim();
+        if (!name) return;
+        const bioE = (DATA.bio && pid) ? DATA.bio[pid] : null;
+        const tcode = normCode((ath.team && ath.team.abbreviation) || (bioE ? bioE[3] : '') || '');
+        const pos = norm5Pos((bioE ? bioE[0] : '') || (ath.position && ath.position.abbreviation) || '', bioE ? bioE[1] : 0);
+        const det = inj.details || {};
+        const comment = String(inj.shortComment || inj.longComment || '');
+        const stLow = String(inj.status || '').toLowerCase();
+        const stTr = stTrMap[stLow] || inj.status || 'Sakat';
+        const [lbl, ic] = classifyInjJs(det.type || '', det.detail || '', det.side || '', comment);
+        const ret = fmtRetJs(det.returnDate || '', comment, stLow);
+        const ageH = inj.date ? Math.max(0, (nowMs - Date.parse(inj.date)) / 3600000) : 9999;
+        const isStar = KNOWN_STARS_JS.has(foldNameJs(name));
+        all.push({
+          row: [pid, name, tcode, pos, stTr, (stLow === 'out' || stLow.includes('suspend')) ? 'out' : 'dtd', lbl, ic, ret],
+          ageH, active: activeTeams.has(tcode), isStar
+        });
+      });
+    });
+    const daily = all.filter(e => e.ageH <= 24)
+      .sort((a, b) => (b.active - a.active) || (b.isStar - a.isStar) || (a.ageH - b.ageH))
+      .slice(0, 14).map(e => e.row);
+    const stars = all.filter(e => e.isStar)
+      .sort((a, b) => (a.row[5] === 'out' ? 0 : 1) - (b.row[5] === 'out' ? 0 : 1))
+      .slice(0, 14).map(e => e.row);
+    if (daily.length || stars.length) {
+      DATA.injuries = { daily, stars };
+      render();
+    }
+  } catch (e) {}
+}
+
+async function loadFresh() {
+  try {
+    const r = await fetch('./nba-data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const fresh = await r.json();
+    if (fresh && fresh.prev) {
+      DATA = fresh;
+      try { const slim = Object.assign({}, fresh); delete slim.boxes; localStorage.nba_cache = JSON.stringify(slim); } catch (e) {}
+      if (gm !== null && (!DATA.prev || !DATA.prev[gm])) gm = null;
+      render();
+    }
+  } catch (e) {}
+  loadInjuriesFallback();
+}
+
+window.addEventListener('error', ev => {
+  if (main && !main.innerHTML.trim()) {
+    main.innerHTML = `<div class="box"><b>Sayfa yüklenemedi</b><p style="margin-top:8px;color:var(--mute)">${esc(ev && ev.message ? ev.message : 'Beklenmeyen hata')}</p></div>`;
+  }
+});
+window.addEventListener('unhandledrejection', ev => {
+  if (main && !main.innerHTML.trim()) {
+    main.innerHTML = `<div class="box"><b>Veri yüklenemedi</b><p style="margin-top:8px;color:var(--mute)">${esc(ev && ev.reason && ev.reason.message ? ev.reason.message : (ev && ev.reason) || 'Ağ hatası')}</p></div>`;
+  }
+});
+let modalPushed = false, ignorePop = false;
+const origShowModal = modal.showModal.bind(modal);
+modal.showModal = () => {
+  if (!modal.open) {
+    origShowModal();
+    if (!modalPushed) {
+      modalPushed = true;
+      try { history.pushState({ nbaView: 'modal' }, ''); } catch (e) {}
+    }
+  }
+};
+const origCloseModal = modal.close.bind(modal);
+modal.close = () => {
+  if (modal.open) {
+    origCloseModal();
+    if (modalPushed) {
+      modalPushed = false;
+      ignorePop = true;
+      try { history.back(); } catch (e) {}
+    }
+  }
+};
+// Handle hardware Escape / Android dialog cancel cleanly
+modal.addEventListener('cancel', e => {
+  e.preventDefault();
+  if (modalBackFn) {
+    const fn = modalBackFn;
+    fn();
+  } else {
+    modalBackFn = null;
+    activeTeamModalCode = '';
+    modal.close();
+  }
+});
+window.addEventListener('popstate', () => {
+  if (ignorePop) { ignorePop = false; return; }
+  if (modal.open) {
+    if (modalBackFn) {
+      // Navigate back inside modal (e.g. Player -> Game Box -> Team) and keep modal history guard
+      const fn = modalBackFn;
+      try { history.pushState({ nbaView: 'modal' }, ''); } catch (e) {}
+      modalPushed = true;
+      fn();
+      return;
+    }
+    modalPushed = false;
+    modalBackFn = null;
+    activeTeamModalCode = '';
+    origCloseModal();
+    return;
+  }
+  if (gm !== null) {
+    gm = null;
+    render();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+});
+
+let lastCheck = Date.now();
+let freshPromise = null;
+render();
+freshPromise = loadFresh().finally(() => { lastCheck = Date.now(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Date.now() - lastCheck > 600000) {
+    lastCheck = Date.now();
+    freshPromise = loadFresh();
+  }
+});
+</script>
+</body>
+</html>
