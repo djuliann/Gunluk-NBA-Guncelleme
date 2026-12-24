@@ -676,14 +676,20 @@ function standingsHtml(st) {
 function shotRanking(t) {
   const [mi, ai, K] = t === 'tp' ? [6, 7, 240] : [4, 5, 100];
   const all = DATA.shooting || [];
-  const M = all.reduce((s, r) => s + r[mi], 0), A = all.reduce((s, r) => s + r[ai], 0);
-  if (!A) return [];
-  return all.filter(r => r[ai] > 0).map(r => ({ pid: r[0], name: r[1], team: r[2], pos: r[3], m: r[mi], a: r[ai], adj: (r[mi] + K * M / A) / (r[ai] + K) * 100 }))
-    .sort((x, y) => y.adj - x.adj);
+  const avgOf = rows => { const A = rows.reduce((s, r) => s + r[ai], 0); return A ? rows.reduce((s, r) => s + r[mi], 0) / A : 0; };
+  const lg = avgOf(all);
+  if (!lg) return [];
+  // FG'de uzunlar doğal olarak yüksek atar: herkes kendi mevkisine göre sıralanır
+  const base = {};
+  all.forEach(r => { if (!(r[3] in base)) base[r[3]] = (t === 'fg' && r[3]) ? avgOf(all.filter(x => x[3] === r[3])) : lg; });
+  return all.filter(r => r[ai] > 0).map(r => {
+    const adj = (r[mi] + K * base[r[3]]) / (r[ai] + K) * 100;
+    return { pid: r[0], name: r[1], team: r[2], pos: r[3], m: r[mi], a: r[ai], adj, diff: adj - base[r[3]] * 100 };
+  }).sort((x, y) => t === 'fg' ? y.diff - x.diff : y.adj - x.adj);
 }
 function shotBox(title, t) {
-  const items = shotRanking(t).slice(0, 5).map((r, i) => `<button class="ldr-row" data-pid="${esc(r.pid)}" data-pname="${esc(r.name)}" data-pteam="${esc(r.team)}" data-ppos="${esc(r.pos)}" title="Sezon istatistikleri"><span class="ldr-rk">${i + 1}</span>${phead(r.pid)}<span class="ldr-name">${esc(r.name)}${posTag(r.pos)}<small>${esc(r.team)} · %${(r.m / r.a * 100).toFixed(1)} · ${r.m}/${r.a}</small></span><span class="ldr-val">${r.adj.toFixed(1)}</span></button>`).join('');
-  return items ? `<div class="ldr-box"><div class="ldr-head"><span>${title}</span><span>Gelişmiş %</span></div>${items}</div>` : '';
+  const items = shotRanking(t).slice(0, 5).map((r, i) => `<button class="ldr-row" data-pid="${esc(r.pid)}" data-pname="${esc(r.name)}" data-pteam="${esc(r.team)}" data-ppos="${esc(r.pos)}" title="Sezon istatistikleri"><span class="ldr-rk">${i + 1}</span>${phead(r.pid)}<span class="ldr-name">${esc(r.name)}${posTag(r.pos)}<small>${esc(r.team)} · %${(r.m / r.a * 100).toFixed(1)} · ${r.m}/${r.a}</small></span><span class="ldr-val">${t === 'fg' ? (r.diff >= 0 ? '+' : '') + r.diff.toFixed(1) : r.adj.toFixed(1)}</span></button>`).join('');
+  return items ? `<div class="ldr-box"><div class="ldr-head"><span>${title}</span><span>${t === 'fg' ? 'Mevki ort. farkı' : 'Gelişmiş %'}</span></div>${items}</div>` : '';
 }
 
 function leadersHtml(ldr) {
@@ -1511,15 +1517,18 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
       : `<div class="m-chip"><b>${esc(val)}</b><small>${lbl}</small></div>`;
     // Sezon FG / 3'lük: düz yüzde ve hacme göre düzeltilmiş (gelişmiş) yüzde
     const shotChip = (idx, lbl) => {
-      let m = 0, a = 0, k = 0;
-      games.forEach(g => { const [x, y] = String(g[idx]).split('/').map(Number); if (Number.isFinite(x) && Number.isFinite(y)) { m += x; a += y; k++; } });
-      return mkChip(a ? '%' + (m / a * 100).toFixed(1) : '-', lbl + (k ? ` · ${(m / k).toFixed(1)}/${(a / k).toFixed(1)}` : ''), null);
+      let m = 0, a = 0;
+      games.forEach(g => { const [x, y] = String(g[idx]).split('/').map(Number); if (Number.isFinite(x) && Number.isFinite(y)) { m += x; a += y; } });
+      // Varsa sezon toplamı (botun verisi): gelişmiş kutuyla aynı sayılar
+      const t = (DATA.shooting || []).find(r => String(r[0]) === String(pid));
+      if (t) { const c = idx === 11 ? 6 : 4; m = t[c]; a = t[c + 1]; }
+      return mkChip(a ? '%' + (m / a * 100).toFixed(1) : '-', lbl + (a ? `<br>${m}/${a}` : ''), null);
     };
     const advChip = (t, lbl) => {
       const list = shotRanking(t), i = list.findIndex(x => String(x.pid) === String(pid));
       if (i < 0) return '';
-      const top = i < 10;
-      return `<div class="m-chip${top ? ' elite' : ''}"><b>%${list[i].adj.toFixed(1)}</b><small>${lbl}</small>${top ? `<em>Ligde ${i + 1}.</em>` : ''}</div>`;
+      const badge = i === 0 ? { cls: 'hi hi-top1', txt: '🏆 #1 LİDER' } : i < 5 ? { cls: 'hi', txt: '🔥 TOP ' + (i + 1) } : i < 10 ? { cls: 'hi', txt: '⚡ ELİT' } : null;
+      return mkChip('%' + list[i].adj.toFixed(1), `${lbl}<br>${list[i].m}/${list[i].a}`, badge);
     };
     const statChips = [
       mkChip(String(n), 'Maç', null),
