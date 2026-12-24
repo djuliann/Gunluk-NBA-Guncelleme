@@ -4,6 +4,7 @@ import os
 import re
 import time
 import unicodedata
+import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -358,6 +359,215 @@ def fetch_depth_positions(team_map):
     return by_id, by_name, depth_by_team
 
 
+AGES = {}
+BORN = {}
+COACHES = {}
+
+
+import threading
+
+NBCA_LOCK = threading.Lock()
+NBCA_HTML = {}
+NBCA_DIR_CARDS = None
+NBCA_BAD_WORDS = ("logo", "button", "wins", "award", "banner", "icon", "favicon", "sponsor", "footer", "header", "nbca-wordmark", "nbca_logo")
+
+
+def _coach_key(text: str) -> str:
+    text = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z]", "", text.lower())
+
+
+def _is_valid_nbca_portrait(url: str) -> bool:
+    if not url or "nbacoaches.com/wp-content/uploads/" not in url.lower():
+        return False
+    base = _coach_key(url.rsplit("/", 1)[-1].rsplit(".", 1)[0])
+    return not any(w in base for w in NBCA_BAD_WORDS)
+
+
+def _fetch_html_cached(url: str) -> str:
+    with NBCA_LOCK:
+        if url in NBCA_HTML:
+            return NBCA_HTML[url]
+    page = ""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": HEADERS.get("User-Agent", "Mozilla/5.0")})
+        with urllib.request.urlopen(req, timeout=20) as res:
+            page = res.read().decode("utf-8", "ignore")
+    except Exception as exc:
+        print(f"NBCA page skipped ({url}): {exc}")
+    with NBCA_LOCK:
+        NBCA_HTML[url] = page
+    return page
+
+
+def nbca_images(url: str):
+    """NBCA sayfasındaki yüklenmiş görsel adresleri (bir kez indirilir)."""
+    page = _fetch_html_cached(url)
+    if not page:
+        return []
+    return re.findall(r"https://nbacoaches\.com/wp-content/uploads/[^\"'\s)]+?\.(?:jpe?g|png|webp)", page, re.I)
+
+
+def _extract_profile_portrait(page: str, full_k: str, last_k: str) -> str:
+    """Extract coach portrait from an individual NBCA profile page (og:image, wp-post-image, or body img)."""
+    if not page:
+        return ""
+    # 1. WordPress/Yoast og:image / twitter:image (works even with generic filenames)
+    for pat in (
+        r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']',
+        r'<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)["\']',
+    ):
+        m = re.search(pat, page, re.I)
+        if m and _is_valid_nbca_portrait(m.group(1)):
+            return m.group(1)
+
+    # 2. Featured image (wp-post-image)
+    for m in re.finditer(r'<img[^>]+class=["\'][^"\']*wp-post-image[^"\']*["\'][^>]*>', page, re.I):
+        tag = m.group(0)
+        for attr in ("data-src", "data-lazy-src", "src"):
+            sm = re.search(rf'{attr}=["\']([^"\']+)["\']', tag, re.I)
+            if sm and _is_valid_nbca_portrait(sm.group(1)):
+                return sm.group(1)
+
+    # 3. Any valid NBCA upload image on the coach's own page (prefer name match, else first portrait)
+    imgs = [u for u in re.findall(r"https://nbacoaches\.com/wp-content/uploads/[^\"'\s)]+?\.(?:jpe?g|png|webp)", page, re.I) if _is_valid_nbca_portrait(u)]
+    for u in imgs:
+        base = _coach_key(u.rsplit("/", 1)[-1].rsplit(".", 1)[0])
+        if full_k in base or last_k in base:
+            return u
+    return imgs[0] if imgs else ""
+
+
+def _nbca_directory_entries():
+    """Parse https://nbacoaches.com/nba-head-coaches/ into (href, text_key, slug_key, img_url) cards."""
+    global NBCA_DIR_CARDS
+    with NBCA_LOCK:
+        if NBCA_DIR_CARDS is not None:
+            return NBCA_DIR_CARDS
+    page = _fetch_html_cached("https://nbacoaches.com/nba-head-coaches/")
+    cards = []
+    if page:
+        for m in re.finditer(r'<a[^>]+href=["\'](https://nbacoaches\.com/[^"\']+/)["\'][^>]*>(.*?)</a>', page, re.I | re.S):
+            href, inner = m.group(1), m.group(2)
+            href_low = href.lower()
+            if any(skip in href_low for skip in ("/wp-", "/category/", "/tag/", "/page/", "nba-head-coaches", "about", "contact", "news", "awards", "foundation", "shop", "events")):
+                continue
+            txt_k = _coach_key(strip_html(inner))
+            slug_k = _coach_key(href.rstrip("/").rsplit("/", 1)[-1])
+            img_url = ""
+            ctx = inner + " " + page[max(0, m.start() - 500):min(len(page), m.end() + 500)]
+            for u in re.findall(r"https://nbacoaches\.com/wp-content/uploads/[^\"'\s)]+?\.(?:jpe?g|png|webp)", ctx, re.I):
+                if _is_valid_nbca_portrait(u):
+                    img_url = u
+                    break
+            cards.append((href, txt_k, slug_k, img_url))
+    with NBCA_LOCK:
+        NBCA_DIR_CARDS = cards
+    return cards
+
+
+def _check_image_url(url: str) -> bool:
+    try:
+        r = requests.head(url, headers=HEADERS, timeout=8, allow_redirects=True)
+        if r.status_code == 200 and "image" in (r.headers.get("Content-Type") or "").lower():
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def coach_photo(name, coach_id=""):
+    """NBCA (nbacoaches.com) portresi; kart, profil sayfası, site araması ve son çare ESPN/Wikipedia yedekli."""
+    parts = [x for x in str(name or "").split() if x.rstrip(".").lower() not in ("jr", "sr", "ii", "iii")]
+    if not parts:
+        return ""
+    last, full = _coach_key(parts[-1]), _coach_key("".join(parts))
+
+    # 1. NBCA Head Coaches directory cards (handles any filename & exact profile URL)
+    matched_hrefs = []
+    for href, txt_k, slug_k, img_url in _nbca_directory_entries():
+        if full in txt_k or full in slug_k or (last and (txt_k.endswith(last) or slug_k.endswith(last))):
+            if img_url:
+                return img_url
+            if href not in matched_hrefs:
+                matched_hrefs.append(href)
+
+    # 2. Direct filename scan on main NBCA head coaches page
+    for img in nbca_images("https://nbacoaches.com/nba-head-coaches/"):
+        if not _is_valid_nbca_portrait(img):
+            continue
+        base = _coach_key(img.rsplit("/", 1)[-1].rsplit(".", 1)[0])
+        if full in base or (last in base and ("head" in base or base.startswith(last) or base.endswith(last))):
+            return img
+
+    # 3. Individual NBCA coach profile pages (discovered hrefs + slug variants for J.B. / JJ etc.)
+    slug_variants = []
+    raw_slug = "-".join(_coach_key(x) for x in parts if _coach_key(x))
+    if raw_slug:
+        slug_variants.append(raw_slug)
+    dot_parts = [re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", p).encode("ascii", "ignore").decode().lower()) for p in re.split(r"[\s.]+", str(name or ""))]
+    dot_parts = [p for p in dot_parts if p and p not in ("jr", "sr", "ii", "iii")]
+    if len(dot_parts) >= 2:
+        s_dot = "-".join(dot_parts)
+        if s_dot not in slug_variants:
+            slug_variants.append(s_dot)
+        s_join = "".join(dot_parts[:-1]) + "-" + dot_parts[-1]
+        if s_join not in slug_variants:
+            slug_variants.append(s_join)
+
+    candidate_pages = list(matched_hrefs) + [f"https://nbacoaches.com/{sv}/" for sv in slug_variants]
+    seen_pages = set()
+    for url in candidate_pages:
+        if url in seen_pages:
+            continue
+        seen_pages.add(url)
+        page = _fetch_html_cached(url)
+        found = _extract_profile_portrait(page, full, last)
+        if found:
+            return found
+
+    # 4. NBCA WordPress search fallback (catches coaches with unusual URLs like /coach-name-2/)
+    try:
+        from urllib.parse import quote_plus
+        search_url = f"https://nbacoaches.com/?s={quote_plus(' '.join(parts))}"
+        spage = _fetch_html_cached(search_url)
+        for m in re.finditer(r'href=["\'](https://nbacoaches\.com/[^"\']+/)["\']', spage, re.I):
+            u = m.group(1)
+            sk = _coach_key(u.rstrip("/").rsplit("/", 1)[-1])
+            if last in sk and u not in seen_pages and "/wp-" not in u.lower():
+                seen_pages.add(u)
+                found = _extract_profile_portrait(_fetch_html_cached(u), full, last)
+                if found:
+                    return found
+                break
+    except Exception:
+        pass
+
+    # 5. Final fallback if coach truly isn't on NBCA yet: ESPN coach headshot -> Wikipedia thumbnail
+    if coach_id and str(coach_id).isdigit():
+        espn_u = f"https://a.espncdn.com/i/headshots/nba/coaches/full/{coach_id}.png"
+        if _check_image_url(espn_u):
+            return espn_u
+
+    try:
+        from urllib.parse import quote
+        for wiki_title in (f"{name} (basketball)", name):
+            w_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{quote(wiki_title.replace(' ', '_'))}"
+            r = requests.get(w_url, headers={"User-Agent": HEADERS["User-Agent"]}, timeout=8)
+            if r.status_code == 200:
+                wd = r.json()
+                desc = (str(wd.get("description") or "") + " " + str(wd.get("extract") or "")).lower()
+                if any(k in desc for k in ("basketball", "nba", "coach")):
+                    thumb = ((wd.get("thumbnail") or {}).get("source") or "").strip()
+                    if thumb.startswith("https://"):
+                        return thumb
+    except Exception:
+        pass
+
+    return ""
+
+
 def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
     bio = dict(fallback_bio or {})
     roster_by_team = {}
@@ -369,6 +579,13 @@ def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
         try:
             data = fetch_json(url, retries=2)
             athletes = data.get("athletes") or []
+            coaches = data.get("coach") or []
+            if coaches:
+                c = coaches[0]
+                cname = f"{c.get('firstName', '')} {c.get('lastName', '')}".strip()
+                if cname:
+                    cid = str(c.get('id') or '').strip()
+                    COACHES[code] = [cname, coach_photo(cname, cid)]
             flat = []
             for a in athletes:
                 if isinstance(a, dict) and "items" in a:
@@ -389,6 +606,10 @@ def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None):
                     or depth_by_name.get(norm_name_key(nm))
                     or normalize_5pos(raw_pos, h_cm)
                 )
+                if a.get("age"):
+                    AGES[pid] = a.get("age")
+                if a.get("dateOfBirth"):
+                    BORN[pid] = str(a["dateOfBirth"])[:10]
                 entries.append((pid, nm, [pos, h_cm, w_kg, code]))
             return True, code, entries
         except Exception as exc:
@@ -1209,7 +1430,14 @@ def parse_byathlete_page(data):
         tov = get_num(["avgturnovers"], ["TO", "TOV"])
         tpm = get_num(["avgthreepointfieldgoalsmade", "avgthreepointmade"], ["3PM"])
 
+        fgm = get_num(["avgfieldgoalsmade"], ["FGM"])
+        fga = get_num(["avgfieldgoalsattempted"], ["FGA"])
+        tpa = get_num(["avgthreepointfieldgoalsattempted", "avgthreepointattempted"], ["3PA"])
+
         out.append({
+            "fgm": fgm,
+            "fga": fga,
+            "tpa": tpa,
             "pid": pid,
             "name": name,
             "team": team_code,
@@ -1239,6 +1467,9 @@ def top5_with_ties(players, key):
             prev_val = val
         top.append([cur_rank, p["pid"], p["name"], p["team"], f"{val:.1f}", p["pos"]])
     return top
+
+
+SHOOTING = []
 
 
 def fetch_leaders_and_player_stats(bio_map, existing):
@@ -1335,6 +1566,11 @@ def fetch_leaders_and_player_stats(bio_map, existing):
                 "stl": top5_with_ties(pool, "stl"),
             },
         }
+    # Gelişmiş FG / 3'lük için sezon toplamları (maç başı x maç sayısı)
+    global SHOOTING
+    SHOOTING = [[p["pid"], p["name"], p["team"], p["pos"]] + [round(p[k] * p["gp"]) for k in ("fgm", "fga", "tpm", "tpa")]
+                for p in all_players if p.get("fga", 0) > 0]
+    print(f"Shooting totals: {len(SHOOTING)} players")
     return leaders, all_map
 
 
@@ -1981,97 +2217,32 @@ def fetch_news(fallback_news):
         raw_items = interleave_news(espn_items, yahoo_items, total_limit=8)
         if not raw_items:
             return fallback_news
-        gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-        if gemini_key:
-            try:
-                return translate_with_gemini(raw_items, gemini_key)
-            except Exception as exc:
-                print(f"Gemini translate failed, falling back to translator chain: {exc}")
-        return translate_news_fallback(raw_items)
+        # Haberler çevrilmeden, orijinal İngilizce olarak gösterilir
+        return [[it["title"], it["summary"], it["src"], it["url"]] for it in raw_items]
     except Exception as exc:
         print(f"News fetch failed, preserving previous news: {exc}")
         return fallback_news
 
 
-
-
-def resolve_coach_photo(coach_id: str = "", existing_photo: str = "") -> str:
-    """Resolve coach headshot using existing URL or ESPN coach headshot endpoint."""
-    candidates = []
-    if existing_photo and str(existing_photo).startswith("https://"):
-        candidates.append(str(existing_photo).strip())
-    if coach_id and str(coach_id).isdigit():
-        candidates.append(f"https://a.espncdn.com/i/headshots/nba/coaches/full/{coach_id}.png")
-    for url in candidates:
-        try:
-            r = requests.head(url, headers=HEADERS, timeout=6, allow_redirects=True)
-            if r.status_code == 200 and "image" in (r.headers.get("Content-Type") or "").lower():
-                return url
-        except Exception:
-            continue
-    return candidates[0] if candidates else ""
-
-
-
-
-def fetch_coaches(team_map, existing_coaches=None):
-    """Fetch NBA head coaches (name, id, headshot URL) for all 30 teams with ESPN/NBA fallback."""
-    coaches = dict(existing_coaches or {})
-    ok = 0
-
-    def worker(item):
-        code, tid = item
-        prev = coaches.get(code) or {}
-        name = str(prev.get("name") or "").strip()
-        cid = str(prev.get("id") or "").strip()
-        photo = str(prev.get("photo") or "").strip()
-
-        # 1. Try ESPN team endpoint (often includes coaches array)
-        try:
-            d = fetch_json(f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}", retries=2)
-            t = d.get("team") or {}
-            clist = t.get("coaches") or []
-            if clist:
-                c0 = clist[0]
-                first = str(c0.get("firstName") or "").strip()
-                last = str(c0.get("lastName") or "").strip()
-                full = clean_name(f"{first} {last}".strip() or c0.get("displayName") or name)
-                if full:
-                    name = full
-                exp = c0.get("experience") or 0
-                raw_id = str(c0.get("id") or "").strip()
-                if raw_id.isdigit():
-                    cid = raw_id
-        except Exception:
-            pass
-
-        # 2. Try ESPN coaches endpoint if name/id missing
-        if not name or not cid:
-            try:
-                d = fetch_json(f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}/coaches", retries=2)
-                clist = d.get("coaches") or d.get("items") or []
-                if clist:
-                    c0 = clist[0]
-                    full = clean_name(c0.get("displayName") or f"{c0.get('firstName','')} {c0.get('lastName','')}".strip() or name)
-                    if full:
-                        name = full
-                    raw_id = str(c0.get("id") or "").strip()
-                    if raw_id.isdigit():
-                        cid = raw_id
-            except Exception:
-                pass
-
-        photo = resolve_coach_photo(cid, photo)
-        return code, {"name": name, "id": cid, "photo": photo}
-
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        for code, info in pool.map(worker, list(team_map.items())):
-            if info.get("name"):
-                coaches[code] = info
-                ok += 1
-
-    print(f"Coaches fetched: {ok}/30 teams")
-    return coaches
+def fetch_fixtures(now_tr: datetime):
+    """8 gün öncesinden 8 gün sonrasına fikstür; sayfa 01.00 geçişini bununla yapar."""
+    url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
+    out = []
+    for k in range(-8, 9):
+        day = (now_tr + timedelta(days=k)).strftime("%Y%m%d")
+        for ev in fetch_json(url, params={"dates": day}).get("events") or []:
+            teams = [{
+                "homeAway": c.get("homeAway"),
+                "team": {"abbreviation": (c.get("team") or {}).get("abbreviation", "")},
+                "score": c.get("score", ""),
+                "linescores": [{"value": q.get("value")} for q in c.get("linescores") or []],
+            } for c in ev["competitions"][0]["competitors"]]
+            out.append({
+                "date": ev["date"],
+                "status": {"type": {"state": ev["status"]["type"]["state"]}},
+                "competitions": [{"competitors": teams}],
+            })
+    return out
 
 
 def main():
@@ -2105,12 +2276,22 @@ def main():
     if not prev_games and not next_str:
         raise RuntimeError("ESPN'den maç verisi alınamadı, mevcut nba-data.json korundu.")
 
-    tr_tv = fetch_tr_broadcasts(upcoming_tuples)
+    # S Sport eşleşmesi: sonraki 3 günün maçları da aranır (01.00'den sonra 'Sıradaki'ye geçenler)
+    tv_games = list(upcoming_tuples)
+    kod = {"GS": "GSW", "SA": "SAS", "NY": "NYK", "NO": "NOP", "UTAH": "UTA", "WSH": "WAS"}
+    try:
+        for ev in fetch_fixtures(now_tr):
+            tip = datetime.fromisoformat(ev["date"].replace("Z", "+00:00"))
+            if now_tr <= tip <= now_tr + timedelta(days=3):
+                t = {c["homeAway"]: c["team"]["abbreviation"] for c in ev["competitions"][0]["competitors"]}
+                tv_games.append((tip, kod.get(t["away"], t["away"]), kod.get(t["home"], t["home"])))
+    except Exception as exc:
+        print(f"TV fixtures skipped: {exc}")
+    tr_tv = fetch_tr_broadcasts(tv_games)
     standings = fetch_standings(existing.get("standings"))
     team_hist = fetch_team_histories(team_map, existing.get("teamHist"))
     rosters = build_team_rosters(roster_by_team, all_stats_map, league_inj_by_team, starters_by_team) or existing.get("rosters", {})
     boxes = fetch_season_boxes(team_hist, existing.get("boxes"), bio_map, depth_by_id, depth_by_name)
-    coaches = fetch_coaches(team_map, existing.get("coaches"))
     player_hist = update_player_history(
         existing.get("playerHist"),
         prev_games if prev_games else existing.get("prev", []),
@@ -2133,11 +2314,29 @@ def main():
         "teamHist": team_hist,
         "rosters": rosters,
         "boxes": boxes,
-        "coaches": coaches,
         "bio": bio_map,
+        "ages": {**existing.get("ages", {}), **AGES},
+        "born": {**existing.get("born", {}), **BORN},
+        "coaches": {
+            **existing.get("coaches", {}),
+            **{
+                k: [v[0], v[1] or (existing.get("coaches", {}).get(k, ["", ""])[1] if existing.get("coaches", {}).get(k, [""])[0] == v[0] else "")]
+                for k, v in COACHES.items()
+            },
+        },
         "playerHist": player_hist,
         "news": news,
+        "shooting": SHOOTING or existing.get("shooting", []),
     }
+
+    try:
+        payload["fikstur"] = fetch_fixtures(now_tr)
+    except Exception as exc:
+        print(f"Fixtures fetch failed, preserving previous: {exc}")
+        payload["fikstur"] = existing.get("fikstur", [])
+    print(f"Fikstür: {len(payload['fikstur'])} maç")
+
+    print(f"Koç fotoğrafı (NBCA): {sum(1 for c in payload.get('coaches', {}).values() if c[1])}/{len(payload.get('coaches', {}))}")
 
     with open("nba-data.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
