@@ -671,6 +671,21 @@ function standingsHtml(st) {
   );
 }
 
+// Gelişmiş yüzde (padding yöntemi): (isabet + K x lig yüzdesi) / (deneme + K)
+// 3'lükte K=240 (yayımlanmış değer), FG'de K=100 (bizim seçimimiz)
+function shotRanking(t) {
+  const [mi, ai, K] = t === 'tp' ? [6, 7, 240] : [4, 5, 100];
+  const all = DATA.shooting || [];
+  const M = all.reduce((s, r) => s + r[mi], 0), A = all.reduce((s, r) => s + r[ai], 0);
+  if (!A) return [];
+  return all.filter(r => r[ai] > 0).map(r => ({ pid: r[0], name: r[1], team: r[2], pos: r[3], m: r[mi], a: r[ai], adj: (r[mi] + K * M / A) / (r[ai] + K) * 100 }))
+    .sort((x, y) => y.adj - x.adj);
+}
+function shotBox(title, t) {
+  const items = shotRanking(t).slice(0, 5).map((r, i) => `<button class="ldr-row" data-pid="${esc(r.pid)}" data-pname="${esc(r.name)}" data-pteam="${esc(r.team)}" data-ppos="${esc(r.pos)}" title="Sezon istatistikleri"><span class="ldr-rk">${i + 1}</span>${phead(r.pid)}<span class="ldr-name">${esc(r.name)}${posTag(r.pos)}<small>${esc(r.team)} · %${(r.m / r.a * 100).toFixed(1)} · ${r.m}/${r.a}</small></span><span class="ldr-val">${r.adj.toFixed(1)}</span></button>`).join('');
+  return items ? `<div class="ldr-box"><div class="ldr-head"><span>${title}</span><span>Gelişmiş %</span></div>${items}</div>` : '';
+}
+
 function leadersHtml(ldr) {
   if (!ldr || (!ldr.off && !ldr.def)) return '';
   const box = (title, abbr, rows) => {
@@ -685,7 +700,7 @@ function leadersHtml(ldr) {
   };
   const off = ldr.off || {};
   const def = ldr.def || {};
-  const body = `<p class="sub">Sezon ortalamalarına göre ilk 5 · Detaylar için oyuncuya dokun.</p><div class="ldr-cols"><div class="ldr-col"><h3>Hücum Liderleri</h3><div class="ldr-stack">${box('Sayı', 'SAY', off.pts)}${box('Asist', 'AST', off.ast)}${box('3 Sayı İsabeti', '3İS', off.tpm)}</div></div><div class="ldr-col"><h3>Savunma Liderleri</h3><div class="ldr-stack">${box('Ribaund', 'RİB', def.reb)}${box('Blok', 'BLK', def.blk)}${box('Top Çalma', 'TÇ', def.stl)}</div></div></div>`;
+  const body = `<p class="sub">Sezon ortalamalarına göre ilk 5 · Detaylar için oyuncuya dokun.</p><div class="ldr-cols"><div class="ldr-col"><h3>Hücum Liderleri</h3><div class="ldr-stack">${box('Sayı', 'SAY', off.pts)}${box('Asist', 'AST', off.ast)}${box('3 Sayı İsabeti', '3İS', off.tpm)}${shotBox('En İyi 3’lükçüler', 'tp')}${shotBox('En Verimli Şutörler', 'fg')}</div></div><div class="ldr-col"><h3>Savunma Liderleri</h3><div class="ldr-stack">${box('Ribaund', 'RİB', def.reb)}${box('Blok', 'BLK', def.blk)}${box('Top Çalma', 'TÇ', def.stl)}</div></div></div>`;
   return sectionWrap('leaders', 'İstatistik liderleri', 'Hücum · Savunma', body);
 }
 
@@ -1494,6 +1509,18 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
     const mkChip = (val, lbl, badge) => badge
       ? `<div class="m-chip ${badge.cls}"><b>${esc(val)}</b><small>${lbl}</small><span class="hi-rk">${esc(badge.txt)}</span></div>`
       : `<div class="m-chip"><b>${esc(val)}</b><small>${lbl}</small></div>`;
+    // Sezon FG / 3'lük: düz yüzde ve hacme göre düzeltilmiş (gelişmiş) yüzde
+    const shotChip = (idx, lbl) => {
+      let m = 0, a = 0, k = 0;
+      games.forEach(g => { const [x, y] = String(g[idx]).split('/').map(Number); if (Number.isFinite(x) && Number.isFinite(y)) { m += x; a += y; k++; } });
+      return mkChip(a ? '%' + (m / a * 100).toFixed(1) : '-', lbl + (k ? ` · ${(m / k).toFixed(1)}/${(a / k).toFixed(1)}` : ''), null);
+    };
+    const advChip = (t, lbl) => {
+      const list = shotRanking(t), i = list.findIndex(x => String(x.pid) === String(pid));
+      if (i < 0) return '';
+      const top = i < 10;
+      return `<div class="m-chip${top ? ' elite' : ''}"><b>%${list[i].adj.toFixed(1)}</b><small>${lbl}</small>${top ? `<em>Ligde ${i + 1}.</em>` : ''}</div>`;
+    };
     const statChips = [
       mkChip(String(n), 'Maç', null),
       mkChip(avg(5), 'SAY Ort.', evalBadge(ldrList?.off?.pts, vPts, 25)),
@@ -1501,7 +1528,11 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
       mkChip(avg(7), 'AST Ort.', evalBadge(ldrList?.off?.ast, vAst, 7.5)),
       mkChip(avg(8), 'TÇ Ort.', evalBadge(ldrList?.def?.stl, vStl, 1.8)),
       mkChip(avg(9), 'BLK Ort.', evalBadge(ldrList?.def?.blk, vBlk, 1.8)),
-      mkChip(avg(4), 'DK Ort.', null)
+      mkChip(avg(4), 'DK Ort.', null),
+      shotChip(10, 'FG'),
+      shotChip(11, '3PT'),
+      advChip('fg', 'Gelişmiş FG'),
+      advChip('tp', 'Gelişmiş 3PT')
     ].concat(bioChips).join('');
     body = `<div class="m-chips">${statChips}</div><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TÇ</th><th>BLK</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
   }

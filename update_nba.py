@@ -1209,7 +1209,14 @@ def parse_byathlete_page(data):
         tov = get_num(["avgturnovers"], ["TO", "TOV"])
         tpm = get_num(["avgthreepointfieldgoalsmade", "avgthreepointmade"], ["3PM"])
 
+        fgm = get_num(["avgfieldgoalsmade"], ["FGM"])
+        fga = get_num(["avgfieldgoalsattempted"], ["FGA"])
+        tpa = get_num(["avgthreepointfieldgoalsattempted", "avgthreepointattempted"], ["3PA"])
+
         out.append({
+            "fgm": fgm,
+            "fga": fga,
+            "tpa": tpa,
             "pid": pid,
             "name": name,
             "team": team_code,
@@ -1239,6 +1246,9 @@ def top5_with_ties(players, key):
             prev_val = val
         top.append([cur_rank, p["pid"], p["name"], p["team"], f"{val:.1f}", p["pos"]])
     return top
+
+
+SHOOTING = []
 
 
 def fetch_leaders_and_player_stats(bio_map, existing):
@@ -1335,6 +1345,11 @@ def fetch_leaders_and_player_stats(bio_map, existing):
                 "stl": top5_with_ties(pool, "stl"),
             },
         }
+    # Gelişmiş FG / 3'lük için sezon toplamları (maç başı x maç sayısı)
+    global SHOOTING
+    SHOOTING = [[p["pid"], p["name"], p["team"], p["pos"]] + [round(p[k] * p["gp"]) for k in ("fgm", "fga", "tpm", "tpa")]
+                for p in all_players if p.get("fga", 0) > 0]
+    print(f"Shooting totals: {len(SHOOTING)} players")
     return leaders, all_map
 
 
@@ -2081,6 +2096,7 @@ def main():
         "bio": bio_map,
         "playerHist": player_hist,
         "news": news,
+        "shooting": SHOOTING or existing.get("shooting", []),
     }
 
     try:
