@@ -390,24 +390,82 @@ header{flex-wrap:nowrap;align-items:center;gap:10px}
 }
 
 @keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
+@keyframes scoreBump{0%{background:#52d3a044;color:#52d3a0;transform:scale(1.18)}100%{background:transparent;transform:scale(1)}}
 .sb-live{border:1.5px solid #ff4d5e99;box-shadow:0 0 18px #ff4d5e24}
 .live-top{display:flex;align-items:center;gap:7px;margin-bottom:4px;flex-wrap:wrap}
 .live-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;background:#ff4d5e26;color:#ff6b78;border:1px solid #ff4d5e66;font-size:10.5px;font-weight:800;letter-spacing:.45px;line-height:1.3}
 .live-dot{width:6px;height:6px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 8px #ff4d5e;display:inline-block;animation:livePulse 1.2s ease-in-out infinite}
 .live-clk{font-size:12px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.live-last{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score-bump{animation:scoreBump 1.4s ease-out;border-radius:8px;display:inline-block;padding:0 3px}
 .live-ref{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ac);margin-left:auto}
 .live-ref:hover{background:color-mix(in srgb,var(--ac) 16%,var(--bg))}
-.wp-box{margin:12px 0 14px;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
-.wp-hd{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-bottom:6px;font-variant-numeric:tabular-nums}
-.wp-bar{height:8px;border-radius:99px;overflow:hidden;display:flex;background:var(--line)}
+/* Google NBA-style Live Scoreboard Hero */
+.g-hero{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:14px 16px;border-radius:18px;background:var(--bg);border:1px solid var(--line);margin-bottom:10px}
+.g-hero.is-live{border-color:#ff4d5e80;box-shadow:0 0 22px #ff4d5e1f}
+.g-side{display:flex;align-items:center;gap:10px;min-width:0}
+.g-side.home{flex-direction:row-reverse;text-align:right}
+.g-side .tlg{width:40px;height:40px}
+.g-side-info{min-width:0}
+.g-side-code{font-size:16px;font-weight:800;line-height:1.1}
+.g-side-wl{font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.g-score{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin-left:auto;color:var(--mute)}
+.g-side.home .g-score{margin-left:0;margin-right:auto}
+.g-score.lead{color:var(--ink)}
+.g-mid{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.g-mid-clk{font-size:13px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.g-mid-sub{font-size:10.5px;color:var(--mute)}
+/* Tabs */
+.g-tabs{display:flex;gap:6px;margin:10px 0 14px;padding:4px;border-radius:14px;background:var(--bg);border:1px solid var(--line);overflow-x:auto}
+.g-tab{flex:1;min-width:max-content;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:700;color:var(--mute);text-align:center;transition:background .15s,color .15s}
+.g-tab:hover{transform:none;color:var(--ink)}
+.g-tab.on{background:var(--ac);color:var(--solid);box-shadow:0 2px 10px color-mix(in srgb,var(--ac) 35%,transparent)}
+/* Win probability */
+.wp-box{margin:0 0 14px;padding:11px 13px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.wp-hd{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.wp-bar{height:9px;border-radius:99px;overflow:hidden;display:flex;background:var(--line)}
 .wp-a{background:var(--ac);height:100%;transition:width .4s ease}
 .wp-h{background:#52d3a0;height:100%;transition:width .4s ease}
-.pbp-list{display:flex;flex-direction:column;gap:5px;max-height:230px;overflow-y:auto;padding-right:2px;margin-bottom:14px}
-.pbp-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;background:var(--bg);font-size:13px;line-height:1.3;border:1px solid transparent}
+/* Leaders comparison */
+.gl-grid{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.gl-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.gl-pl{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;padding:2px;border-radius:10px}
+.gl-pl.home{flex-direction:row-reverse;text-align:right}
+.gl-pl:hover{transform:none;background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.gl-pl .pimg{width:32px;height:32px}
+.gl-nm{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-val{font-size:15px;font-weight:800;color:var(--ac);font-variant-numeric:tabular-nums}
+.gl-cat{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--line) 45%,transparent)}
+/* Play-by-play */
+.pbp-filters{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.pbp-f{padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--mute)}
+.pbp-f.on{background:var(--ac);color:var(--solid);border-color:var(--ac)}
+.pbp-list{display:flex;flex-direction:column;gap:5px;max-height:360px;overflow-y:auto;padding-right:2px;margin-bottom:12px}
+.pbp-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--bg);font-size:13px;line-height:1.3;border:1px solid transparent}
 .pbp-row.sc{border-color:color-mix(in srgb,var(--ac) 42%,var(--line));background:color-mix(in srgb,var(--ac) 10%,var(--bg))}
-.pbp-tm{font-size:11px;font-weight:800;color:var(--mute);min-width:52px;font-variant-numeric:tabular-nums;flex:none}
+.pbp-row .tlg{width:18px;height:18px}
+.pbp-tm{font-size:11px;font-weight:800;color:var(--mute);min-width:54px;font-variant-numeric:tabular-nums;flex:none}
 .pbp-tx{flex:1;min-width:0;color:var(--ink)}
+.pbp-pts{font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:99px;background:#52d3a026;color:#52d3a0;flex:none}
 .pbp-sc{font-size:11.5px;font-weight:800;color:var(--ac);font-variant-numeric:tabular-nums;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--line) 42%,transparent);flex:none}
+/* Visual Team Stats Bars */
+.ts-bars{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.ts-item{padding:8px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.ts-vals{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-variant-numeric:tabular-nums;margin-bottom:5px}
+.ts-vals b{font-size:14px}
+.ts-vals span{font-size:12px;color:var(--mute);font-weight:700}
+.ts-track{height:7px;border-radius:99px;background:var(--line);overflow:hidden;display:flex;gap:2px}
+.ts-ba{background:var(--ac);height:100%;border-radius:99px 0 0 99px;transition:width .35s ease}
+.ts-bh{background:#52d3a0;height:100%;border-radius:0 99px 99px 0;transition:width .35s ease}
+@media(max-width:700px){
+.g-hero{padding:11px 10px;gap:6px}
+.g-side .tlg{width:28px;height:28px}
+.g-side-code{font-size:13.5px}
+.g-score{font-size:24px}
+.g-mid-clk{font-size:11.5px}
+.g-tab{padding:6px 8px;font-size:12px}
+.gl-pl .pimg{width:26px;height:26px}
+}
 </style>
 </head>
 <body>
@@ -889,18 +947,23 @@ function nbaView() {
     const cols = Math.max(aq.length, hq.length, 4);
     const aTot = g.a.score !== '' && g.a.score != null ? Number(g.a.score) : sum(aq);
     const hTot = g.h.score !== '' && g.h.score != null ? Number(g.h.score) : sum(hq);
-    const mkLiveRow = (ab, q, tot, win) => {
+    const bm = g.id && liveScoreBumps[g.id];
+    const nowB = Date.now();
+    const aBump = bm && bm.aAt && (nowB - bm.aAt < 3500);
+    const hBump = bm && bm.hAt && (nowB - bm.hAt < 3500);
+    const mkLiveRow = (ab, q, tot, win, bumped) => {
       const cells = [];
       for (let i = 0; i < cols; i++) cells.push(`<td class="q">${i < q.length ? (+q[i]) : '-'}</td>`);
-      return `<tr class="${win ? 'win' : ''}"><td>${tm(ab)}</td>${cells.join('')}<th>${tot}</th></tr>`;
+      return `<tr class="${win ? 'win' : ''}"><td>${tm(ab)}</td>${cells.join('')}<th><span class="${bumped ? 'score-bump' : ''}">${tot}</span></th></tr>`;
     };
-    return `<table>${qHeader(cols)}${mkLiveRow(g.a.ab, aq, aTot, aTot >= hTot)}${mkLiveRow(g.h.ab, hq, hTot, hTot >= aTot)}</table>`;
+    return `<table>${qHeader(cols)}${mkLiveRow(g.a.ab, aq, aTot, aTot >= hTot, aBump)}${mkLiveRow(g.h.ab, hq, hTot, hTot >= aTot, hBump)}</table>`;
   };
   const liveCard = g => {
     const clkTxt = fmtLiveClock(g.st, g.clk, g.per);
     const tv = tvBadgesHtml(g.a.ab, g.h.ab);
     const eidAttr = g.id ? ` data-live-eid="${esc(g.id)}"` : '';
-    return `<button class="box sb sb-live"${eidAttr}><div class="live-top"><span class="live-badge"><i class="live-dot"></i>CANLI</span><span class="live-clk">${esc(clkTxt)}</span><small style="margin-left:auto">Canlı takip ›</small></div>${liveBoard(g)}${tv}</button>`;
+    const lastHtml = g.lastPlay ? `<div class="live-last">🏀 ${esc(g.lastPlay)}</div>` : '';
+    return `<button class="box sb sb-live"${eidAttr}><div class="live-top"><span class="live-badge"><i class="live-dot"></i>CANLI</span><span class="live-clk">${esc(clkTxt)}</span><small style="margin-left:auto">Canlı takip ›</small></div>${liveBoard(g)}${lastHtml}${tv}</button>`;
   };
   const fixCard = g => {
     if (g.st.state === 'in') return liveCard(g);
@@ -939,7 +1002,7 @@ function nbaView() {
 
   return `<header><div class="hd-left"><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></div><div class="court-stage" id="courtStage" title="Klasik NBA anları · Sonraki sahne için dokun"><canvas id="courtCanvas" width="160" height="80"></canvas><span class="cs-cap" id="courtCap">LILLARD '19</span><span class="cs-clk" id="courtClk">0.0</span></div></header>`
     + (SLATES
-      ? sectionWrap('prev', 'Son maçlar', (() => { const lc = SLATES.son.games.filter(x => x.st.state === 'in').length; return SLATES.son.games.length + ' maç' + (lc ? ' · ' + lc + ' canlı' : ''); })(), `<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
+      ? sectionWrap('prev', 'Son maçlar', (() => { const lc = SLATES.son.games.filter(x => x.st.state === 'in').length; return SLATES.son.games.length + ' maç' + (lc ? ' · ' + lc + ' canlı' : ''); })(), `${liveFetchFailed && SLATES.son.games.some(x => x.st.state === 'pre' && Date.now() >= x.tip.getTime()) ? '<p class="sub">Canlı skor için ESPN bağlantısı engellenmiş görünüyor — tarayıcı kalkanını/reklam engelleyiciyi bu sitede kapatıp sayfayı yenile.</p>' : ''}<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
       : sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`))
     + (SLATES && SLATES.next
       ? sectionWrap('next', 'Sıradaki maçlar, ' + gunAdi(dayIn(SLATES.next.games[0].tip, 'Europe/Istanbul')), SLATES.next.games.length + ' maç', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${SLATES.next.games.map(fixCard).join('')}</div>`)
@@ -1459,16 +1522,26 @@ function parseEspnSummaryToBox(d) {
     winProb = { home: hPct, away: 100 - hPct };
   }
 
+  const teamIdToCode = {};
+  comps.forEach(c => {
+    const tid = String((c.team && c.team.id) || '');
+    const ab = normCode(c.team && c.team.abbreviation);
+    if (tid && ab) teamIdToCode[tid] = ab;
+  });
   const rawPlays = d.plays || [];
-  const plays = rawPlays.slice(-14).reverse().map(pl => {
+  const plays = rawPlays.slice(-90).reverse().map(pl => {
     const pNum = Number((pl.period && pl.period.number) || 0);
     const pStr = pNum > 4 ? (pNum - 4 === 1 ? 'UZ' : (pNum - 4) + '.UZ') : (pNum > 0 ? pNum + '.P' : '');
     const clk = (pl.clock && pl.clock.displayValue) ? pl.clock.displayValue : '';
+    const tid = String((pl.team && pl.team.id) || '');
     return {
+      per: pNum,
       tm: (pStr ? pStr + ' ' : '') + clk,
+      tcode: teamIdToCode[tid] || '',
       text: String(pl.text || pl.shortText || '').trim(),
       sc: (pl.awayScore != null && pl.homeScore != null) ? (pl.awayScore + '–' + pl.homeScore) : '',
-      scoring: Boolean(pl.scoringPlay)
+      scoring: Boolean(pl.scoringPlay),
+      pts: Number(pl.scoreValue) || 0
     };
   }).filter(x => x.text);
 
@@ -1552,18 +1625,103 @@ function renderGameBoxModal(box, backTeamCode, loading, err, liveEid) {
   };
 
   const isLive = box.state === 'in';
+  const useLiveCenter = Boolean(liveEid) || isLive;
   const titleTxt = `${box.awayCode} ${aTot} – ${hTot} ${box.homeCode}`;
-  const subHtml = isLive
-    ? `<span class="live-badge"><i class="live-dot"></i>CANLI</span><span>${esc(box.liveStatus || 'Oynanıyor')} · 15 sn’de bir güncellenir</span>${liveEid ? `<button class="live-ref" data-liverefresh="${esc(liveEid)}">↻ Yenile</button>` : ''}`
-    : esc(box.dateLbl ? (box.dateLbl + ' · Maç Özeti & Box Score') : 'Maç Özeti & Box Score');
-  const wpHtml = (isLive && box.winProb)
-    ? `<div class="wp-box"><div class="wp-hd"><span>${esc(box.awayCode)} %${box.winProb.away}</span><span style="color:var(--mute);font-size:11px">Kazanma İhtimali</span><span>%${box.winProb.home} ${esc(box.homeCode)}</span></div><div class="wp-bar"><div class="wp-a" style="width:${box.winProb.away}%"></div><div class="wp-h" style="width:${box.winProb.home}%"></div></div></div>`
-    : '';
-  const pbpHtml = (isLive && box.plays && box.plays.length)
-    ? `<h4>Canlı Maç Akışı (Son Olaylar)</h4><div class="pbp-list">${box.plays.map(pl => `<div class="pbp-row${pl.scoring ? ' sc' : ''}"><span class="pbp-tm">${esc(pl.tm)}</span><span class="pbp-tx">${esc(pl.text)}</span>${pl.sc ? `<span class="pbp-sc">${esc(pl.sc)}</span>` : ''}</div>`).join('')}</div>`
-    : '';
   const prevScroll = (liveEid && activeLiveModalEid === liveEid) ? modal.scrollTop : 0;
-  modal.innerHTML = `<div class="m-head"><div class="m-title"><h3>${esc(titleTxt)}</h3><small>${subHtml}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backBtn}<div class="m-box"><div class="box sb${isLive ? ' sb-live' : ''}">${boardHtml}${isLive ? '' : mvpHtml}</div>${wpHtml}${pbpHtml}<h4>Takım karşılaştırması</h4><table class="cmp"><tr><th><span class="tm">${tlogo(box.awayCode)}<b>${esc(box.awayCode)}</b></span></th><th></th><th><span class="tm">${tlogo(box.homeCode)}<b>${esc(box.homeCode)}</b></span></th></tr>${cmpRows}</table>${renderTeamTable(0, box.awayCode)}${renderTeamTable(1, box.homeCode)}</div>`;
+
+  if (!useLiveCenter) {
+    modal.innerHTML = `<div class="m-head"><div class="m-title"><h3>${esc(titleTxt)}</h3><small>${esc(box.dateLbl ? (box.dateLbl + ' · Maç Özeti & Box Score') : 'Maç Özeti & Box Score')}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backBtn}<div class="m-box"><div class="box sb">${boardHtml}${mvpHtml}</div><h4>Takım karşılaştırması</h4><table class="cmp"><tr><th><span class="tm">${tlogo(box.awayCode)}<b>${esc(box.awayCode)}</b></span></th><th></th><th><span class="tm">${tlogo(box.homeCode)}<b>${esc(box.homeCode)}</b></span></th></tr>${cmpRows}</table>${renderTeamTable(0, box.awayCode)}${renderTeamTable(1, box.homeCode)}</div>`;
+    modal.scrollTop = prevScroll;
+    return;
+  }
+
+  // Google NBA-style Live Match Center
+  const bm = liveEid && liveScoreBumps[liveEid];
+  const nowB = Date.now();
+  const aBump = bm && bm.aAt && (nowB - bm.aAt < 3500);
+  const hBump = bm && bm.hAt && (nowB - bm.hAt < 3500);
+  const aWl = wlOf(box.awayCode), hWl = wlOf(box.homeCode);
+
+  const heroHtml = `<div class="g-hero${isLive ? ' is-live' : ''}">
+    <div class="g-side">${tlogo(box.awayCode)}<div class="g-side-info"><div class="g-side-code">${esc(box.awayCode)}</div>${aWl ? `<div class="g-side-wl">${esc(aWl)}</div>` : ''}</div><div class="g-score${aTot >= hTot ? ' lead' : ''}"><span class="${aBump ? 'score-bump' : ''}">${aTot}</span></div></div>
+    <div class="g-mid">${isLive ? `<span class="live-badge"><i class="live-dot"></i>CANLI</span><span class="g-mid-clk">${esc(box.liveStatus || 'Oynanıyor')}</span><span class="g-mid-sub">8 sn’de bir yenilenir</span>` : `<span class="g-mid-clk">Maç Sonu</span><span class="g-mid-sub">${esc(box.dateLbl || '')}</span>`}</div>
+    <div class="g-side home">${tlogo(box.homeCode)}<div class="g-side-info"><div class="g-side-code">${esc(box.homeCode)}</div>${hWl ? `<div class="g-side-wl">${esc(hWl)}</div>` : ''}</div><div class="g-score${hTot >= aTot ? ' lead' : ''}"><span class="${hBump ? 'score-bump' : ''}">${hTot}</span></div></div>
+  </div>`;
+
+  const tab = liveModalTab || 'ozet';
+  const tabsHtml = `<div class="g-tabs">
+    <button class="g-tab${tab === 'ozet' ? ' on' : ''}" data-ltab="ozet">Özet</button>
+    <button class="g-tab${tab === 'pbp' ? ' on' : ''}" data-ltab="pbp">Canlı Akış</button>
+    <button class="g-tab${tab === 'stat' ? ' on' : ''}" data-ltab="stat">İstatistik</button>
+    <button class="g-tab${tab === 'box' ? ' on' : ''}" data-ltab="box">Oyuncular</button>
+  </div>`;
+
+  // Helper: top player per stat column for each team
+  const topBy = (arr, col) => {
+    let best = null, bv = -1;
+    (arr || []).forEach(c => { const v = Number(c[col]) || 0; if (v > bv) { bv = v; best = c; } });
+    return best;
+  };
+  const renderLeaderRow = (col, lbl) => {
+    const pa = topBy(box.players[0], col), ph = topBy(box.players[1], col);
+    if (!pa && !ph) return '';
+    const mkSide = (c, tc, isHome) => c
+      ? `<button class="gl-pl${isHome ? ' home' : ''}" data-pid="${esc(c[12] || '')}" data-pname="${esc(c[0])}" data-pteam="${esc(tc)}" data-ppos="${esc(c[13] || '')}" data-frommodal="game">${phead(c[12] || '')}<div style="min-width:0"><div class="gl-nm">${esc(shortName(c[0]))}</div><div class="gl-val">${esc(c[col])}</div></div></button>`
+      : '<div></div>';
+    return `<div class="gl-row">${mkSide(pa, box.awayCode, false)}<span class="gl-cat">${lbl}</span>${mkSide(ph, box.homeCode, true)}</div>`;
+  };
+
+  let tabBody = '';
+  if (tab === 'ozet') {
+    const wpHtml = box.winProb
+      ? `<div class="wp-box"><div class="wp-hd"><span>${esc(box.awayCode)} %${box.winProb.away}</span><span style="color:var(--mute);font-size:11px">Kazanma İhtimali</span><span>%${box.winProb.home} ${esc(box.homeCode)}</span></div><div class="wp-bar"><div class="wp-a" style="width:${box.winProb.away}%"></div><div class="wp-h" style="width:${box.winProb.home}%"></div></div></div>`
+      : '';
+    const leadersBlock = (box.players[0].length || box.players[1].length)
+      ? `<h4 style="margin-top:6px">Maçın Liderleri</h4><div class="gl-grid">${renderLeaderRow(2, 'SAY')}${renderLeaderRow(3, 'RİB')}${renderLeaderRow(4, 'AST')}</div>`
+      : '';
+    const scoringPlays = (box.plays || []).filter(pl => pl.scoring).slice(0, 8);
+    const scHtml = scoringPlays.length
+      ? `<h4>Son Sayılar</h4><div class="pbp-list" style="max-height:240px">${scoringPlays.map(pl => `<div class="pbp-row sc">${pl.tcode ? tlogo(pl.tcode) : ''}<span class="pbp-tm">${esc(pl.tm)}</span><span class="pbp-tx">${esc(pl.text)}</span>${pl.pts ? `<span class="pbp-pts">+${pl.pts}</span>` : ''}${pl.sc ? `<span class="pbp-sc">${esc(pl.sc)}</span>` : ''}</div>`).join('')}</div>`
+      : '';
+    tabBody = `<div class="box sb" style="margin-bottom:12px">${boardHtml}${isLive ? '' : mvpHtml}</div>${wpHtml}${leadersBlock}${scHtml}`;
+  } else if (tab === 'pbp') {
+    const allP = box.plays || [];
+    const pers = Array.from(new Set(allP.map(x => x.per).filter(Boolean))).sort((a, b) => b - a);
+    const fPer = livePbpPeriod;
+    const fHtml = pers.length
+      ? `<div class="pbp-filters"><button class="pbp-f${fPer === 0 ? ' on' : ''}" data-lper="0">Tümü</button>${pers.map(pn => `<button class="pbp-f${fPer === pn ? ' on' : ''}" data-lper="${pn}">${pn > 4 ? (pn - 4 === 1 ? 'UZ' : (pn - 4) + '.UZ') : (pn + '.P')}</button>`).join('')}</div>`
+      : '';
+    const shownP = fPer ? allP.filter(x => x.per === fPer) : allP;
+    tabBody = shownP.length
+      ? `${fHtml}<div class="pbp-list">${shownP.map(pl => `<div class="pbp-row${pl.scoring ? ' sc' : ''}">${pl.tcode ? tlogo(pl.tcode) : ''}<span class="pbp-tm">${esc(pl.tm)}</span><span class="pbp-tx">${esc(pl.text)}</span>${pl.pts ? `<span class="pbp-pts">+${pl.pts}</span>` : ''}${pl.sc ? `<span class="pbp-sc">${esc(pl.sc)}</span>` : ''}</div>`).join('')}</div>`
+      : '<p class="m-msg">Canlı maç akışı henüz başlamadı.</p>';
+  } else if (tab === 'stat') {
+    const parseVal = v => {
+      const s = String(v || '0');
+      if (s.includes('/')) {
+        const [m, a] = s.split('/').map(Number);
+        const pc = a ? Math.round((m / a) * 100) : 0;
+        return { n: pc, txt: `${s} (%${pc})` };
+      }
+      return { n: parseFloat(s) || 0, txt: s };
+    };
+    const barsHtml = cmpLabels.map((l, i) => {
+      const va = parseVal(box.teamStats[0][i]);
+      const vh = parseVal(box.teamStats[1][i]);
+      const tot = (va.n + vh.n) || 1;
+      const wa = Math.round((va.n / tot) * 100);
+      return `<div class="ts-item"><div class="ts-vals"><b>${esc(va.txt)}</b><span>${l}</span><b>${esc(vh.txt)}</b></div><div class="ts-track"><div class="ts-ba" style="width:${wa}%"></div><div class="ts-bh" style="width:${100 - wa}%"></div></div></div>`;
+    }).join('');
+    tabBody = `<div class="ts-bars">${barsHtml}</div>`;
+  } else {
+    tabBody = `${renderTeamTable(0, box.awayCode)}${renderTeamTable(1, box.homeCode)}`;
+  }
+
+  const headSub = isLive
+    ? `<span class="live-badge"><i class="live-dot"></i>CANLI</span><span>${esc(box.liveStatus || 'Oynanıyor')}</span>${liveEid ? `<button class="live-ref" data-liverefresh="${esc(liveEid)}">↻ Yenile</button>` : ''}`
+    : esc(box.dateLbl ? (box.dateLbl + ' · Maç Özeti & Box Score') : 'Maç Özeti & Box Score');
+
+  modal.innerHTML = `<div class="m-head"><div class="m-title"><h3>${esc(titleTxt)}</h3><small>${headSub}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backBtn}<div class="m-box">${heroHtml}${tabsHtml}${tabBody}</div>`;
   modal.scrollTop = prevScroll;
 }
 
@@ -1638,9 +1796,31 @@ async function openGameBoxModal(eid, backTeamCode, gameRow) {
 
 
 let activeLiveModalEid = '';
+let activeLiveBox = null;
+let liveModalTab = 'ozet';
+let livePbpPeriod = 0;
 let liveModalTimer = null;
+const liveScoreBumps = {};
+
+function recordScoreBump(eid, aScore, hScore) {
+  if (!eid) return false;
+  const a = Number(aScore) || 0, h = Number(hScore) || 0;
+  const prev = liveScoreBumps[eid];
+  const now = Date.now();
+  if (!prev) {
+    liveScoreBumps[eid] = { a, h, aAt: 0, hAt: 0 };
+    return false;
+  }
+  let bumped = false;
+  if (a > prev.a) { prev.aAt = now; bumped = true; }
+  if (h > prev.h) { prev.hAt = now; bumped = true; }
+  prev.a = a;
+  prev.h = h;
+  return bumped;
+}
 function stopLiveModalPoll() {
   activeLiveModalEid = '';
+  activeLiveBox = null;
   if (liveModalTimer) { clearInterval(liveModalTimer); liveModalTimer = null; }
 }
 async function openLiveGameModal(eid, silent) {
@@ -1651,6 +1831,8 @@ async function openLiveGameModal(eid, silent) {
   const wasSame = activeLiveModalEid === eid;
   if (!silent && !wasSame) {
     stopLiveModalPoll();
+    liveModalTab = 'ozet';
+    livePbpPeriod = 0;
     activeLiveModalEid = eid;
     renderGameBoxModal(null, '', true, '', eid);
     if (!modal.open) modal.showModal();
@@ -1662,6 +1844,8 @@ async function openLiveGameModal(eid, silent) {
     if (!r.ok) throw new Error('Canlı veri alınamadı');
     const d = await r.json();
     const box = parseEspnSummaryToBox(d);
+    recordScoreBump(eid, box.awayTotal, box.homeTotal);
+    activeLiveBox = box;
     if (box.state === 'post') gameBoxCache[eid] = box;
     if (modal.open && activeLiveModalEid === eid) {
       renderGameBoxModal(box, '', false, '', eid);
@@ -1670,7 +1854,7 @@ async function openLiveGameModal(eid, silent) {
           if (!document.hidden && modal.open && activeLiveModalEid === eid) {
             openLiveGameModal(eid, true);
           }
-        }, 15000);
+        }, 8000);
       } else if (box.state !== 'in' && liveModalTimer) {
         clearInterval(liveModalTimer);
         liveModalTimer = null;
@@ -1678,7 +1862,7 @@ async function openLiveGameModal(eid, silent) {
     }
   } catch (e) {
     if (!silent && modal.open && activeLiveModalEid === eid) {
-      renderGameBoxModal(null, '', false, 'Canlı maç verisi şu an ESPN üzerinden alınamadı. Lütfen birkaç saniye sonra tekrar dene.', eid);
+      renderGameBoxModal(null, '', false, 'Canlı maç verisi şu an ESPN üzerinden alınamadı. Tarayıcı kalkanını kapatıp tekrar dene.', eid);
     }
   }
 }
@@ -1906,7 +2090,6 @@ let lastOpenedGame = null;
 modal.addEventListener('click', e => {
   if (e.target === modal || e.target.closest('[data-mclose]')) {
     stopLiveModalPoll();
-    stopLiveModalPoll();
     modalBackFn = null;
     activeTeamModalCode = '';
     modal.close();
@@ -1915,6 +2098,18 @@ modal.addEventListener('click', e => {
   const refBtn = e.target.closest('[data-liverefresh]');
   if (refBtn) {
     openLiveGameModal(refBtn.dataset.liverefresh, true);
+    return;
+  }
+  const tabBtn = e.target.closest('[data-ltab]');
+  if (tabBtn && activeLiveBox && activeLiveModalEid) {
+    liveModalTab = tabBtn.dataset.ltab;
+    renderGameBoxModal(activeLiveBox, '', false, '', activeLiveModalEid);
+    return;
+  }
+  const perBtn = e.target.closest('[data-lper]');
+  if (perBtn && activeLiveBox && activeLiveModalEid) {
+    livePbpPeriod = Number(perBtn.dataset.lper) || 0;
+    renderGameBoxModal(activeLiveBox, '', false, '', activeLiveModalEid);
     return;
   }
   const backBtn = e.target.closest('[data-mback]');
@@ -2127,38 +2322,91 @@ const dayIn = (date, zone) => new Intl.DateTimeFormat('en-CA', { timeZone: zone 
 const activeDay = () => new Date(Date.now() + 2 * 36e5).toISOString().slice(0, 10); // TR (UTC+3) eksi 1 saat
 const gunAdi = d => new Date(d + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' });
 
+let liveFetchFailed = false;
+function normEspnAb(ab) {
+  const up = String(ab || '').toUpperCase();
+  return ESPN_KOD[up] || ESPN_ABBR[up] || up;
+}
+function parseEspnScoreboardEvent(ev) {
+  const comp = (ev && ev.competitions && ev.competitions[0]) || null;
+  if (!comp || !Array.isArray(comp.competitors) || comp.competitors.length < 2) return null;
+  const c = comp.competitors;
+  const side = k => {
+    const t = c.find(x => x.homeAway === k) || c[k === 'away' ? 0 : 1];
+    const ab = normEspnAb(t && t.team && t.team.abbreviation);
+    return { ab, score: t && t.score != null ? t.score : '', q: ((t && t.linescores) || []).map(l => Number(l.value)) };
+  };
+  const stRoot = (ev.status && ev.status.type) ? ev.status : (comp.status || {});
+  const stType = stRoot.type || { state: 'pre' };
+  const lastPlay = String((comp.situation && comp.situation.lastPlay && comp.situation.lastPlay.text) || '').trim();
+  return {
+    id: String(ev.id || ''),
+    tip: new Date(ev.date),
+    st: stType,
+    clk: stRoot.displayClock || '',
+    per: Number(stRoot.period) || 0,
+    lastPlay,
+    a: side('away'),
+    h: side('home')
+  };
+}
+function shouldPollLive() {
+  if (!SLATES) return false;
+  const now = Date.now();
+  const check = arr => Array.isArray(arr) && arr.some(g => {
+    const st = g && g.st && g.st.state;
+    if (st === 'in') return true;
+    if (st === 'pre' && g.tip) {
+      const tms = g.tip.getTime();
+      return now >= tms - 600000 && now <= tms + 18000000;
+    }
+    return false;
+  });
+  return check(SLATES.son && SLATES.son.games) || check(SLATES.next && SLATES.next.games);
+}
+
 async function loadSlates() {
   const D = activeDay();
   slateAt = Date.now();
   try {
-    // Önce canlı ESPN; alınamazsa botun nba-data.json'a yazdığı fikstür
-    let gunler;
-    try {
-    gunler = await Promise.all(Array.from({ length: 17 }, (_, k) =>
-      fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, k - 8).replace(/-/g, ''))
-        .then(r => r.ok ? r.json() : Promise.reject(new Error('ESPN ' + r.status)))));
-    } catch (e) {
-      if (!(DATA.fikstur || []).length) throw e;
-      gunler = [{ events: DATA.fikstur }];
-    }
+    // Her gün ayrı ayrı yakalanır: tek bir gün hata verse bile diğer günler ve canlı skorlar kaybolmaz
+    const nowTs = Date.now();
+    const hasLocalFix = Array.isArray(DATA.fikstur) && DATA.fikstur.length > 0;
+    const offsets = hasLocalFix ? [-1, 0, 1] : Array.from({ length: 17 }, (_, k) => k - 8);
+    const dayPromises = offsets.map(off => {
+      const ds = addDays(D, off).replace(/-/g, '');
+      const isNear = Math.abs(off) <= 1;
+      const url = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + ds + (isNear ? '&t=' + nowTs : '');
+      return fetch(url, isNear ? { cache: 'no-store' } : undefined)
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null);
+    });
+    // Canlı varsayılan scoreboard (günün aktif maçları için en güncel kaynak)
+    const liveDefPromise = fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?t=' + nowTs, { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .catch(() => null);
+
+    const results = await Promise.all([...dayPromises, liveDefPromise]);
+    const valid = results.filter(x => x && Array.isArray(x.events));
+    liveFetchFailed = valid.length === 0;
+
+    // Canlı ESPN olaylarını ID veya (tarih + eşleşme) bazında birleştir; eksikse DATA.fikstur ile tamamla
+    const evMap = new Map();
+    const putEv = (ev, overwrite) => {
+      const parsed = parseEspnScoreboardEvent(ev);
+      if (!parsed || isNaN(parsed.tip.getTime())) return;
+      const dayKey = dayIn(parsed.tip, 'America/New_York');
+      const matchKey = dayKey + '|' + parsed.a.ab + '@' + parsed.h.ab;
+      if (overwrite || !evMap.has(matchKey)) evMap.set(matchKey, parsed);
+    };
+    (DATA.fikstur || []).forEach(ev => putEv(ev, false));
+    valid.forEach(g => (g.events || []).forEach(ev => putEv(ev, true)));
+
+    if (!evMap.size) throw new Error('maç bulunamadı');
+
     const byEt = {};
-    gunler.flatMap(g => g.events || []).sort((x, y) => x.date.localeCompare(y.date)).forEach(ev => {
-      const c = ev.competitions[0].competitors;
-      const side = k => {
-        const t = c.find(x => x.homeAway === k);
-        const ab = t.team.abbreviation;
-        return { ab: ESPN_KOD[ab] || ab, score: t.score, q: (t.linescores || []).map(l => Number(l.value)) };
-      };
-      const tip = new Date(ev.date);
-      (byEt[dayIn(tip, 'America/New_York')] ||= []).push({
-        id: String(ev.id || ''),
-        tip,
-        st: ev.status.type,
-        clk: ev.status.displayClock || '',
-        per: Number(ev.status.period) || 0,
-        a: side('away'),
-        h: side('home')
-      });
+    Array.from(evMap.values()).sort((x, y) => x.tip - y.tip).forEach(g => {
+      (byEt[dayIn(g.tip, 'America/New_York')] ||= []).push(g);
     });
     // NBA gecesi normalde Türkiye'de ertesi güne sayılır. Öncesi boşsa ve maç aynı gün başlıyorsa (25 Aralık gibi) o gün sayılır.
     const list = Object.keys(byEt).sort().map(et => ({
@@ -2170,43 +2418,67 @@ async function loadSlates() {
     SLATES = { son: list[i], next: list[i + 1] || null };
     slateDay = D;
     render();
+    if (!liveFetchFailed && shouldPollLive()) {
+      const needNow = (SLATES.son.games || []).some(g => g.st.state === 'pre' && Date.now() >= g.tip.getTime());
+      if (needNow) refreshLiveSlates();
+    }
   } catch (e) {}
 }
-function hasLiveSlateGames() {
-  if (!SLATES) return false;
-  const check = arr => Array.isArray(arr) && arr.some(g => g.st && g.st.state === 'in');
-  return check(SLATES.son && SLATES.son.games) || check(SLATES.next && SLATES.next.games);
-}
+
 async function refreshLiveSlates() {
   if (!SLATES) return;
   const D = activeDay();
+  const nowTs = Date.now();
   try {
-    const days = [addDays(D, -1), D, addDays(D, 1)];
-    const res = await Promise.all(days.map(ds =>
-      fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + ds.replace(/-/g, '') + '&t=' + Date.now(), { cache: 'no-store' })
-        .then(r => r.ok ? r.json() : { events: [] })
-        .catch(() => ({ events: [] }))
+    const urls = [
+      'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?t=' + nowTs,
+      ...[addDays(D, -1), D, addDays(D, 1)].map(ds =>
+        'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + ds.replace(/-/g, '') + '&t=' + nowTs
+      )
+    ];
+    const res = await Promise.all(urls.map(u =>
+      fetch(u, { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .catch(() => null)
     ));
+    const valid = res.filter(x => x && Array.isArray(x.events));
+    liveFetchFailed = valid.length === 0;
+    if (!valid.length) return;
+
     const evById = {};
-    res.flatMap(x => x.events || []).forEach(ev => { if (ev && ev.id) evById[String(ev.id)] = ev; });
+    const evByPair = {};
+    valid.flatMap(x => x.events || []).forEach(ev => {
+      const p = parseEspnScoreboardEvent(ev);
+      if (!p) return;
+      if (p.id) evById[p.id] = p;
+      const pairKey = p.a.ab + '@' + p.h.ab;
+      const prev = evByPair[pairKey];
+      if (!prev || Math.abs(p.tip.getTime() - nowTs) < Math.abs(prev.tip.getTime() - nowTs)) {
+        evByPair[pairKey] = p;
+      }
+    });
+
     let changed = false;
     const patchList = arr => {
       if (!Array.isArray(arr)) return;
       arr.forEach(g => {
-        const ev = g.id && evById[g.id];
-        if (!ev) return;
-        const c = ev.competitions[0].competitors;
-        const side = k => {
-          const t = c.find(x => x.homeAway === k);
-          const ab = t.team.abbreviation;
-          return { ab: ESPN_KOD[ab] || ab, score: t.score, q: (t.linescores || []).map(l => Number(l.value)) };
-        };
-        g.st = ev.status.type;
-        g.clk = ev.status.displayClock || '';
-        g.per = Number(ev.status.period) || 0;
-        g.a = side('away');
-        g.h = side('home');
-        changed = true;
+        let p = g.id && evById[g.id];
+        if (!p) {
+          const cand = evByPair[g.a.ab + '@' + g.h.ab];
+          if (cand && Math.abs(cand.tip.getTime() - g.tip.getTime()) < 18 * 36e5) p = cand;
+        }
+        if (!p) return;
+        if (p.id) g.id = p.id;
+        const prevSig = `${g.st && g.st.state}|${g.clk}|${g.per}|${g.a && g.a.score}|${g.h && g.h.score}|${g.lastPlay || ''}`;
+        const nextSig = `${p.st && p.st.state}|${p.clk}|${p.per}|${p.a && p.a.score}|${p.h && p.h.score}|${p.lastPlay || ''}`;
+        if (g.id) recordScoreBump(g.id, p.a.score, p.h.score);
+        g.st = p.st;
+        g.clk = p.clk;
+        g.per = p.per;
+        g.lastPlay = p.lastPlay || g.lastPlay || '';
+        g.a = p.a;
+        g.h = p.h;
+        if (prevSig !== nextSig) changed = true;
       });
     };
     patchList(SLATES.son && SLATES.son.games);
@@ -2215,8 +2487,8 @@ async function refreshLiveSlates() {
   } catch (e) {}
 }
 setInterval(() => {
-  if (!document.hidden && hasLiveSlateGames()) refreshLiveSlates();
-}, 20000);
+  if (!document.hidden && shouldPollLive()) refreshLiveSlates();
+}, 8000);
 setInterval(() => {
   if (!document.hidden && (activeDay() !== slateDay || Date.now() - slateAt > 300000)) loadSlates();
 }, 60000);
