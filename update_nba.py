@@ -731,30 +731,6 @@ def coach_photo(name, coach_id="", team_code="", existing_url="", direct_href=""
     return str(existing_url or "").strip()
 
 
-NBA_SITE = {"PHI": "sixers", "TOR": "raptors", "SAC": "kings", "WAS": "wizards", "LAL": "lakers", "ORL": "magic"}
-
-
-def official_coach_photo(code, name):
-    """Takımın nba.com koç sayfasında adıyla etiketli vesikalığı arar."""
-    def key(text):
-        text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-        return re.sub(r"[^a-z]", "", text.lower())
-
-    try:
-        req = urllib.request.Request(f"https://www.nba.com/{NBA_SITE[code]}/team/coaching-staff",
-                                     headers={"User-Agent": HEADERS.get("User-Agent", "Mozilla/5.0")})
-        with urllib.request.urlopen(req, timeout=25) as res:
-            page = res.read().decode("utf-8", "ignore")
-        for tag in re.findall(r"<img[^>]+>", page):
-            alt = re.search(r'alt="([^"]*)"', tag)
-            src = re.search(r'src="(https://cdn\.nba\.com/[^"]+)"', tag)
-            if alt and src and key(name) in key(alt.group(1)):
-                return src.group(1)
-    except Exception as exc:
-        print(f"nba.com coach page skipped ({code}): {exc}")
-    return ""
-
-
 def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None, existing_coaches=None):
     bio = dict(fallback_bio or {})
     roster_by_team = {}
@@ -2427,9 +2403,16 @@ def fetch_fixtures(now_tr: datetime):
                 "score": c.get("score", ""),
                 "linescores": [{"value": q.get("value")} for q in c.get("linescores") or []],
             } for c in ev["competitions"][0]["competitors"]]
+            st_ev = ev.get("status") or {}
+            st_tp = st_ev.get("type") or {}
             out.append({
+                "id": str(ev.get("id") or ""),
                 "date": ev["date"],
-                "status": {"type": {"state": ev["status"]["type"]["state"]}},
+                "status": {
+                    "displayClock": st_ev.get("displayClock", ""),
+                    "period": st_ev.get("period", 0),
+                    "type": {"state": st_tp.get("state", "pre"), "shortDetail": st_tp.get("shortDetail", "")},
+                },
                 "competitions": [{"competitors": teams}],
             })
     return out
@@ -2528,26 +2511,4 @@ def main():
 
     _c_all = payload.get('coaches', {})
     _c_missing = [f"{k}:{v[0]}" for k, v in _c_all.items() if not v[1]]
-    print(f"Koç fotoğrafı: {sum(1 for c in _c_all.values() if c[1])}/{len(_c_all)}" + (f" | Eksik: {', '.join(_c_missing)}" if _c_missing else " (Tamam!)"))
-
-    for code, c in (payload.get("coaches") or {}).items():
-        if code in NBA_SITE and (not c[1] or "NBCA-Hor" in c[1]):
-            payload["coaches"][code] = [c[0], official_coach_photo(code, c[0])]
-            print(f"nba.com koç fotoğrafı {code}: {'bulundu' if payload['coaches'][code][1] else 'yok'}")
-
-    with open("nba-data.json", "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-        f.write("\n")
-
-    print(
-        f"Updated nba-data.json: {len(payload['prev'])} prev games, "
-        f"{len(payload['next'].split(',')) if payload['next'] else 0} upcoming, "
-        f"{len(payload['trTv'])} TR broadcasts, "
-        f"{len(payload['injuries']['daily'])} daily / {len(payload['injuries']['stars'])} star injuries, "
-        f"{len(payload['boxes'])} cached boxes, "
-        f"{len(payload['news'])} news items."
-    )
-
-
-if __name__ == "__main__":
-    main()
+   
