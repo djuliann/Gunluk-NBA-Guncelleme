@@ -1576,11 +1576,13 @@ function parseEspnSummaryToBox(d) {
   };
 }
 
-function renderGameBoxModal(box, backTeamCode, loading, err, liveEid) {
+function renderGameBoxModal(box, backTeamCode, loading, err, liveEid, customBackLabel) {
   modal.classList.add('wide');
-  const backBtn = backTeamCode
-    ? `<button class="m-back" data-backteam="${esc(backTeamCode)}">‹ ${esc(TN[backTeamCode] || backTeamCode)}’a dön</button>`
-    : '';
+  const backBtn = customBackLabel
+    ? `<button class="m-back" data-mback>‹ ${esc(customBackLabel)}</button>`
+    : (backTeamCode
+      ? `<button class="m-back" data-backteam="${esc(backTeamCode)}">‹ ${esc(TN[backTeamCode] || backTeamCode)}’a dön</button>`
+      : '');
   if (loading) {
     modal.innerHTML = `<div class="m-head"><div class="m-title"><h3>Maç Box Score</h3><small>Veriler yükleniyor…</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backBtn}<p class="m-msg">Maç istatistikleri yükleniyor…</p>`;
     return;
@@ -1747,14 +1749,14 @@ function renderGameBoxModal(box, backTeamCode, loading, err, liveEid) {
   modal.scrollTop = prevScroll;
 }
 
-async function openGameBoxModal(eid, backTeamCode, gameRow) {
+async function openGameBoxModal(eid, backTeamCode, gameRow, customBackLabel, customBackFn) {
   activeTeamModalCode = '';
-  modalBackFn = backTeamCode ? () => openTeamModal(backTeamCode) : null;
+  modalBackFn = customBackFn || (backTeamCode ? () => openTeamModal(backTeamCode) : null);
 
   // 0. Instant match from pre-cached season boxes inside nba-data.json
   const savedBox = findSavedBox(eid, backTeamCode, gameRow);
   if (savedBox) {
-    renderGameBoxModal(savedBox, backTeamCode, false, '');
+    renderGameBoxModal(savedBox, backTeamCode, false, '', '', customBackLabel);
     if (!modal.open) modal.showModal();
     return;
   }
@@ -1762,19 +1764,19 @@ async function openGameBoxModal(eid, backTeamCode, gameRow) {
   // 1. Instant match against yesterday's local boxscores if available
   const localBox = findLocalPrevMatch(backTeamCode, gameRow);
   if (localBox) {
-    renderGameBoxModal(localBox, backTeamCode, false, '');
+    renderGameBoxModal(localBox, backTeamCode, false, '', '', customBackLabel);
     if (!modal.open) modal.showModal();
     return;
   }
 
   // 2. Cached box score
   if (eid && gameBoxCache[eid]) {
-    renderGameBoxModal(gameBoxCache[eid], backTeamCode, false, '');
+    renderGameBoxModal(gameBoxCache[eid], backTeamCode, false, '', '', customBackLabel);
     if (!modal.open) modal.showModal();
     return;
   }
 
-  renderGameBoxModal(null, backTeamCode, true, '');
+  renderGameBoxModal(null, backTeamCode, true, '', '', customBackLabel);
   if (!modal.open) modal.showModal();
 
   // 2b. If nba-data.json is still downloading (localStorage cache doesn't store boxes), wait for it first!
@@ -1782,7 +1784,7 @@ async function openGameBoxModal(eid, backTeamCode, gameRow) {
     try { await freshPromise; } catch (e) {}
     const savedAfterLoad = findSavedBox(eid, backTeamCode, gameRow);
     if (savedAfterLoad) {
-      if (modal.open) renderGameBoxModal(savedAfterLoad, backTeamCode, false, '');
+      if (modal.open) renderGameBoxModal(savedAfterLoad, backTeamCode, false, '', '', customBackLabel);
       return;
     }
   }
@@ -1798,21 +1800,20 @@ async function openGameBoxModal(eid, backTeamCode, gameRow) {
     }
     if (!resolvedEid) throw new Error('Maç ID bulunamadı');
     if (gameBoxCache[resolvedEid]) {
-      if (modal.open) renderGameBoxModal(gameBoxCache[resolvedEid], backTeamCode, false, '');
+      if (modal.open) renderGameBoxModal(gameBoxCache[resolvedEid], backTeamCode, false, '', '', customBackLabel);
       return;
     }
-    const r = await fetch('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + encodeURIComponent(resolvedEid));
-    if (!r.ok) throw new Error('Maç verisi alınamadı');
-    const d = await r.json();
+    const d = await espnFetchJson('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + encodeURIComponent(resolvedEid));
+    if (!d) throw new Error('Maç verisi alınamadı');
     const box = parseEspnSummaryToBox(d);
     gameBoxCache[resolvedEid] = box;
-    if (modal.open) renderGameBoxModal(box, backTeamCode, false, '');
+    if (modal.open) renderGameBoxModal(box, backTeamCode, false, '', '', customBackLabel);
   } catch (e) {
     const hasBoxCache = DATA.boxes && Object.keys(DATA.boxes).length > 0;
     const msg = hasBoxCache
       ? 'Bu maçın box score verisi önbellekte bulunamadı ve ESPN’den canlı alınamadı.'
-      : 'nba-data.json içinde henüz sezon box score önbelleği yok. GitHub’da güncel update_nba.py ile "Gunluk NBA Guncelleme" iş akışını bir kez çalıştırıp sayfayı yenile (veya canlı çekim için Brave Kalkanını bu sitede kapat).';
-    if (modal.open) renderGameBoxModal(null, backTeamCode, false, msg);
+      : 'Bu maçın box score verisi şu an alınamadı. Birkaç saniye sonra tekrar dene.';
+    if (modal.open) renderGameBoxModal(null, backTeamCode, false, msg, '', customBackLabel);
   }
 }
 
@@ -1969,7 +1970,10 @@ function getLocalBio(pid, fallbackPos, fallbackTeam) {
   return { pos: fallbackPos || '', h: 0, w: 0, team: fallbackTeam || '' };
 }
 
+let activePlayerState = null;
 function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel) {
+  const tCodeForState = team || (bio && bio.team) || '';
+  activePlayerState = { pid, name, team: tCodeForState, pos: (bio && bio.pos) || '', games: games || [], backLabel: backLabel || '', prevBackFn: modalBackFn };
   modal.classList.remove('wide');
   const backHtml = (modalBackFn && backLabel) ? `<button class="m-back" data-mback>‹ ${esc(backLabel)}</button>` : '';
   const bioChips = [];
@@ -2000,12 +2004,13 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
       const cls = v >= OLAG[c] ? 'st-epic' : (v > 0 && v === seasonMax[c] ? 'st-top-pts' : '');
       return cls ? `<td><span class="st-pill ${cls}">${inner}</span></td>` : `<td>${inner}</td>`;
     };
-    const rows = games.map(g => {
-      const [dt, atVs, opp, res, min, pts, reb, ast, stl, blk, fg, tp] = g;
+    const rows = games.map((g, gi) => {
+      const [dt, atVs, opp, res, min, pts, reb, ast, stl, blk, fg, tp, tov, eid] = g;
       const rawRes = String(res || '').trim();
       const rCls = /^[GW]\b/i.test(rawRes) ? 'res-w' : (/^[ML]\b/i.test(rawRes) ? 'res-l' : '');
       const dispRes = rawRes.replace(/^[GWML]\s+/i, '').trim() || '-';
-      return `<tr><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp ? tlogo(opp) : ''}<b>${esc(opp || '-')}</b></span></td><td class="${rCls}">${esc(dispRes)}</td><td>${esc(min)}</td>${gc(5, g, '<b>' + esc(pts) + '</b>')}${gc(6, g, esc(reb))}${gc(7, g, esc(ast))}${gc(8, g, esc(stl))}${gc(9, g, esc(blk))}<td>${esc(fg)}</td>${gc(11, g, esc(tp))}</tr>`;
+      const tovTxt = (tov != null && tov !== '') ? tov : '-';
+      return `<tr class="g-click" data-pgidx="${gi}" data-pgeid="${esc(eid || '')}" title="Maç box score’unu aç"><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp ? tlogo(opp) : ''}<b>${esc(opp || '-')}</b></span></td><td class="${rCls}">${esc(dispRes)}<span class="g-arr"> ›</span></td><td>${esc(min)}</td>${gc(5, g, '<b>' + esc(pts) + '</b>')}${gc(6, g, esc(reb))}${gc(7, g, esc(ast))}${gc(8, g, esc(stl))}${gc(9, g, esc(blk))}<td>${esc(tovTxt)}</td><td>${esc(fg)}</td>${gc(11, g, esc(tp))}</tr>`;
     }).join('');
     const vPts = parseFloat(avg(5)), vReb = parseFloat(avg(6)), vAst = parseFloat(avg(7)), vStl = parseFloat(avg(8)), vBlk = parseFloat(avg(9));
     const ldrList = (DATA.leaders && DATA.leaders.off && DATA.leaders.def) ? DATA.leaders : null;
@@ -2051,13 +2056,14 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
       mkChip(avg(7), 'AST Ort.' + macYazi, evalBadge(7, 7.5)),
       mkChip(avg(8), 'TÇ Ort.' + macYazi, evalBadge(8, 1.8)),
       mkChip(avg(9), 'BLK Ort.' + macYazi, evalBadge(9, 1.8)),
+      ...(games.some(g => g[12] != null && g[12] !== '' && g[12] !== '-') ? [mkChip(avg(12), 'TK Ort.', null)] : []),
       mkChip(avg(4), 'DK Ort.', null),
       shotChip(10, 'FG'),
       shotChip(11, '3PT'),
       advChip('fg', 'Gelişmiş FG'),
       advChip('tp', 'Gelişmiş 3PT')
     ].concat(bioChips).join('');
-    body = `<div class="m-chips">${statChips}</div><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TÇ</th><th>BLK</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
+    body = `<div class="m-chips">${statChips}</div><p class="sub" style="margin:-4px 0 10px">Maçın box score’unu görmek için bir maça dokun.</p><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TÇ</th><th>BLK</th><th>TK</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
   }
   const tCode = team || (bio && bio.team) || '';
   const subTeam = tCode ? `${tlogo(tCode)}<span>${esc(TN[tCode] || tCode)} · 2026–27 Sezonu</span>` : '2026–27 Sezonu';
@@ -2119,7 +2125,7 @@ async function openPlayerModal(pid, name, team, pos, backLabel) {
     const labels = (d.labels || []).map(x => String(x).toUpperCase());
     const evMap = d.events || {};
     const idx = k => labels.indexOf(k);
-    const iMin = idx('MIN'), iPts = idx('PTS'), iReb = idx('REB'), iAst = idx('AST'), iStl = idx('STL'), iBlk = idx('BLK'), iFg = idx('FG'), iTp = idx('3PT');
+    const iMin = idx('MIN'), iPts = idx('PTS'), iReb = idx('REB'), iAst = idx('AST'), iStl = idx('STL'), iBlk = idx('BLK'), iTov = idx('TO') >= 0 ? idx('TO') : idx('TOV'), iFg = idx('FG'), iTp = idx('3PT');
     const allTypes = d.seasonTypes || [];
     const regTypes = allTypes.filter(st => String(st.id || '') === '2' || /regular/i.test(st.displayName || ''));
     const targetTypes = regTypes.length ? regTypes : allTypes.filter(st => !/preseason/i.test(st.displayName || ''));
@@ -2159,7 +2165,7 @@ async function openPlayerModal(pid, name, team, pos, backLabel) {
           const minV = (iMin >= 0 && stats[iMin] != null) ? String(stats[iMin]).split(':')[0] : '-';
           rows.push({
             ts: Date.parse(meta.gameDate || 0) || 0,
-            row: [fmtShortDate(meta.gameDate), atVs, opp, res, minV, val(iPts), val(iReb), val(iAst), val(iStl), val(iBlk), val(iFg), val(iTp)]
+            row: [fmtShortDate(meta.gameDate), atVs, opp, res, minV, val(iPts), val(iReb), val(iAst), val(iStl), val(iBlk), val(iFg), val(iTp), val(iTov), eid]
           });
         }
       }
@@ -2231,6 +2237,29 @@ modal.addEventListener('click', e => {
     openTeamModal(backTeam.dataset.backteam);
     return;
   }
+  const pgRow = e.target.closest('[data-pgidx]');
+  if (pgRow && activePlayerState) {
+    const ps = activePlayerState;
+    const gi = Number(pgRow.dataset.pgidx);
+    const g = ps.games && ps.games[gi];
+    if (g) {
+      const [dt, atVs, opp, res] = g;
+      const eid = pgRow.dataset.pgeid || g[13] || '';
+      const sm = String(res || '').match(/(\d+)\s*[-–]\s*(\d+)/);
+      const ms = sm ? Number(sm[1]) : 0;
+      const os = sm ? Number(sm[2]) : 0;
+      const win = /^G/i.test(String(res || '').trim()) ? 1 : 0;
+      const syntheticRow = [dt, opp, atVs === 'vs' ? 1 : 0, ms, os, win, eid];
+      const backLbl = shortName(ps.name) + ' profiline dön';
+      const backFn = () => {
+        modalBackFn = ps.prevBackFn || null;
+        openPlayerModal(ps.pid, ps.name, ps.team, ps.pos, ps.backLabel);
+      };
+      lastOpenedGame = { eid, bt: ps.team, row: syntheticRow, customBackLabel: backLbl, customBackFn: backFn };
+      openGameBoxModal(eid, ps.team, syntheticRow, backLbl, backFn);
+    }
+    return;
+  }
   const gRow = e.target.closest('[data-gidx]');
   if (gRow) {
     const bt = gRow.dataset.gteam || activeTeamModalCode || '';
@@ -2253,7 +2282,7 @@ modal.addEventListener('click', e => {
     } else if (origin === 'game' && lastOpenedGame) {
       const lg = lastOpenedGame;
       stopLiveModalPoll();
-      modalBackFn = () => lg.isLive ? openLiveGameModal(lg.eid) : openGameBoxModal(lg.eid, lg.bt, lg.row);
+      modalBackFn = () => lg.isLive ? openLiveGameModal(lg.eid) : openGameBoxModal(lg.eid, lg.bt, lg.row, lg.customBackLabel, lg.customBackFn);
       backLabel = lg.isLive ? 'Canlı maça dön' : 'Maç box score’una dön';
     } else {
       modalBackFn = null;

@@ -2121,7 +2121,7 @@ def update_player_history(existing_phist, prev_games, det_list, now_tr: datetime
                 name = c[0]
                 hid = c[12] if len(c) > 12 and c[12] else ""
                 key = hid or name
-                entry = [date_lbl, at_vs, opp, res, c[1], c[2], c[3], c[4], c[5], c[6], c[8], c[9]]
+                entry = [date_lbl, at_vs, opp, res, c[1], c[2], c[3], c[4], c[5], c[6], c[8], c[9], c[7]]
                 lst = phist.get(key, [])
                 if not any(x[0] == date_lbl and x[2] == opp for x in lst):
                     lst.insert(0, entry)
