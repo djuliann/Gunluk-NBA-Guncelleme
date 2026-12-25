@@ -391,7 +391,7 @@ header{flex-wrap:nowrap;align-items:center;gap:10px}
 
 @keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
 @keyframes scoreBump{0%{background:#52d3a044;color:#52d3a0;transform:scale(1.18)}100%{background:transparent;transform:scale(1)}}
-.sb-live{border:1.5px solid #ff4d5e99;box-shadow:0 0 18px #ff4d5e24}
+.sb[data-live-eid],.sb[data-live-pair]{cursor:pointer;transition:transform .2s cubic-bezier(.3,2,.5,1)}.sb[data-live-eid]:hover,.sb[data-live-pair]:hover{transform:scale(1.015)}.sb-live{border:1.5px solid #ff4d5e99;box-shadow:0 0 18px #ff4d5e24}
 .live-top{display:flex;align-items:center;gap:7px;margin-bottom:4px;flex-wrap:wrap}
 .live-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;background:#ff4d5e26;color:#ff6b78;border:1px solid #ff4d5e66;font-size:10.5px;font-weight:800;letter-spacing:.45px;line-height:1.3}
 .live-dot{width:6px;height:6px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 8px #ff4d5e;display:inline-block;animation:livePulse 1.2s ease-in-out infinite}
@@ -941,29 +941,34 @@ function nbaView() {
         return `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${pills}</div>` : ''}</button>`;
       }).join('')
     : '<p class="box">Veriler yükleniyor…</p>';
+  const tmLiveBtn = a => {
+    const wl = wlOf(a);
+    return `<button type="button" class="tbtn" data-team="${esc(a)}" title="${esc(TN[a] || a)} sezon maçları">${tlogo(a)}<span class="tm-txt"><span class="tm-main"><b>${esc(a)}</b> <small>${TN[a] || ''}</small></span>${wl ? `<span class="wl">${esc(wl)}</span>` : ''}</span></button>`;
+  };
   const liveBoard = g => {
     const aq = (g.a.q && g.a.q.length) ? g.a.q : (g.a.score !== '' ? [Number(g.a.score) || 0] : []);
     const hq = (g.h.q && g.h.q.length) ? g.h.q : (g.h.score !== '' ? [Number(g.h.score) || 0] : []);
     const cols = Math.max(aq.length, hq.length, 4);
     const aTot = g.a.score !== '' && g.a.score != null ? Number(g.a.score) : sum(aq);
     const hTot = g.h.score !== '' && g.h.score != null ? Number(g.h.score) : sum(hq);
-    const bm = g.id && liveScoreBumps[g.id];
+    const bm = (g.id && liveScoreBumps[g.id]) || liveScoreBumps[g.a.ab + '@' + g.h.ab];
     const nowB = Date.now();
     const aBump = bm && bm.aAt && (nowB - bm.aAt < 3500);
     const hBump = bm && bm.hAt && (nowB - bm.hAt < 3500);
     const mkLiveRow = (ab, q, tot, win, bumped) => {
       const cells = [];
       for (let i = 0; i < cols; i++) cells.push(`<td class="q">${i < q.length ? (+q[i]) : '-'}</td>`);
-      return `<tr class="${win ? 'win' : ''}"><td>${tm(ab)}</td>${cells.join('')}<th><span class="${bumped ? 'score-bump' : ''}">${tot}</span></th></tr>`;
+      return `<tr class="${win ? 'win' : ''}"><td>${tmLiveBtn(ab)}</td>${cells.join('')}<th><span class="${bumped ? 'score-bump' : ''}">${tot}</span></th></tr>`;
     };
     return `<table>${qHeader(cols)}${mkLiveRow(g.a.ab, aq, aTot, aTot >= hTot, aBump)}${mkLiveRow(g.h.ab, hq, hTot, hTot >= aTot, hBump)}</table>`;
   };
   const liveCard = g => {
     const clkTxt = fmtLiveClock(g.st, g.clk, g.per);
     const tv = tvBadgesHtml(g.a.ab, g.h.ab);
-    const eidAttr = g.id ? ` data-live-eid="${esc(g.id)}"` : '';
+    const pairKey = g.a.ab + '@' + g.h.ab;
+    const eidAttr = (g.id ? ` data-live-eid="${esc(g.id)}"` : '') + ` data-live-pair="${esc(pairKey)}"`;
     const lastHtml = g.lastPlay ? `<div class="live-last">🏀 ${esc(g.lastPlay)}</div>` : '';
-    return `<button class="box sb sb-live"${eidAttr}><div class="live-top"><span class="live-badge"><i class="live-dot"></i>CANLI</span><span class="live-clk">${esc(clkTxt)}</span><small style="margin-left:auto">Canlı takip ›</small></div>${liveBoard(g)}${lastHtml}${tv}</button>`;
+    return `<div class="box sb sb-live" role="button" tabindex="0"${eidAttr}><div class="live-top"><span class="live-badge"><i class="live-dot"></i>CANLI</span><span class="live-clk">${esc(clkTxt)}</span><small style="margin-left:auto">Canlı takip ›</small></div>${liveBoard(g)}${lastHtml}${tv}</div>`;
   };
   const fixCard = g => {
     if (g.st.state === 'in') return liveCard(g);
@@ -982,7 +987,7 @@ function nbaView() {
       return `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(prevList[i])}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${mvpPillsHtml(dt, true)}</div>` : ''}</button>`;
     }
     if (g.st.state === 'post' && g.id) {
-      return `<button class="box sb" data-live-eid="${esc(g.id)}"><small>Maç sonu, istatistikler ›</small>${liveBoard(g)}</button>`;
+      return `<div class="box sb" role="button" tabindex="0" data-live-eid="${esc(g.id)}" data-live-pair="${esc(g.a.ab + '@' + g.h.ab)}"><small>Maç sonu, istatistikler ›</small>${liveBoard(g)}</div>`;
     }
     return fixCard(g);
   };
@@ -1002,7 +1007,7 @@ function nbaView() {
 
   return `<header><div class="hd-left"><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></div><div class="court-stage" id="courtStage" title="Klasik NBA anları · Sonraki sahne için dokun"><canvas id="courtCanvas" width="160" height="80"></canvas><span class="cs-cap" id="courtCap">LILLARD '19</span><span class="cs-clk" id="courtClk">0.0</span></div></header>`
     + (SLATES
-      ? sectionWrap('prev', 'Son maçlar', (() => { const lc = SLATES.son.games.filter(x => x.st.state === 'in').length; return SLATES.son.games.length + ' maç' + (lc ? ' · ' + lc + ' canlı' : ''); })(), `${liveFetchFailed && SLATES.son.games.some(x => x.st.state === 'pre' && Date.now() >= x.tip.getTime()) ? '<p class="sub">Canlı skor için ESPN bağlantısı engellenmiş görünüyor — tarayıcı kalkanını/reklam engelleyiciyi bu sitede kapatıp sayfayı yenile.</p>' : ''}<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
+      ? sectionWrap('prev', 'Son maçlar', (() => { const lc = SLATES.son.games.filter(x => x.st.state === 'in').length; return SLATES.son.games.length + ' maç' + (lc ? ' · ' + lc + ' canlı' : ''); })(), `${liveFetchFailed && SLATES.son.games.some(x => x.st.state === 'in' || (x.st.state === 'pre' && Date.now() >= x.tip.getTime())) ? '<p class="sub">Canlı skor bağlantısı şu an engelleniyor — tarayıcı kalkanını/reklam engelleyiciyi kapatıp sayfayı yenileyebilirsin.</p>' : ''}<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
       : sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`))
     + (SLATES && SLATES.next
       ? sectionWrap('next', 'Sıradaki maçlar, ' + gunAdi(dayIn(SLATES.next.games[0].tip, 'Europe/Istanbul')), SLATES.next.games.length + ' maç', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${SLATES.next.games.map(fixCard).join('')}</div>`)
@@ -1823,36 +1828,79 @@ function stopLiveModalPoll() {
   activeLiveBox = null;
   if (liveModalTimer) { clearInterval(liveModalTimer); liveModalTimer = null; }
 }
-async function openLiveGameModal(eid, silent) {
-  if (!eid) return;
+async function espnFetchJson(url) {
+  // 1. Doğrudan temiz ESPN isteği (ekstra header/parametre olmadan)
+  try {
+    const r = await fetch(url);
+    if (r.ok) {
+      const d = await r.json();
+      if (d && typeof d === 'object') return d;
+    }
+  } catch (e) {}
+  // 2. Brave Kalkanı / reklam engelleyici ESPN'i engellerse yedek CORS yansısı
+  const mirrors = [
+    'https://corsproxy.io/?url=' + encodeURIComponent(url),
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent(url)
+  ];
+  for (let i = 0; i < mirrors.length; i++) {
+    try {
+      const r = await fetch(mirrors[i]);
+      if (r.ok) {
+        const d = await r.json();
+        if (d && typeof d === 'object' && (d.events || d.header || d.boxscore)) return d;
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function openLiveGameModal(eid, silent, pairKey) {
+  let resolvedEid = String(eid || '').trim();
+  const trackKey = resolvedEid || pairKey || '';
+  if (!trackKey) return;
   activeTeamModalCode = '';
   modalBackFn = null;
-  lastOpenedGame = { eid, bt: '', row: null, isLive: true };
-  const wasSame = activeLiveModalEid === eid;
+  lastOpenedGame = { eid: resolvedEid, pair: pairKey || '', bt: '', row: null, isLive: true };
+  const wasSame = activeLiveModalEid === trackKey;
   if (!silent && !wasSame) {
     stopLiveModalPoll();
     liveModalTab = 'ozet';
     livePbpPeriod = 0;
-    activeLiveModalEid = eid;
-    renderGameBoxModal(null, '', true, '', eid);
+    activeLiveModalEid = trackKey;
+    renderGameBoxModal(null, '', true, '', trackKey);
     if (!modal.open) modal.showModal();
   } else {
-    activeLiveModalEid = eid;
+    activeLiveModalEid = trackKey;
   }
   try {
-    const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + encodeURIComponent(eid) + '&t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) throw new Error('Canlı veri alınamadı');
-    const d = await r.json();
+    // Eğer kart DATA.fikstur'dan geldiği için ID boşsa, canlı scoreboard'dan eşleşen maçın ID'sini bul
+    if (!resolvedEid && pairKey) {
+      const sb = await espnFetchJson('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard');
+      if (sb && Array.isArray(sb.events)) {
+        for (let i = 0; i < sb.events.length; i++) {
+          const p = parseEspnScoreboardEvent(sb.events[i]);
+          if (p && p.id && (p.a.ab + '@' + p.h.ab === pairKey || p.h.ab + '@' + p.a.ab === pairKey)) {
+            resolvedEid = p.id;
+            break;
+          }
+        }
+      }
+    }
+    if (!resolvedEid) throw new Error('Maç ID bulunamadı');
+    activeLiveModalEid = resolvedEid;
+    lastOpenedGame.eid = resolvedEid;
+    const d = await espnFetchJson('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + encodeURIComponent(resolvedEid));
+    if (!d) throw new Error('Canlı veri alınamadı');
     const box = parseEspnSummaryToBox(d);
-    recordScoreBump(eid, box.awayTotal, box.homeTotal);
+    recordScoreBump(resolvedEid, box.awayTotal, box.homeTotal);
     activeLiveBox = box;
-    if (box.state === 'post') gameBoxCache[eid] = box;
-    if (modal.open && activeLiveModalEid === eid) {
-      renderGameBoxModal(box, '', false, '', eid);
+    if (box.state === 'post') gameBoxCache[resolvedEid] = box;
+    if (modal.open && activeLiveModalEid === resolvedEid) {
+      renderGameBoxModal(box, '', false, '', resolvedEid);
       if (box.state === 'in' && !liveModalTimer) {
         liveModalTimer = setInterval(() => {
-          if (!document.hidden && modal.open && activeLiveModalEid === eid) {
-            openLiveGameModal(eid, true);
+          if (!document.hidden && modal.open && activeLiveModalEid === resolvedEid) {
+            openLiveGameModal(resolvedEid, true, pairKey);
           }
         }, 8000);
       } else if (box.state !== 'in' && liveModalTimer) {
@@ -1861,8 +1909,8 @@ async function openLiveGameModal(eid, silent) {
       }
     }
   } catch (e) {
-    if (!silent && modal.open && activeLiveModalEid === eid) {
-      renderGameBoxModal(null, '', false, 'Canlı maç verisi şu an ESPN üzerinden alınamadı. Tarayıcı kalkanını kapatıp tekrar dene.', eid);
+    if (!silent && modal.open && (activeLiveModalEid === resolvedEid || activeLiveModalEid === trackKey)) {
+      renderGameBoxModal(null, '', false, 'Canlı maç verisi şu an alınamadı. Tarayıcı kalkanını bu sitede kapatıp tekrar dene.', resolvedEid || trackKey);
     }
   }
 }
@@ -2176,9 +2224,9 @@ main.addEventListener('click', e => {
     openTeamModal(tmEl.dataset.team);
     return;
   }
-  const liveEl = e.target.closest('[data-live-eid]');
+  const liveEl = e.target.closest('[data-live-eid],[data-live-pair]');
   if (liveEl) {
-    openLiveGameModal(liveEl.dataset.liveEid);
+    openLiveGameModal(liveEl.dataset.liveEid || '', false, liveEl.dataset.livePair || '');
     return;
   }
   const t = e.target.closest('[data-gm]');
@@ -2369,28 +2417,17 @@ async function loadSlates() {
   const D = activeDay();
   slateAt = Date.now();
   try {
-    // Her gün ayrı ayrı yakalanır: tek bir gün hata verse bile diğer günler ve canlı skorlar kaybolmaz
-    const nowTs = Date.now();
     const hasLocalFix = Array.isArray(DATA.fikstur) && DATA.fikstur.length > 0;
     const offsets = hasLocalFix ? [-1, 0, 1] : Array.from({ length: 17 }, (_, k) => k - 8);
-    const dayPromises = offsets.map(off => {
-      const ds = addDays(D, off).replace(/-/g, '');
-      const isNear = Math.abs(off) <= 1;
-      const url = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + ds + (isNear ? '&t=' + nowTs : '');
-      return fetch(url, isNear ? { cache: 'no-store' } : undefined)
-        .then(r => r.ok ? r.json() : null)
-        .catch(() => null);
-    });
-    // Canlı varsayılan scoreboard (günün aktif maçları için en güncel kaynak)
-    const liveDefPromise = fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?t=' + nowTs, { cache: 'no-store' })
-      .then(r => r.ok ? r.json() : null)
-      .catch(() => null);
-
-    const results = await Promise.all([...dayPromises, liveDefPromise]);
+    const urls = [
+      'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard',
+      ...offsets.map(off => 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, off).replace(/-/g, ''))
+    ];
+    const results = await Promise.all(urls.map(u => espnFetchJson(u)));
     const valid = results.filter(x => x && Array.isArray(x.events));
     liveFetchFailed = valid.length === 0;
 
-    // Canlı ESPN olaylarını ID veya (tarih + eşleşme) bazında birleştir; eksikse DATA.fikstur ile tamamla
+    // Canlı ESPN olaylarını birleştir; eksik günleri DATA.fikstur ile tamamla
     const evMap = new Map();
     const putEv = (ev, overwrite) => {
       const parsed = parseEspnScoreboardEvent(ev);
@@ -2418,10 +2455,6 @@ async function loadSlates() {
     SLATES = { son: list[i], next: list[i + 1] || null };
     slateDay = D;
     render();
-    if (!liveFetchFailed && shouldPollLive()) {
-      const needNow = (SLATES.son.games || []).some(g => g.st.state === 'pre' && Date.now() >= g.tip.getTime());
-      if (needNow) refreshLiveSlates();
-    }
   } catch (e) {}
 }
 
@@ -2431,16 +2464,11 @@ async function refreshLiveSlates() {
   const nowTs = Date.now();
   try {
     const urls = [
-      'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?t=' + nowTs,
-      ...[addDays(D, -1), D, addDays(D, 1)].map(ds =>
-        'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + ds.replace(/-/g, '') + '&t=' + nowTs
-      )
+      'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard',
+      'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + D.replace(/-/g, ''),
+      'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, -1).replace(/-/g, '')
     ];
-    const res = await Promise.all(urls.map(u =>
-      fetch(u, { cache: 'no-store' })
-        .then(r => r.ok ? r.json() : null)
-        .catch(() => null)
-    ));
+    const res = await Promise.all(urls.map(u => espnFetchJson(u)));
     const valid = res.filter(x => x && Array.isArray(x.events));
     liveFetchFailed = valid.length === 0;
     if (!valid.length) return;
@@ -2471,7 +2499,7 @@ async function refreshLiveSlates() {
         if (p.id) g.id = p.id;
         const prevSig = `${g.st && g.st.state}|${g.clk}|${g.per}|${g.a && g.a.score}|${g.h && g.h.score}|${g.lastPlay || ''}`;
         const nextSig = `${p.st && p.st.state}|${p.clk}|${p.per}|${p.a && p.a.score}|${p.h && p.h.score}|${p.lastPlay || ''}`;
-        if (g.id) recordScoreBump(g.id, p.a.score, p.h.score);
+        recordScoreBump(g.id || (g.a.ab + '@' + g.h.ab), p.a.score, p.h.score);
         g.st = p.st;
         g.clk = p.clk;
         g.per = p.per;
