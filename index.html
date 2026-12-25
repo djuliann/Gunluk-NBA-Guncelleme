@@ -1570,7 +1570,8 @@ function renderGameBoxModal(box, backTeamCode, loading, err, liveEid) {
     return;
   }
   if (!box) {
-    modal.innerHTML = `<div class="m-head"><div class="m-title"><h3>Maç Box Score</h3></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backBtn}<p class="m-msg">${esc(err || 'Bu maç için box score verisi alınamadı.')}</p>`;
+    const retryHtml = liveEid ? `<div style="text-align:center;margin-top:8px"><button class="pill" data-liveretry="${esc(liveEid)}">↻ Tekrar Dene</button></div>` : '';
+    modal.innerHTML = `<div class="m-head"><div class="m-title"><h3>Maç Box Score</h3></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backBtn}<p class="m-msg">${esc(err || 'Bu maç için box score verisi alınamadı.')}</p>${retryHtml}`;
     return;
   }
 
@@ -1828,29 +1829,50 @@ function stopLiveModalPoll() {
   activeLiveBox = null;
   if (liveModalTimer) { clearInterval(liveModalTimer); liveModalTimer = null; }
 }
-async function espnFetchJson(url) {
-  // 1. Doğrudan temiz ESPN isteği (ekstra header/parametre olmadan)
+let espnBestTransport = 0;
+let lastLiveErr = '';
+
+async function fetchJsonWithTimeout(url, ms) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
   try {
-    const r = await fetch(url);
-    if (r.ok) {
-      const d = await r.json();
-      if (d && typeof d === 'object') return d;
-    }
-  } catch (e) {}
-  // 2. Brave Kalkanı / reklam engelleyici ESPN'i engellerse yedek CORS yansısı
-  const mirrors = [
-    'https://corsproxy.io/?url=' + encodeURIComponent(url),
-    'https://api.allorigins.win/raw?url=' + encodeURIComponent(url)
-  ];
-  for (let i = 0; i < mirrors.length; i++) {
-    try {
-      const r = await fetch(mirrors[i]);
-      if (r.ok) {
-        const d = await r.json();
-        if (d && typeof d === 'object' && (d.events || d.header || d.boxscore)) return d;
-      }
-    } catch (e) {}
+    const r = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally {
+    if (tid) clearTimeout(tid);
   }
+}
+
+async function espnFetchJson(url) {
+  const transports = [
+    async u => fetchJsonWithTimeout(u, 5500),
+    async u => fetchJsonWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u), 7000),
+    async u => {
+      const w = await fetchJsonWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(u), 7000);
+      if (w && typeof w.contents === 'string') return JSON.parse(w.contents);
+      throw new Error('allorigins boş');
+    },
+    async u => fetchJsonWithTimeout('https://api.cors.lol/?url=' + encodeURIComponent(u), 7000),
+    async u => fetchJsonWithTimeout('https://corsproxy.io/?url=' + encodeURIComponent(u), 6000)
+  ];
+  const order = [espnBestTransport, ...transports.map((_, i) => i).filter(i => i !== espnBestTransport)];
+  const errs = [];
+  for (let oi = 0; oi < order.length; oi++) {
+    const idx = order[oi];
+    try {
+      const d = await transports[idx](url);
+      if (d && typeof d === 'object' && (d.events || d.header || d.boxscore || d.leagues)) {
+        espnBestTransport = idx;
+        lastLiveErr = '';
+        return d;
+      }
+      errs.push('T' + idx + ':boş');
+    } catch (e) {
+      errs.push('T' + idx + ':' + (e && e.name === 'AbortError' ? 'zaman aşımı' : ((e && e.message) || 'engellendi')));
+    }
+  }
+  lastLiveErr = errs.slice(0, 3).join(' · ');
   return null;
 }
 
@@ -1873,7 +1895,7 @@ async function openLiveGameModal(eid, silent, pairKey) {
     activeLiveModalEid = trackKey;
   }
   try {
-    // Eğer kart DATA.fikstur'dan geldiği için ID boşsa, canlı scoreboard'dan eşleşen maçın ID'sini bul
+    // Kartta ID yoksa canlı scoreboard'dan eşleşen maçın ID'sini bul
     if (!resolvedEid && pairKey) {
       const sb = await espnFetchJson('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard');
       if (sb && Array.isArray(sb.events)) {
@@ -1886,11 +1908,11 @@ async function openLiveGameModal(eid, silent, pairKey) {
         }
       }
     }
-    if (!resolvedEid) throw new Error('Maç ID bulunamadı');
+    if (!resolvedEid) throw new Error('Maç ID alınamadı' + (lastLiveErr ? ' (' + lastLiveErr + ')' : ''));
     activeLiveModalEid = resolvedEid;
     lastOpenedGame.eid = resolvedEid;
     const d = await espnFetchJson('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + encodeURIComponent(resolvedEid));
-    if (!d) throw new Error('Canlı veri alınamadı');
+    if (!d) throw new Error('Özet verisi alınamadı' + (lastLiveErr ? ' (' + lastLiveErr + ')' : ''));
     const box = parseEspnSummaryToBox(d);
     recordScoreBump(resolvedEid, box.awayTotal, box.homeTotal);
     activeLiveBox = box;
@@ -1910,7 +1932,14 @@ async function openLiveGameModal(eid, silent, pairKey) {
     }
   } catch (e) {
     if (!silent && modal.open && (activeLiveModalEid === resolvedEid || activeLiveModalEid === trackKey)) {
-      renderGameBoxModal(null, '', false, 'Canlı maç verisi şu an alınamadı. Tarayıcı kalkanını bu sitede kapatıp tekrar dene.', resolvedEid || trackKey);
+      const detail = (e && e.message) ? (' [' + e.message + ']') : '';
+      renderGameBoxModal(
+        null,
+        '',
+        false,
+        'Canlı maç verisi şu an alınamadı. Brave kullanıyorsan adres çubuğundaki Aslan (Kalkan) simgesinden bu site için kalkanı kapatıp tekrar dene.' + detail,
+        resolvedEid || trackKey
+      );
     }
   }
 }
@@ -2146,6 +2175,14 @@ modal.addEventListener('click', e => {
   const refBtn = e.target.closest('[data-liverefresh]');
   if (refBtn) {
     openLiveGameModal(refBtn.dataset.liverefresh, true);
+    return;
+  }
+  const retryBtn = e.target.closest('[data-liveretry]');
+  if (retryBtn) {
+    const k = retryBtn.dataset.liveretry;
+    const isPair = k.includes('@');
+    stopLiveModalPoll();
+    openLiveGameModal(isPair ? '' : k, false, isPair ? k : (lastOpenedGame && lastOpenedGame.pair) || '');
     return;
   }
   const tabBtn = e.target.closest('[data-ltab]');
