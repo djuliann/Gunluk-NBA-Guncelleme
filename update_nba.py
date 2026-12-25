@@ -361,6 +361,7 @@ def fetch_depth_positions(team_map):
 
 AGES = {}
 BORN = {}
+JERSEYS = {}
 COACHES = {}
 
 
@@ -776,6 +777,9 @@ def fetch_rosters_bio(team_map, depth_by_id, depth_by_name, fallback_bio=None, e
                     AGES[pid] = a.get("age")
                 if a.get("dateOfBirth"):
                     BORN[pid] = str(a["dateOfBirth"])[:10]
+                jnum = str(a.get("jersey") or "").strip()
+                if jnum:
+                    JERSEYS[pid] = jnum
                 entries.append((pid, nm, [pos, h_cm, w_kg, code]))
             return True, code, entries
         except Exception as exc:
@@ -2490,6 +2494,7 @@ def main():
         "bio": bio_map,
         "ages": {**existing.get("ages", {}), **AGES},
         "born": {**existing.get("born", {}), **BORN},
+        "jerseys": {**existing.get("jerseys", {}), **JERSEYS},
         "coaches": {
             **existing.get("coaches", {}),
             **{
@@ -2511,4 +2516,21 @@ def main():
 
     _c_all = payload.get('coaches', {})
     _c_missing = [f"{k}:{v[0]}" for k, v in _c_all.items() if not v[1]]
-   
+    print(f"Koç fotoğrafı: {sum(1 for c in _c_all.values() if c[1])}/{len(_c_all)}" + (f" | Eksik: {', '.join(_c_missing)}" if _c_missing else " (Tamam!)"))
+
+    with open("nba-data.json", "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
+
+    print(
+        f"Updated nba-data.json: {len(payload['prev'])} prev games, "
+        f"{len(payload['next'].split(',')) if payload['next'] else 0} upcoming, "
+        f"{len(payload['trTv'])} TR broadcasts, "
+        f"{len(payload['injuries']['daily'])} daily / {len(payload['injuries']['stars'])} star injuries, "
+        f"{len(payload['boxes'])} cached boxes, "
+        f"{len(payload['news'])} news items."
+    )
+
+
+if __name__ == "__main__":
+    main()

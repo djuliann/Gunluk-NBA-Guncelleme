@@ -466,6 +466,10 @@ header{flex-wrap:nowrap;align-items:center;gap:10px}
 .g-tab{padding:6px 8px;font-size:12px}
 .gl-pl .pimg{width:26px;height:26px}
 }
+
+.jnum{display:inline-block;font-size:11px;font-weight:800;padding:1px 5px;border-radius:6px;background:color-mix(in srgb,var(--line) 55%,transparent);color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.3;margin-right:4px;vertical-align:middle}
+.m-title h3 .jnum{font-size:14px;padding:2px 8px;margin-right:6px;background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ac)}
+.p-card-meta .jnum{font-size:10px;padding:0 5px;margin-right:2px}
 </style>
 </head>
 <body>
@@ -631,6 +635,16 @@ function boxStatCell(v, j, isTopPts) {
 function posTag(p) {
   return p ? `<span class="pos-tag">${esc(p)}</span>` : '';
 }
+const jerseyCache = {};
+function jerseyOf(pid) {
+  if (!pid) return '';
+  const k = String(pid);
+  return jerseyCache[k] || (DATA.jerseys && DATA.jerseys[k]) || '';
+}
+function jTag(pid) {
+  const j = jerseyOf(pid);
+  return j ? `<span class="jnum">#${esc(j)}</span>` : '';
+}
 function norm5Pos(raw, hCm) {
   const p = String(raw || '').trim().toUpperCase();
   if (p === 'PG' || p === 'SG' || p === 'SF' || p === 'PF' || p === 'C') return p;
@@ -768,7 +782,7 @@ function renderInjuryCards(rows, emptyMsg) {
     const b = (DATA.bio && pid) ? DATA.bio[pid] : null;
     const p5 = norm5Pos(pos || (b ? b[0] : ''), b ? b[1] : 0);
     const stLabel = statusKey === 'out' ? 'OUT' : 'Day to Day';
-    return `<button class="inj-row" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri">${phead(pid)}<div class="inj-info"><div class="inj-top"><span>${esc(name)}</span>${posTag(p5)}</div><div class="inj-sub">${team ? tlogo(team) : ''}<span>${esc(team)}</span><span class="inj-type">${injIcon(icon)}<span>${esc(type)}</span></span></div></div><div class="inj-right"><span class="inj-st ${statusKey === 'out' ? 'out' : 'dtd'}">${esc(stLabel)}</span><span class="inj-ret">Dönüş: ${esc(ret || 'Belirsiz')}</span></div></button>`;
+    return `<button class="inj-row" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri">${phead(pid)}<div class="inj-info"><div class="inj-top">${jTag(pid)}<span>${esc(name)}</span>${posTag(p5)}</div><div class="inj-sub">${team ? tlogo(team) : ''}<span>${esc(team)}</span><span class="inj-type">${injIcon(icon)}<span>${esc(type)}</span></span></div></div><div class="inj-right"><span class="inj-st ${statusKey === 'out' ? 'out' : 'dtd'}">${esc(stLabel)}</span><span class="inj-ret">Dönüş: ${esc(ret || 'Belirsiz')}</span></div></button>`;
   }).join('')}</div>`;
 }
 
@@ -824,7 +838,7 @@ function shotRanking(t) {
   }).sort((x, y) => t === 'fg' ? y.diff - x.diff : y.adj - x.adj);
 }
 function shotBox(title, t) {
-  const items = shotRanking(t).slice(0, 5).map((r, i) => `<button class="ldr-row" data-pid="${esc(r.pid)}" data-pname="${esc(r.name)}" data-pteam="${esc(r.team)}" data-ppos="${esc(r.pos)}" title="Sezon istatistikleri"><span class="ldr-rk">${i + 1}</span>${phead(r.pid)}<span class="ldr-name">${esc(r.name)}${posTag(r.pos)}<small>${esc(r.team)} · %${(r.m / r.a * 100).toFixed(1)} · ${r.m}/${r.a}</small></span><span class="ldr-val">${t === 'fg' ? (r.diff >= 0 ? '+' : '') + r.diff.toFixed(1) : r.adj.toFixed(1)}</span></button>`).join('');
+  const items = shotRanking(t).slice(0, 5).map((r, i) => `<button class="ldr-row" data-pid="${esc(r.pid)}" data-pname="${esc(r.name)}" data-pteam="${esc(r.team)}" data-ppos="${esc(r.pos)}" title="Sezon istatistikleri"><span class="ldr-rk">${i + 1}</span>${phead(r.pid)}<span class="ldr-name">${jTag(r.pid)}${esc(r.name)}${posTag(r.pos)}<small>${esc(r.team)} · %${(r.m / r.a * 100).toFixed(1)} · ${r.m}/${r.a}</small></span><span class="ldr-val">${t === 'fg' ? (r.diff >= 0 ? '+' : '') + r.diff.toFixed(1) : r.adj.toFixed(1)}</span></button>`).join('');
   return items ? `<div class="ldr-box"><div class="ldr-head"><span>${title}</span><span>${t === 'fg' ? 'Mevki ort. farkı' : 'Gelişmiş %'}</span></div>${items}</div>` : '';
 }
 
@@ -836,7 +850,7 @@ function leadersHtml(ldr) {
       const [rk, pid, name, team, val, pos] = r;
       const b = (DATA.bio && pid) ? DATA.bio[pid] : null;
       const p5 = norm5Pos(pos || (b ? b[0] : ''), b ? b[1] : 0);
-      return `<button class="ldr-row" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri"><span class="ldr-rk">${rk}</span>${phead(pid)}<span class="ldr-name">${esc(name)}${posTag(p5)}<small>${esc(team)}</small></span><span class="ldr-val">${esc(val)}</span></button>`;
+      return `<button class="ldr-row" data-pid="${esc(pid)}" data-pname="${esc(name)}" data-pteam="${esc(team)}" data-ppos="${esc(p5)}" title="Sezon istatistikleri"><span class="ldr-rk">${rk}</span>${phead(pid)}<span class="ldr-name">${jTag(pid)}${esc(name)}${posTag(p5)}<small>${esc(team)}</small></span><span class="ldr-val">${esc(val)}</span></button>`;
     }).join('');
     return `<div class="ldr-box"><div class="ldr-head"><span>${title}</span><span>${abbr}</span></div>${items}</div>`;
   };
@@ -879,8 +893,8 @@ function nbaView() {
       const parts = String(v).split('/');
       return parts[1] ? `${esc(v)} <small>%${Math.round(parts[0] / parts[1] * 100) || 0}</small>` : esc(v);
     };
-    const cmpLabels = ['Saha içi','3 sayı','Serbest atış','Ribaund','Asist','Top kaybı','Top çalma','Blok','Boyalı alan'];
-    const cmp = cmpLabels.map((l, i) => `<tr><td>${pct(ts[0][i] != null ? ts[0][i] : '-')}</td><td>${l}</td><td>${pct(ts[1][i] != null ? ts[1][i] : '-')}</td></tr>`).join('');
+    const cmpOrder = [[0,'Saha içi'],[1,'3 sayı'],[2,'Serbest atış'],[3,'Ribaund'],[4,'Asist'],[6,'Top çalma'],[5,'Top kaybı'],[7,'Blok'],[8,'Boyalı alan']];
+    const cmp = cmpOrder.map(([i, l]) => `<tr><td>${pct(ts[0][i] != null ? ts[0][i] : '-')}</td><td>${l}</td><td>${pct(ts[1][i] != null ? ts[1][i] : '-')}</td></tr>`).join('');
     const hd = ['Oyuncu','DK','SAY','RİB','AST','TÇ','BLK','TK','Şut','3’lük','SA','+/-'];
     let mvpPhoto = '';
     let mvpTeam = '';
@@ -1124,7 +1138,7 @@ function renderPlayerCardHtml(r, code) {
     const shortInfo = [injType, injRet && injRet !== 'Belirsiz' ? injRet : ''].filter(Boolean).join(' · ');
     injHtml = `<div class="p-card-inj"><span class="med-ic" title="Sakat">✚</span><span class="inj-st ${injKey === 'out' ? 'out' : 'dtd'}">${esc(stLbl)}</span>${shortInfo ? `<span>${esc(shortInfo)}</span>` : ''}</div>`;
   }
-  return `<button class="p-card" data-pid="${esc(pid || '')}" data-pname="${esc(nm)}" data-pteam="${esc(code)}" data-ppos="${esc(pos)}" data-frommodal="team" title="Sezon istatistikleri"><div class="p-card-top">${phead(pid)}<div class="p-card-id"><div class="p-card-nm">${esc(nm)}</div><div class="p-card-meta">${posTag(pos)}${min && min !== '-' ? `<span>${esc(min)} dk</span>` : ''}</div></div></div><div class="p-card-st">${cardStat(pid, 5, 25, pts, 'SAY')}${cardStat(pid, 6, 10, reb, 'RİB')}${cardStat(pid, 7, 7.5, ast, 'AST')}</div>${injHtml}</button>`;
+  return `<button class="p-card" data-pid="${esc(pid || '')}" data-pname="${esc(nm)}" data-pteam="${esc(code)}" data-ppos="${esc(pos)}" data-frommodal="team" title="Sezon istatistikleri"><div class="p-card-top">${phead(pid)}<div class="p-card-id"><div class="p-card-nm">${esc(nm)}</div><div class="p-card-meta">${jTag(pid)}${posTag(pos)}${min && min !== '-' ? `<span>${esc(min)} dk</span>` : ''}</div></div></div><div class="p-card-st">${cardStat(pid, 5, 25, pts, 'SAY')}${cardStat(pid, 6, 10, reb, 'RİB')}${cardStat(pid, 7, 7.5, ast, 'AST')}</div>${injHtml}</button>`;
 }
 
 function renderTeamModal(code, loadingGames, errGames, loadingRoster) {
@@ -1247,6 +1261,7 @@ async function fetchTeamRosterLive(code) {
     const pid = String(a.id || '').trim();
     const nm = String(a.displayName || a.fullName || '').trim();
     if (!nm) return;
+    if (pid && a.jersey) jerseyCache[pid] = String(a.jersey).trim();
     const hCm = inToCm(a.height, a.displayHeight);
     const bioE = (DATA.bio && pid) ? DATA.bio[pid] : null;
     const pos = norm5Pos((bioE ? bioE[0] : '') || (a.position && a.position.abbreviation) || '', hCm || (bioE ? bioE[1] : 0));
@@ -1454,6 +1469,7 @@ function parseEspnSummaryToBox(d) {
       const nm = String(ath.displayName || '').trim();
       if (!nm) return;
       const pid = String(ath.id || '').trim();
+      if (pid && ath.jersey) jerseyCache[pid] = String(ath.jersey).trim();
       const bioE = (DATA.bio && pid) ? DATA.bio[pid] : null;
       const pos = norm5Pos((bioE ? bioE[0] : '') || (ath.position && ath.position.abbreviation) || '', bioE ? bioE[1] : 0);
       const rawSt = a.stats || [];
@@ -1605,8 +1621,8 @@ function renderGameBoxModal(box, backTeamCode, loading, err, liveEid) {
     const p = String(v).split('/');
     return p[1] ? `${esc(v)} <small>%${Math.round(p[0] / p[1] * 100) || 0}</small>` : esc(v);
   };
-  const cmpLabels = ['Saha içi','3 sayı','Serbest atış','Ribaund','Asist','Top kaybı','Top çalma','Blok','Boyalı alan'];
-  const cmpRows = cmpLabels.map((l, i) => `<tr><td>${pct(box.teamStats[0][i] ?? '-')}</td><td>${l}</td><td>${pct(box.teamStats[1][i] ?? '-')}</td></tr>`).join('');
+  const cmpOrder = [[0,'Saha içi'],[1,'3 sayı'],[2,'Serbest atış'],[3,'Ribaund'],[4,'Asist'],[6,'Top çalma'],[5,'Top kaybı'],[7,'Blok'],[8,'Boyalı alan']];
+  const cmpRows = cmpOrder.map(([i, l]) => `<tr><td>${pct(box.teamStats[0][i] ?? '-')}</td><td>${l}</td><td>${pct(box.teamStats[1][i] ?? '-')}</td></tr>`).join('');
 
   const hd = ['Oyuncu','DK','SAY','RİB','AST','TÇ','BLK','TK','Şut','3’lük','SA','+/-'];
   const renderTeamTable = (idx, tcode) => {
@@ -1711,7 +1727,7 @@ function renderGameBoxModal(box, backTeamCode, loading, err, liveEid) {
       }
       return { n: parseFloat(s) || 0, txt: s };
     };
-    const barsHtml = cmpLabels.map((l, i) => {
+    const barsHtml = cmpOrder.map(([i, l]) => {
       const va = parseVal(box.teamStats[0][i]);
       const vh = parseVal(box.teamStats[1][i]);
       const tot = (va.n + vh.n) || 1;
@@ -1957,6 +1973,8 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
   modal.classList.remove('wide');
   const backHtml = (modalBackFn && backLabel) ? `<button class="m-back" data-mback>‹ ${esc(backLabel)}</button>` : '';
   const bioChips = [];
+  const jNo = jerseyOf(pid) || (bio && bio.jersey) || '';
+  if (jNo) bioChips.push(`<div class="m-chip bio"><b>#${esc(jNo)}</b><small>Forma No</small></div>`);
   if (bio && bio.pos) bioChips.push(`<div class="m-chip bio"><b>${esc(bio.pos)}</b><small>Pozisyon</small></div>`);
   if (bio && bio.h) bioChips.push(`<div class="m-chip bio"><b>${bio.h} cm</b><small>Boy</small></div>`);
   const yas = (DATA.ages || {})[pid];
@@ -2043,7 +2061,7 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
   }
   const tCode = team || (bio && bio.team) || '';
   const subTeam = tCode ? `${tlogo(tCode)}<span>${esc(TN[tCode] || tCode)} · 2026–27 Sezonu</span>` : '2026–27 Sezonu';
-  modal.innerHTML = `<div class="m-head">${phead(pid)}<div class="m-title"><h3>${esc(name)}</h3><small>${subTeam}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backHtml}${body}`;
+  modal.innerHTML = `<div class="m-head">${phead(pid)}<div class="m-title"><h3>${jNo ? `<span class="jnum">#${esc(jNo)}</span>` : ''}${esc(name)}</h3><small>${subTeam}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backHtml}${body}`;
 }
 
 async function fetchPlayerBio(pid, base) {
@@ -2052,11 +2070,14 @@ async function fetchPlayerBio(pid, base) {
     if (!r.ok) return base;
     const d = await r.json();
     const a = d.athlete || d || {};
+    const jStr = String(a.jersey || '').trim();
+    if (jStr) jerseyCache[String(pid)] = jStr;
     const next = {
       pos: norm5Pos((a.position && a.position.abbreviation) || base.pos || '', inToCm(a.height, a.displayHeight) || base.h || 0),
       h: inToCm(a.height, a.displayHeight) || base.h || 0,
       w: lbsToKg(a.weight, a.displayWeight) || base.w || 0,
-      team: normCode((a.team && a.team.abbreviation) || base.team || '')
+      team: normCode((a.team && a.team.abbreviation) || base.team || ''),
+      jersey: jStr || base.jersey || ''
     };
     bioCache[pid] = next;
     return next;
@@ -2077,14 +2098,14 @@ async function openPlayerModal(pid, name, team, pos, backLabel) {
   if (playerCache[key]) {
     renderPlayerModal(pid, name, team, bio, playerCache[key], false, '', backLabel);
     if (!modal.open) modal.showModal();
-    if (!bio.h || !bio.w || !bio.pos) {
+    if (!bio.h || !bio.w || !bio.pos || !jerseyOf(pid)) {
       fetchPlayerBio(pid, bio).then(b => { if (b && modal.open) renderPlayerModal(pid, name, team, b, playerCache[key], false, '', backLabel); });
     }
     return;
   }
   renderPlayerModal(pid, name, team, bio, null, true, '', backLabel);
   if (!modal.open) modal.showModal();
-  const bioPromise = (!bio.h || !bio.w || !bio.pos) ? fetchPlayerBio(pid, bio) : Promise.resolve(bio);
+  const bioPromise = (!bio.h || !bio.w || !bio.pos || !jerseyOf(pid)) ? fetchPlayerBio(pid, bio) : Promise.resolve(bio);
   try {
     const results = await Promise.all([
       fetch('https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/' + encodeURIComponent(pid) + '/gamelog'),
