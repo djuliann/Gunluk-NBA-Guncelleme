@@ -1183,7 +1183,7 @@ function renderTeamModal(code, loadingGames, errGames, loadingRoster) {
 
 async function fetchTeamScheduleLive(code) {
   const tid = ESPN_TID[code] || LG_FB[code] || code.toLowerCase();
-  const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + tid + '/schedule?seasontype=2');
+  const r = await fetch('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + tid + '/schedule?seasontype=2');
   if (!r.ok) throw new Error('Veri alınamadı');
   const d = await r.json();
   const list = [];
@@ -1225,7 +1225,7 @@ async function fetchTeamScheduleLive(code) {
 
 async function fetchTeamRosterLive(code) {
   const tid = ESPN_TID[code] || LG_FB[code] || code.toLowerCase();
-  const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + tid + '/roster');
+  const r = await fetch('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + tid + '/roster');
   if (!r.ok) throw new Error('Kadro alınamadı');
   const d = await r.json();
   const raw = d.athletes || [];
@@ -1785,7 +1785,7 @@ async function openGameBoxModal(eid, backTeamCode, gameRow) {
       if (modal.open) renderGameBoxModal(gameBoxCache[resolvedEid], backTeamCode, false, '');
       return;
     }
-    const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + encodeURIComponent(resolvedEid));
+    const r = await fetch('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + encodeURIComponent(resolvedEid));
     if (!r.ok) throw new Error('Maç verisi alınamadı');
     const d = await r.json();
     const box = parseEspnSummaryToBox(d);
@@ -1845,23 +1845,25 @@ async function fetchJsonWithTimeout(url, ms) {
 }
 
 async function espnFetchJson(url) {
+  const webUrl = url.replace('://site.api.espn.com/', '://site.web.api.espn.com/');
+  const apiUrl = url.replace('://site.web.api.espn.com/', '://site.api.espn.com/');
   const transports = [
-    async u => fetchJsonWithTimeout(u, 5500),
-    async u => fetchJsonWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u), 7000),
-    async u => {
-      const w = await fetchJsonWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(u), 7000);
+    async () => fetchJsonWithTimeout(webUrl, 6000),
+    async () => fetchJsonWithTimeout(apiUrl, 5000),
+    async () => {
+      const w = await fetchJsonWithTimeout('https://api.allorigins.win/get?url=' + encodeURIComponent(webUrl), 9000);
       if (w && typeof w.contents === 'string') return JSON.parse(w.contents);
       throw new Error('allorigins boş');
     },
-    async u => fetchJsonWithTimeout('https://api.cors.lol/?url=' + encodeURIComponent(u), 7000),
-    async u => fetchJsonWithTimeout('https://corsproxy.io/?url=' + encodeURIComponent(u), 6000)
+    async () => fetchJsonWithTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(webUrl), 7000),
+    async () => fetchJsonWithTimeout('https://api.cors.lol/?url=' + encodeURIComponent(webUrl), 7000)
   ];
   const order = [espnBestTransport, ...transports.map((_, i) => i).filter(i => i !== espnBestTransport)];
   const errs = [];
   for (let oi = 0; oi < order.length; oi++) {
     const idx = order[oi];
     try {
-      const d = await transports[idx](url);
+      const d = await transports[idx]();
       if (d && typeof d === 'object' && (d.events || d.header || d.boxscore || d.leagues)) {
         espnBestTransport = idx;
         lastLiveErr = '';
@@ -1872,7 +1874,7 @@ async function espnFetchJson(url) {
       errs.push('T' + idx + ':' + (e && e.name === 'AbortError' ? 'zaman aşımı' : ((e && e.message) || 'engellendi')));
     }
   }
-  lastLiveErr = errs.slice(0, 3).join(' · ');
+  lastLiveErr = errs.join(' · ');
   return null;
 }
 
@@ -1897,7 +1899,7 @@ async function openLiveGameModal(eid, silent, pairKey) {
   try {
     // Kartta ID yoksa canlı scoreboard'dan eşleşen maçın ID'sini bul
     if (!resolvedEid && pairKey) {
-      const sb = await espnFetchJson('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard');
+      const sb = await espnFetchJson('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard');
       if (sb && Array.isArray(sb.events)) {
         for (let i = 0; i < sb.events.length; i++) {
           const p = parseEspnScoreboardEvent(sb.events[i]);
@@ -1911,7 +1913,7 @@ async function openLiveGameModal(eid, silent, pairKey) {
     if (!resolvedEid) throw new Error('Maç ID alınamadı' + (lastLiveErr ? ' (' + lastLiveErr + ')' : ''));
     activeLiveModalEid = resolvedEid;
     lastOpenedGame.eid = resolvedEid;
-    const d = await espnFetchJson('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + encodeURIComponent(resolvedEid));
+    const d = await espnFetchJson('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + encodeURIComponent(resolvedEid));
     if (!d) throw new Error('Özet verisi alınamadı' + (lastLiveErr ? ' (' + lastLiveErr + ')' : ''));
     const box = parseEspnSummaryToBox(d);
     recordScoreBump(resolvedEid, box.awayTotal, box.homeTotal);
@@ -1937,7 +1939,7 @@ async function openLiveGameModal(eid, silent, pairKey) {
         null,
         '',
         false,
-        'Canlı maç verisi şu an alınamadı. Brave kullanıyorsan adres çubuğundaki Aslan (Kalkan) simgesinden bu site için kalkanı kapatıp tekrar dene.' + detail,
+        'Canlı maç verisi şu an ESPN üzerinden alınamadı. Birkaç saniye sonra Tekrar Dene butonuna bas.' + detail,
         resolvedEid || trackKey
       );
     }
@@ -2352,7 +2354,7 @@ function fmtRetJs(retDate, comment, stLow) {
 async function loadInjuriesFallback() {
   if (DATA.injuries && ((DATA.injuries.daily && DATA.injuries.daily.length) || (DATA.injuries.stars && DATA.injuries.stars.length))) return;
   try {
-    const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries');
+    const r = await fetch('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/injuries');
     if (!r.ok) return;
     const d = await r.json();
     const activeTeams = new Set();
@@ -2457,8 +2459,8 @@ async function loadSlates() {
     const hasLocalFix = Array.isArray(DATA.fikstur) && DATA.fikstur.length > 0;
     const offsets = hasLocalFix ? [-1, 0, 1] : Array.from({ length: 17 }, (_, k) => k - 8);
     const urls = [
-      'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard',
-      ...offsets.map(off => 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, off).replace(/-/g, ''))
+      'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard',
+      ...offsets.map(off => 'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, off).replace(/-/g, ''))
     ];
     const results = await Promise.all(urls.map(u => espnFetchJson(u)));
     const valid = results.filter(x => x && Array.isArray(x.events));
@@ -2501,9 +2503,9 @@ async function refreshLiveSlates() {
   const nowTs = Date.now();
   try {
     const urls = [
-      'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard',
-      'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + D.replace(/-/g, ''),
-      'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, -1).replace(/-/g, '')
+      'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard',
+      'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + D.replace(/-/g, ''),
+      'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, -1).replace(/-/g, '')
     ];
     const res = await Promise.all(urls.map(u => espnFetchJson(u)));
     const valid = res.filter(x => x && Array.isArray(x.events));
