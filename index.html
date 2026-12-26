@@ -470,9 +470,11 @@ header{flex-wrap:nowrap;align-items:center;gap:10px}
 .jnum{display:inline-block;font-size:11px;font-weight:800;padding:1px 5px;border-radius:6px;background:color-mix(in srgb,var(--line) 55%,transparent);color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.3;margin-right:4px;vertical-align:middle}
 .m-title h3 .jnum{font-size:14px;padding:2px 8px;margin-right:6px;background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ac)}
 .p-card-meta .jnum{font-size:10px;padding:0 5px;margin-right:2px}
-.h-nav{display:flex;align-items:center;gap:12px;margin:10px 0}
-.h-nav b{font-size:17px}
-.h-ok{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:50%;border:1.5px solid var(--line);font-size:22px;line-height:1;cursor:pointer}
+section[data-sec="next"] .sec-hd{position:relative}
+.h-tarih{display:block;font-size:13px;font-weight:600;opacity:.7;line-height:1.3}
+.h-nav{position:absolute;right:100px;top:50%;transform:translateY(-50%);display:flex;gap:6px;padding:8px}
+@media(max-width:700px){.h-nav{right:78px;gap:2px;padding:6px 4px}}
+.h-ok{display:inline-grid;place-items:center;width:34px;height:34px;flex:none;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:50%;border:1.5px solid var(--line);font-size:22px;line-height:1;cursor:pointer}
 .h-ok.kapali{opacity:.3;cursor:default}
 </style>
 </head>
@@ -1028,7 +1030,7 @@ function nbaView() {
       ? sectionWrap('prev', 'Son maçlar', (() => { const lc = SLATES.son.games.filter(x => x.st.state === 'in').length; return SLATES.son.games.length + ' maç' + (lc ? ' · ' + lc + ' canlı' : ''); })(), `${liveFetchFailed && SLATES.son.games.some(x => x.st.state === 'in' || (x.st.state === 'pre' && Date.now() >= x.tip.getTime())) ? '<p class="sub">Canlı skor bağlantısı şu an engelleniyor — tarayıcı kalkanını/reklam engelleyiciyi kapatıp sayfayı yenileyebilirsin.</p>' : ''}<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
       : sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`))
     + (SLATES && SLATES.next
-      ? sectionWrap('next', 'Sıradaki maçlar', SLATES.next.games.length + ' maç', `<div class="h-nav">${haftaOk(-1, '‹', 'Önceki gün')}${haftaOk(1, '›', 'Sonraki gün')}<b>${gunAdi(SLATES.next.baslik)}</b></div><p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${SLATES.next.games.map(fixCard).join('')}</div>`)
+      ? sectionWrap('next', `Sıradaki maçlar<small class="h-tarih">${gunAdi(SLATES.next.baslik)}</small><span class="h-nav" data-hafta="0">${haftaOk(-1, '‹', 'Önceki gün')}${haftaOk(1, '›', 'Sonraki gün')}</span>`, SLATES.next.games.length + ' maç', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${SLATES.next.games.map(fixCard).join('')}</div>`)
       : sectionWrap('next', 'Sıradaki maçlar' + (n.nextDay ? ', ' + esc(n.nextDay) : ''), nextList.length ? (nextList.length + ' maç') : '', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${next}</div>`))
     + standingsHtml(n.standings)
     + dailyInjuriesHtml(n.injuries)
