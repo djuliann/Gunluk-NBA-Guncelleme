@@ -1311,11 +1311,31 @@ const REKABET = {
  'GSW-TOR': ['2019 Finali', ['2019|Raptors ilk şampiyonluğunu kazandı.']],
  'IND-OKC': ['2025 Finali', ['2025|Thunder yedinci maçta şampiyon oldu.']]
 };
+// Önceki sezonlar botun verisinden (her eşleşme için); elle yazılan olaylar varsa altında
 function rekabetHtml(a, b) {
+  const g = DATA.gecmis || {};
+  const maclar = (g.maclar || []).filter(m => (m[1] === a && m[3] === b) || (m[1] === b && m[3] === a))
+    .map(m => ({ tarih: m[0].split('-').reverse().join('.'), dep: m[1], ds: m[2], ev: m[3], es: m[4], po: m[5], x: m[1] === a ? m[2] : m[4], y: m[1] === a ? m[4] : m[2] }));
+  const skor = m => `${esc(a)} ${m.x} – ${m.y} ${esc(b)}`;
+  const satir = (l, v) => `<tr><td><b>${l}</b></td><td style="white-space:normal">${v}</td></tr>`;
+  let html = `<div class="m-sec-hd"><h4>Rekabet tarihi</h4></div>`;
+  if (maclar.length) {
+    const gal = l => l.filter(m => m.x > m.y).length, seri = l => `${esc(a)} ${gal(l)} – ${l.length - gal(l)} ${esc(b)}`;
+    const po = maclar.filter(m => m.po), ort = k => (maclar.reduce((t, m) => t + m[k], 0) / maclar.length).toFixed(1);
+    const fark = [...maclar].sort((p, q) => Math.abs(q.x - q.y) - Math.abs(p.x - p.y));
+    const ilk = g.sezonlar[0] - 1;
+    html += `<p class="sub"><b>${ilk}-${String(ilk + 1).slice(2)} sezonundan bu yana (önceki ${g.sezonlar.length} sezon)</b></p><table class="htbl sched">`
+      + satir('Galibiyet', `${seri(maclar)} (${maclar.length} maç)`) + satir('Sayı ort.', `${esc(a)} ${ort('x')} – ${ort('y')} ${esc(b)}`)
+      + (po.length ? satir('Playoff', `${seri(po)} · yıl: ${[...new Set(po.map(m => m.tarih.slice(-4)))].join(', ')}`) : '')
+      + satir('En farklı', `${skor(fark[0])} · ${fark[0].tarih}`) + satir('En yakın', `${skor(fark[fark.length - 1])} · ${fark[fark.length - 1].tarih}`)
+      + `</table><div class="m-sec-hd"><h4>Son karşılaşmalar</h4></div><table class="htbl sched">`
+      + maclar.slice(0, 6).map(m => `<tr><td>${m.tarih}</td><td>${esc(m.ev)} evinde${m.po ? ' · playoff' : ''}</td><td><b>${skor(m)}</b></td></tr>`).join('') + '</table>';
+  } else {
+    html += `<p class="sub">Önceki sezonların maçları henüz yüklenmedi.</p>`;
+  }
   const k = REKABET[[a, b].sort().join('-')];
-  return `<div class="m-sec-hd"><h4>Rekabet tarihi</h4></div>` + (k
-    ? `<p class="sub"><b>${esc(k[0])}</b></p><table class="htbl sched">${k[1].map(x => { const [yil, olay] = x.split('|'); return `<tr><td><b>${esc(yil)}</b></td><td style="white-space:normal">${esc(olay)}</td></tr>`; }).join('')}</table>`
-    : `<p class="sub">Bu eşleşme için kayıtlı öne çıkan bir olay yok.</p>`);
+  if (k) html += `<div class="m-sec-hd"><h4>${esc(k[0])}</h4></div><table class="htbl sched">${k[1].map(x => { const [yil, olay] = x.split('|'); return satir(esc(yil), esc(olay)); }).join('')}</table>`;
+  return html;
 }
 // İki takım arasındaki bu sezonki maçlar ve ortalamalar
 function openH2H(a, b) {

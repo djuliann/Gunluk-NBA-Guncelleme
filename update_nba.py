@@ -2422,6 +2422,53 @@ def fetch_fixtures(now_tr: datetime):
     return out
 
 
+def fetch_past_meetings(team_map, old):
+    """Son 5 tamamlanmış sezonun maçları; geçmiş değişmediği için bir kez çekilir."""
+    now = datetime.now(TR_TZ)
+    last = now.year if now.month >= 9 else now.year - 1  # ESPN'de 2025-26 sezonu = 2026
+    seasons = list(range(last - 4, last + 1))
+    if old and old.get("sezonlar") == seasons:
+        return old
+    kod = {"GS": "GSW", "SA": "SAS", "NY": "NYK", "NO": "NOP", "UTAH": "UTA", "WSH": "WAS"}
+    games, errors = {}, 0
+    jobs = [(tid, s, t) for tid in team_map.values() for s in seasons for t in (2, 3, 5)]
+
+    def worker(job):
+        tid, season, stype = job
+        url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{tid}/schedule"
+        try:
+            return stype, fetch_json(url, params={"season": season, "seasontype": stype}, retries=2).get("events") or []
+        except Exception:
+            return stype, None
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for stype, events in pool.map(worker, jobs):
+            if events is None:
+                errors += 1
+                continue
+            for ev in events:
+                try:
+                    comp = ev["competitions"][0]
+                    if not comp["status"]["type"].get("completed"):
+                        continue
+                    side = {}
+                    for c in comp["competitors"]:
+                        ab = c["team"]["abbreviation"]
+                        score = c.get("score")
+                        if isinstance(score, dict):
+                            score = score.get("value")
+                        side[c["homeAway"]] = (kod.get(ab, ab), int(float(score)))
+                    (a, ap), (h, hp) = side["away"], side["home"]
+                    if a in team_map and h in team_map:
+                        games[ev["id"]] = [ev["date"][:10], a, ap, h, hp, 0 if stype == 2 else 1]
+                except (KeyError, ValueError, TypeError, IndexError):
+                    continue
+    print(f"Geçmiş sezon maçları: {len(games)} (hatalı istek: {errors})")
+    if errors > len(jobs) * 0.05:  # eksik veri kalıcı olmasın, sonra yeniden denensin
+        return old or {}
+    return {"sezonlar": seasons, "maclar": sorted(games.values(), reverse=True)}
+
+
 def main():
     existing = {}
     if os.path.exists("nba-data.json"):
@@ -2517,6 +2564,8 @@ def main():
     _c_all = payload.get('coaches', {})
     _c_missing = [f"{k}:{v[0]}" for k, v in _c_all.items() if not v[1]]
     print(f"Koç fotoğrafı: {sum(1 for c in _c_all.values() if c[1])}/{len(_c_all)}" + (f" | Eksik: {', '.join(_c_missing)}" if _c_missing else " (Tamam!)"))
+
+    payload["gecmis"] = fetch_past_meetings(team_map, existing.get("gecmis"))
 
     with open("nba-data.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
