@@ -865,24 +865,75 @@ function standingsHtml(st) {
   );
 }
 
-// Gelişmiş yüzde (padding yöntemi): (isabet + K x lig yüzdesi) / (deneme + K)
-// 3'lükte K=240 (yayımlanmış değer), FG'de K=100 (bizim seçimimiz)
-function shotRanking(t) {
-  const [mi, ai, K] = t === 'tp' ? [6, 7, 240] : [4, 5, 100];
-  const all = DATA.shooting || [];
-  const avgOf = rows => { const A = rows.reduce((s, r) => s + r[ai], 0); return A ? rows.reduce((s, r) => s + r[mi], 0) / A : 0; };
-  const lg = avgOf(all);
-  if (!lg) return [];
-  // FG'de uzunlar doğal olarak yüksek atar: herkes kendi mevkisine göre sıralanır
-  const base = {};
-  all.forEach(r => { if (!(r[3] in base)) base[r[3]] = (t === 'fg' && r[3]) ? avgOf(all.filter(x => x[3] === r[3])) : lg; });
-  return all.filter(r => r[ai] > 0).map(r => {
-    const adj = (r[mi] + K * base[r[3]]) / (r[ai] + K) * 100;
-    return { pid: r[0], name: r[1], team: r[2], pos: r[3], m: r[mi], a: r[ai], adj, diff: adj - base[r[3]] * 100 };
-  }).sort((x, y) => t === 'fg' ? y.diff - x.diff : y.adj - x.adj);
+// Keep the published ranks (including ties). Only additional awards use local thresholds.
+const categoryByColumn = {5:'pts',6:'reb',7:'ast',8:'stl',9:'blk',11:'tpm'};
+const shotRules = {
+  fg:{made:4, attempts:5, perGame:5, prior:100},
+  tp:{made:6, attempts:7, perGame:3, prior:240}
+};
+let seasonIndex;
+function getSeasonIndex(){
+  if(seasonIndex?.source===DATA) return seasonIndex;
+  const teams=new Map(), players=new Map(), ranks=new Map();
+  for(const row of [...(DATA.standings?.east||[]),...(DATA.standings?.west||[])])
+    teams.set(row[0],Number(row[1])+Number(row[2]));
+  for(const [team,rows] of Object.entries(DATA.rosters||{})){
+    const total=teams.get(team)||DATA.teamHist?.[team]?.length||0;
+    for(const row of rows){
+      if(!row[0])continue;
+      const gp=Number(row[3])||0;
+      const minimum=Math.ceil(total*2/3);
+      players.set(String(row[0]),{row,gp,total,minimum,eligible:total>0&&gp>=minimum});
+    }
+  }
+  for(const [col,key] of Object.entries(categoryByColumn)){
+    const list=DATA.leaders?.off?.[key]||DATA.leaders?.def?.[key]||[];
+    ranks.set(+col,new Map(list.map(r=>[String(r[1]),r])));
+  }
+  seasonIndex={source:DATA,players,ranks,shots:{}};
+  return seasonIndex;
+}
+function seasonStat(pid,col,fallback,eliteMin=Infinity){
+  const {players,ranks}=getSeasonIndex();
+  const p=players.get(String(pid)), published=ranks.get(col)?.get(String(pid));
+  const value=published?.[4]??(p?.gp>0 && col!==11 ? p.row[col] : fallback);
+  const rank=Number(published?.[0]);
+  const badge=rankBadge(rank,!!p?.eligible && parseFloat(value)>=eliteMin);
+  return {value,badge};
+}
+function rankBadge(rank,elite){
+  if(rank===1)return {cls:'hi hi-top1',txt:'🏆 #1 LİDER'};
+  if(rank>1&&rank<=5)return {cls:'hi',txt:'🔥 TOP '+rank};
+  return elite?{cls:'hi',txt:'⚡ ELİT'}:null;
+}
+function shotRanking(t){
+  const index=getSeasonIndex();
+  if(index.shots[t])return index.shots[t];
+  const {made,attempts,prior,perGame}=shotRules[t];
+  const rows=(DATA.shooting||[]).filter(r=>r[attempts]>0 && r[made]>=0 && r[made]<=r[attempts]);
+  const group=r=>t==='fg'&&r[3]?r[3]:'all';
+  const totals=new Map();
+  for(const r of rows){
+    const key=group(r), sum=totals.get(key)||[0,0];
+    sum[0]+=Number(r[made]);sum[1]+=Number(r[attempts]);totals.set(key,sum);
+  }
+  const result=[];
+  for(const r of rows){
+    const p=index.players.get(String(r[0]));
+    const m=Number(r[made]),a=Number(r[attempts]);
+    if(!p?.eligible || a<perGame*p.total)continue;
+    const [hits,volume]=totals.get(group(r)),base=hits/volume;
+    const adj=100*(m+prior*base)/(a+prior);
+    const diff=adj-100*base;
+    const score=t==='fg'?diff:adj;
+    result.push({pid:r[0],name:r[1],team:r[2],pos:r[3],m,a,adj,diff,score});
+  }
+  result.sort((x,y)=>y.score-x.score || y.a-x.a || String(x.pid).localeCompare(String(y.pid)));
+  result.forEach((x,i)=>{x.rank=i && x.score===result[i-1].score?result[i-1].rank:i+1;});
+  return index.shots[t]=result;
 }
 function shotBox(title, t) {
-  const items = shotRanking(t).slice(0, 5).map((r, i) => `<button class="ldr-row" data-pid="${esc(r.pid)}" data-pname="${esc(r.name)}" data-pteam="${esc(r.team)}" data-ppos="${esc(r.pos)}" title="Sezon istatistikleri"><span class="ldr-rk">${i + 1}</span>${phead(r.pid)}<span class="ldr-name">${jTag(r.pid)}${esc(r.name)}${posTag(r.pos)}<small>${esc(r.team)} · %${(r.m / r.a * 100).toFixed(1)} · ${r.m}/${r.a}</small></span><span class="ldr-val">${t === 'fg' ? (r.diff >= 0 ? '+' : '') + r.diff.toFixed(1) : r.adj.toFixed(1)}</span></button>`).join('');
+  const items = shotRanking(t).filter(r => r.rank <= 5).map(r => `<button class="ldr-row" data-pid="${esc(r.pid)}" data-pname="${esc(r.name)}" data-pteam="${esc(r.team)}" data-ppos="${esc(r.pos)}" title="Sezon istatistikleri"><span class="ldr-rk">${r.rank}</span>${phead(r.pid)}<span class="ldr-name">${jTag(r.pid)}${esc(r.name)}${posTag(r.pos)}<small>${esc(r.team)} · %${(r.m / r.a * 100).toFixed(1)} · ${r.m}/${r.a}</small></span><span class="ldr-val">${t === 'fg' ? (r.diff >= 0 ? '+' : '') + r.diff.toFixed(1) : r.adj.toFixed(1)}</span></button>`).join('');
   return items ? `<div class="ldr-box"><div class="ldr-head"><span>${title}</span><span>${t === 'fg' ? 'Mevki ort. farkı' : 'Gelişmiş %'}</span></div>${items}</div>` : '';
 }
 
@@ -900,7 +951,7 @@ function leadersHtml(ldr) {
   };
   const off = ldr.off || {};
   const def = ldr.def || {};
-  const body = `<p class="sub">Sezon ortalamalarına göre ilk 5 · Detaylar için oyuncuya dokun.</p><div class="ldr-cols"><div class="ldr-col"><h3>Hücum Liderleri</h3><div class="ldr-stack">${box('Sayı', 'SAY', off.pts)}${box('Asist', 'AST', off.ast)}${box('3 Sayı İsabeti', '3İS', off.tpm)}${shotBox('En İyi 3’lükçüler', 'tp')}${shotBox('En Verimli Şutörler', 'fg')}</div></div><div class="ldr-col"><h3>Savunma Liderleri</h3><div class="ldr-stack">${box('Ribaund', 'RİB', def.reb)}${box('Blok', 'BLK', def.blk)}${box('Top Çalma', 'TÇ', def.stl)}</div></div></div>`;
+  const body = `<p class="sub">Sezon ortalamalarına göre ilk 5 · Detaylar için oyuncuya dokun.</p><details class="sub"><summary style="cursor:pointer">Şutörler nasıl sıralanıyor?</summary><p>Takım maçlarının en az üçte ikisinde oynayanlar değerlendirilir. Sezon boyunca takım maçı başına en az 3 üçlük veya 5 saha içi şut denemesi gerekir. Her liste kendi eşiğini kullanır.</p><p>Üçlük yüzdesi lig ortalamasına, saha içi yüzdesi mevki ortalamasına yaklaştırılır. Deneme arttıkça oyuncunun kendi yüzdesi ağırlık kazanır. Üçlükte düzeltilmiş yüzde, saha içinde mevki ortalamasına göre fark sıralanır.</p></details><div class="ldr-cols"><div class="ldr-col"><h3>Hücum Liderleri</h3><div class="ldr-stack">${box('Sayı', 'SAY', off.pts)}${box('Asist', 'AST', off.ast)}${box('3 Sayı İsabeti', '3İS', off.tpm)}${shotBox('En İyi 3’lükçüler', 'tp')}${shotBox('En Verimli Şutörler', 'fg')}</div></div><div class="ldr-col"><h3>Savunma Liderleri</h3><div class="ldr-stack">${box('Ribaund', 'RİB', def.reb)}${box('Blok', 'BLK', def.blk)}${box('Top Çalma', 'TÇ', def.stl)}</div></div></div>`;
   return sectionWrap('leaders', 'İstatistik liderleri', 'Hücum · Savunma', body);
 }
 
@@ -1156,21 +1207,10 @@ function getTeamRosterData(code) {
   return buildLocalRosterFallback(code);
 }
 
-// Kadro kartı: profildeki etiketle aynı kural (maç sayısına göre düzeltilmiş ortalama, K=5)
-function cardStat(pid, col, eliteMin, val, lbl) {
-  const list = Object.values(DATA.rosters || {}).flat().filter(r => +r[3] > 0 && Number.isFinite(parseFloat(r[col])));
-  const me = list.find(r => String(r[0]) === String(pid));
-  let cls = '', txt = '';
-  const mac = list.reduce((t, r) => t + +r[3], 0);
-  if (me && mac) {
-    const lg = list.reduce((t, r) => t + parseFloat(r[col]) * r[3], 0) / mac;
-    const adj = r => (parseFloat(r[col]) * r[3] + 5 * lg) / (+r[3] + 5);
-    const v = adj(me), rk = 1 + list.filter(r => adj(r) > v).length;
-    if (rk === 1) { cls = 'cs-hi cs-top1'; txt = '🏆 LİDER'; }
-    else if (rk <= 5) { cls = 'cs-hi'; txt = '🔥 TOP ' + rk; }
-    else if (v >= eliteMin) { cls = 'cs-hi'; txt = '⚡ ELİT'; }
-  }
-  return `<span class="${cls}"><b>${esc(val)}</b>${lbl}${txt ? `<em>${txt}</em>` : ''}</span>`;
+function cardStat(pid,col,eliteMin,val,lbl) {
+  const {value,badge}=seasonStat(pid,col,val,eliteMin);
+  const cls=badge?.cls==='hi hi-top1'?'cs-hi cs-top1':badge?'cs-hi':'';
+  return `<span class="${cls}"><b>${esc(value)}</b>${lbl}${badge?`<em>${esc(badge.txt.replace('#1 ',''))}</em>`:''}</span>`;
 }
 function renderPlayerCardHtml(r, code) {
   const [pid, nm, rawPos, gp, min, pts, reb, ast, stl, blk, injKey, injType, injRet] = r;
@@ -2172,13 +2212,15 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
   if (bio && bio.w) bioChips.push(`<div class="m-chip bio"><b>${bio.w} kg</b><small>Kilo</small></div>`);
 
   let body = '';
-  if (loading) {
-    body = (bioChips.length ? `<div class="m-chips">${bioChips.join('')}</div>` : '') + '<p class="m-msg">Sezon başından beri istatistikler yükleniyor…</p>';
-  } else if (!games || !games.length) {
-    body = (bioChips.length ? `<div class="m-chips">${bioChips.join('')}</div>` : '') + `<p class="m-msg">${esc(err || 'Bu oyuncu için sezon istatistiği bulunamadı.')}</p>`;
+  const player=getSeasonIndex().players.get(String(pid));
+  const shooting=(DATA.shooting||[]).find(r=>String(r[0])===String(pid));
+  games=games||[];
+  if (!games.length && !player?.gp && !shooting && ![...getSeasonIndex().ranks.values()].some(list=>list.has(String(pid)))) {
+    const msg=loading?'Sezon başından beri istatistikler yükleniyor…':err||'Bu oyuncu için sezon istatistiği bulunamadı.';
+    body = '<div class="m-chips">'+bioChips.join('')+'</div><p class="m-msg">'+esc(msg)+'</p>';
   } else {
-    const n = games.length;
-    const avg = idx => (games.reduce((a, g) => a + (parseFloat(g[idx]) || 0), 0) / n).toFixed(1);
+    const n=games.length;
+    const avg = idx => n ? (games.reduce((a,g)=>a+(parseFloat(g[idx])||0),0)/n).toFixed(1) : '-';
     // Maç kutucukları: olağanüstü (sarı) ve sezon en yükseği (altın çerçeve)
     const gNum = (g, c) => c === 11 ? (parseInt(String(g[c]).split('/')[0], 10) || 0) : (Number(g[c]) || 0);
     const seasonMax = {};
@@ -2197,25 +2239,8 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
       const tovTxt = (tov != null && tov !== '') ? tov : '-';
       return `<tr class="g-click" data-pgidx="${gi}" data-pgeid="${esc(eid || '')}" title="Maç box score’unu aç"><td>${esc(dt)}</td><td><span class="tm"><small style="color:var(--mute)">${esc(atVs)}</small>${opp ? tlogo(opp) : ''}<b>${esc(opp || '-')}</b></span></td><td class="${rCls}">${esc(dispRes)}<span class="g-arr"> ›</span></td><td>${esc(min)}</td>${gc(5, g, '<b>' + esc(pts) + '</b>')}${gc(6, g, esc(reb))}${gc(7, g, esc(ast))}<td>${esc(tovTxt)}</td>${gc(9, g, esc(blk))}${gc(8, g, esc(stl))}<td>${esc(fg)}</td>${gc(11, g, esc(tp))}</tr>`;
     }).join('');
-    const vPts = parseFloat(avg(5)), vReb = parseFloat(avg(6)), vAst = parseFloat(avg(7)), vStl = parseFloat(avg(8)), vBlk = parseFloat(avg(9));
-    const ldrList = (DATA.leaders && DATA.leaders.off && DATA.leaders.def) ? DATA.leaders : null;
-    // Etiketler maç sayısına göre düzeltilmiş ortalamaya bakar: (toplam + K x lig ort.) / (maç + K), K=5
-    const tumu = Object.values(DATA.rosters || {}).flat();
-    const ben = tumu.find(r => String(r[0]) === String(pid));
-    const evalBadge = (col, eliteMin) => {
-      const list = tumu.filter(r => +r[3] > 0 && Number.isFinite(parseFloat(r[col])));
-      const mac = list.reduce((t, r) => t + +r[3], 0);
-      if (!mac || !ben || !list.includes(ben)) return null;
-      const lg = list.reduce((t, r) => t + parseFloat(r[col]) * r[3], 0) / mac;
-      const adj = r => (parseFloat(r[col]) * r[3] + 5 * lg) / (+r[3] + 5);
-      const val = adj(ben), rk = 1 + list.filter(r => adj(r) > val).length;
-      if (rk === 1) return { cls: 'hi hi-top1', txt: '🏆 #1 LİDER' };
-      if (rk <= 5) return { cls: 'hi', txt: '🔥 TOP ' + rk };
-      if (val >= eliteMin) return { cls: 'hi', txt: '⚡ ELİT' };
-      return null;
-    };
-    const takimMac = ((DATA.teamHist || {})[team] || []).length;
-    const macYazi = ben && takimMac ? `<br>${ben[3]}/${takimMac} maç` : '';
+    const gp=player?.gp||n;
+    const macYazi=player?.total?`<br>${player.gp}/${player.total} maç`:'';
     const mkChip = (val, lbl, badge) => badge
       ? `<div class="m-chip ${badge.cls}"><b>${esc(val)}</b><small>${lbl}</small><span class="hi-rk">${esc(badge.txt)}</span></div>`
       : `<div class="m-chip"><b>${esc(val)}</b><small>${lbl}</small></div>`;
@@ -2228,27 +2253,31 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
       if (t) { const c = idx === 11 ? 6 : 4; m = t[c]; a = t[c + 1]; }
       return mkChip(a ? '%' + (m / a * 100).toFixed(1) : '-', lbl + (a ? `<br>${m}/${a}` : ''), null);
     };
-    const advChip = (t, lbl) => {
-      const list = shotRanking(t), i = list.findIndex(x => String(x.pid) === String(pid));
-      if (i < 0) return '';
-      const badge = i === 0 ? { cls: 'hi hi-top1', txt: '🏆 #1 LİDER' } : i < 5 ? { cls: 'hi', txt: '🔥 TOP ' + (i + 1) } : i < 10 ? { cls: 'hi', txt: '⚡ ELİT' } : null;
-      return mkChip('%' + list[i].adj.toFixed(1), `${lbl}<br>${list[i].m}/${list[i].a}`, badge);
+    const advChip=(t,lbl)=>{
+      const r=shotRanking(t).find(x=>String(x.pid)===String(pid));
+      if(!r)return '';
+      const val=t==='fg'?(r.diff>=0?'+':'')+r.diff.toFixed(1):'%'+r.adj.toFixed(1);
+      return mkChip(val,lbl+'<br>'+r.m+'/'+r.a,rankBadge(r.rank,r.rank<=10));
     };
+    const stat=(col,label,min)=>{
+      const {value,badge}=seasonStat(pid,col,avg(col),min);
+      return mkChip(value,label+' Ort.'+macYazi,badge);
+    };
+    const threes=shooting&&player?.gp?(shooting[6]/player.gp).toFixed(1):n?(games.reduce((s,g)=>s+gNum(g,11),0)/n).toFixed(1):'-';
+    const three=seasonStat(pid,11,threes);
     const statChips = [
-      mkChip(String(n), 'Maç', null),
-      mkChip(avg(5), 'SAY Ort.' + macYazi, evalBadge(5, 25)),
-      mkChip(avg(6), 'RİB Ort.' + macYazi, evalBadge(6, 10)),
-      mkChip(avg(7), 'AST Ort.' + macYazi, evalBadge(7, 7.5)),
-      ...(games.some(g => g[12] != null && g[12] !== '' && g[12] !== '-') ? [mkChip(avg(12), 'TK Ort.', null)] : []),
-      mkChip(avg(9), 'BLK Ort.' + macYazi, evalBadge(9, 1.8)),
-      mkChip(avg(8), 'TÇ Ort.' + macYazi, evalBadge(8, 1.8)),
-      mkChip(avg(4), 'DK Ort.', null),
-      shotChip(10, 'FG'),
-      shotChip(11, '3PT'),
-      advChip('fg', 'Gelişmiş FG'),
-      advChip('tp', 'Gelişmiş 3PT')
+      mkChip(gp||'–','Maç',null),
+      stat(5,'SAY',25),stat(6,'RİB',10),stat(7,'AST',7.5),
+      ...(games.some(g=>g[12]!=null&&g[12]!==''&&g[12]!=='-')?[mkChip(avg(12),'TK Ort.',null)]:[]),
+      stat(9,'BLK',1.8),stat(8,'TÇ',1.8),
+      mkChip(three.value,'3İS Ort.'+macYazi,three.badge),
+      mkChip(player?.gp?player.row[4]:avg(4),'DK Ort.',null),
+      shotChip(10,'FG'),shotChip(11,'3PT'),
+      advChip('fg','Mevki farkı (puan)'),advChip('tp','Gelişmiş 3PT')
     ].concat(bioChips).join('');
-    body = `<div class="m-chips">${statChips}</div><p class="sub" style="margin:-4px 0 10px">Maçın box score’unu görmek için bir maça dokun.</p><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TK</th><th>BLK</th><th>TÇ</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
+    const note=player?.total && !player.eligible ? `<p class="sub">Şutör sıralaması ve ELİT rozeti için en az ${player.minimum} maç gerekiyor. Oynanan maç sayısı ${player.gp}.</p>`:'';
+    const summary=`<div class="m-chips">${statChips}</div>${note}`;
+    body = !n ? summary+'<p class="m-msg">'+esc(loading?'Maç geçmişi yükleniyor…':err||'Maç geçmişi bulunamadı.')+'</p>' : `${summary}<p class="sub" style="margin:-4px 0 10px">Maçın box score’unu görmek için bir maça dokun.</p><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TK</th><th>BLK</th><th>TÇ</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
   }
   const tCode = team || (bio && bio.team) || '';
   const subTeam = tCode ? `${tlogo(tCode)}<span>${esc(TN[tCode] || tCode)} · 2026–27 Sezonu</span>` : '2026–27 Sezonu';
