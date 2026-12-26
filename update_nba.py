@@ -2469,6 +2469,78 @@ def fetch_past_meetings(team_map, old):
     return {"sezonlar": seasons, "maclar": sorted(games.values(), reverse=True)}
 
 
+def refresh_news(payload, now, force=False):
+    # Turkish wall-clock slots allow a delayed run to catch up.
+    slot = now.strftime("%Y%m%d") + "-" + str(now.hour // 4)
+    state = payload.setdefault("refreshState", {})
+    if force or state.get("newsSlot") != slot:
+        items = fetch_news([])
+        if items:
+            payload["news"] = items
+            state["newsSlot"] = slot
+
+
+def finished_games(now):
+    # NBA scoreboards are grouped by US date, including after midnight in Turkey.
+    today = now.astimezone(ZoneInfo("America/New_York")).date()
+    result = set()
+    for day in (today - timedelta(days=1), today):
+        try:
+            board = fetch_json("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+                               params={"dates": day.strftime("%Y%m%d")}, retries=2)
+            for event in board["events"]:
+                status = event.get("status", {}).get("type", {})
+                if event.get("id") and status.get("completed") and status.get("state") == "post":
+                    result.add(str(event["id"]))
+        except Exception as exc:
+            print(f"Skor kontrolü başarısız ({day}): {exc}")
+    return result
+
+
+def partial_update(data, now):
+    state = data.setdefault("refreshState", {})
+    bio = data.get("bio", {})
+    rosters = data.get("rosters", {})
+    stats = {r[0]: dict(zip(("pts", "reb", "ast"), map(to_float, r[5:8])))
+             for rows in rosters.values() for r in rows if r[0]}
+    upcoming = [s.split() for s in data.get("next", "").split(",") if len(s.split()) == 3]
+    injuries, teams = fetch_injuries(now, data.get("prev", []), upcoming, bio, stats, data)
+    if teams:
+        data["injuries"] = injuries
+        for code, rows in rosters.items():
+            report = {r[0]: [r[4], r[3], r[5]] for r in teams.get(code, []) if r[0]}
+            for row in rows:
+                row[10:13] = report.get(row[0], ["", "", ""])
+    refresh_news(data, now)
+
+    finals = finished_games(now)
+    seen = state.get("finals", [])
+    new = sorted(finals.difference(seen))
+    # Recheck once after an hour, since ESPN aggregates may lag the final score.
+    retry = state.get("recheckAt")
+    if new or (retry and now.timestamp() >= retry):
+        leaders, players = fetch_leaders_and_player_stats(bio, {})
+        standings = fetch_standings()
+        if players and leaders and len(players) >= 20 and all(
+                len(standings.get(k, [])) == 15 for k in ("east", "west")):
+            data.update(leaders=leaders, standings=standings)
+            if SHOOTING:
+                data["shooting"] = SHOOTING
+            state["finals"] = (seen + new)[-150:]
+            state["recheckAt"] = int(now.timestamp()) + 3600 if new else None
+            print(f"Sezon verileri güncellendi. Yeni biten maç sayısı: {len(new)}")
+        else:
+            print("Eksik sezon verisi. Sonraki çalışmada tekrar denenecek.")
+
+
+def save_data(payload):
+    temporary = "nba-data.json.tmp"
+    with open(temporary, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
+    os.replace(temporary, "nba-data.json")
+
+
 def main():
     existing = {}
     if os.path.exists("nba-data.json"):
@@ -2479,6 +2551,15 @@ def main():
             existing = {}
 
     now_tr = datetime.now(TR_TZ)
+    mode = os.getenv("NBA_UPDATE_MODE", "manual")
+    if mode == "partial" and existing.get("rosters") and existing.get("teamHist"):
+        before = json.dumps(existing, ensure_ascii=False)
+        partial_update(existing, now_tr)
+        if json.dumps(existing, ensure_ascii=False) != before:
+            existing["u"] = int(time.time() * 1000)
+            save_data(existing)
+        return
+
     team_map = fetch_espn_team_map()
     depth_by_id, depth_by_name, starters_by_team = fetch_depth_positions(team_map)
     bio_map, roster_by_team = fetch_rosters_bio(team_map, depth_by_id, depth_by_name, existing.get("bio"), existing.get("coaches"))
@@ -2522,7 +2603,8 @@ def main():
         det_list if prev_games else existing.get("det", []),
         now_tr,
     )
-    news = fetch_news(existing.get("news", []))
+    refresh_news(existing, now_tr, force=mode == "manual")
+    news = existing.get("news", [])
 
     payload = {
         "u": int(time.time() * 1000),
@@ -2551,6 +2633,7 @@ def main():
         },
         "playerHist": player_hist,
         "news": news,
+        "refreshState": existing.get("refreshState", {}),
         "shooting": SHOOTING or existing.get("shooting", []),
     }
 
@@ -2567,9 +2650,7 @@ def main():
 
     payload["gecmis"] = fetch_past_meetings(team_map, existing.get("gecmis"))
 
-    with open("nba-data.json", "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-        f.write("\n")
+    save_data(payload)
 
     print(
         f"Updated nba-data.json: {len(payload['prev'])} prev games, "
