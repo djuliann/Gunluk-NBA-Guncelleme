@@ -2507,7 +2507,7 @@ function shouldPollLive() {
   return check(SLATES.son && SLATES.son.games) || check(SLATES.next && SLATES.next.games);
 }
 
-let haftaNo = 0;
+let haftaNo = 0, sonGun = '';
 function haftaOk(yon, ok, ad) {
   const kapali = !SLATES.hafta[haftaNo + yon];
   return `<span class="h-ok${kapali ? ' kapali' : ''}" role="button" tabindex="0" data-hafta="${yon}" aria-label="${ad}" aria-disabled="${kapali}">${ok}</span>`;
@@ -2563,11 +2563,13 @@ async function loadSlates() {
       day: !byEt[addDays(et, -1)] && dayIn(byEt[et][0].tip, 'Europe/Istanbul') === et ? et : addDays(et, 1),
       games: byEt[et]
     }));
-    const i = list.map(x => x.day <= D).lastIndexOf(true);
+    // 01.00 kuralı; ayrıca günün ilk maçı başladıysa o gün hemen 'Son maçlar'a geçer
+    const i = list.map(x => x.day <= D || x.games[0].tip <= Date.now()).lastIndexOf(true);
     if (i < 0) throw new Error('maç bulunamadı');
     // Sıradaki maçlar: bir haftalık fikstür, oklarla gün gün gezilir
     const hafta = list.slice(i + 1).filter(x => x.day <= addDays(D, 8));
-    if (D !== slateDay) haftaNo = 0; // 01.00'de ilk güne döner
+    if (i >= 0 && list[i].day !== sonGun) haftaNo = 0; // gün değişince ilk sayfa
+    sonGun = i >= 0 ? list[i].day : '';
     haftaNo = Math.max(0, Math.min(haftaNo, hafta.length - 1));
     // Başlık ilk maçın TR tarihi; önceki sayfayla çakışırsa maç gecesinin günü
     let onceki = '';
