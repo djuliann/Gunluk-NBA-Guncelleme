@@ -3,7 +3,13 @@ name: Gunluk NBA Guncelleme
 on:
   schedule:
     - cron: '30 3-7 * * *'   # TR 06:30-10:30 arasi, saat basi bir kez
+    - cron: '30 0-2,8-23 * * *'
+    - cron: '0 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: nba-data-update
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -25,6 +31,7 @@ jobs:
 
       - name: NBA verilerini guncelle
         env:
+          NBA_UPDATE_MODE: ${{ github.event_name == 'workflow_dispatch' && 'manual' || github.event.schedule == '30 3-7 * * *' && 'full' || 'partial' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python update_nba.py
 
