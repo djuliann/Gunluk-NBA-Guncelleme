@@ -514,19 +514,17 @@ tr.h2h-mac[role=button]{cursor:pointer}
 @media(max-width:520px){.duel{font-size:12px}.duelhero span,.duel small{font-size:10px}.duelhero .tlg{width:39px;height:39px}.duels button{font-size:12px}.duel .duelgame{grid-template-columns:1fr auto 1fr;font-size:11px}.duel .duelgame span:last-child{font-size:10px}.duelhero strong{overflow-wrap:anywhere}}
 @media(max-width:520px){.duels+.duels{display:grid;grid-template-columns:repeat(6,1fr)}.duels+.duels button{grid-column:span 2;padding:8px 2px}.duels+.duels button:nth-child(n+4){grid-column:span 3}}
 .duel .duels:not(.duels+.duels) button[aria-pressed=true]{color:var(--solid)}
-.nightcard{position:relative;display:flex;flex-direction:column;justify-content:space-between;flex:0 1 322px;height:144px;min-width:0;overflow:hidden;border:1px solid #6450ab;border-radius:16px;text-align:left;color:#fff;padding:11px 15px 8px;background:linear-gradient(115deg,#21184a 45%,#342267);box-shadow:0 6px 18px #10072438;line-height:1.2}
-.nightcard::before{content:'';position:absolute;inset:0;background:linear-gradient(#aea3ff12 1px,transparent 1px),linear-gradient(90deg,#aea3ff12 1px,transparent 1px);background-size:13px 13px;pointer-events:none}
-.nightcard>*{position:relative}
-.nighthead,.nightfoot{display:flex;align-items:center;justify-content:space-between;font:800 11px/1.2 monospace;letter-spacing:.7px;color:#83f9e3}
-.nighthead span{color:#ddd7fb;letter-spacing:0}
-.nightmain{display:flex;align-items:center;gap:12px}
-.nightmain b{font:1000 40px/1 monospace;letter-spacing:-2px;color:#ffda56;text-shadow:3px 3px #a33270}
-.nightmain small{display:block;color:#e2dafa;font:600 11px/1.4 system-ui}
-.nightmain strong{display:block;font-size:17px;line-height:1.1}
-.nightstory{font:500 13px/1.3 system-ui;min-height:2.6em}
-.nightfoot{gap:4px;color:#eeeaff;letter-spacing:0}
-.nightfoot i{width:11px;height:4px;background:#756c9a}
-.nightfoot i.lit{background:#69fbe3}
+.nightcard{display:flex;flex-direction:column;justify-content:space-between;flex:0 1 318px;min-height:144px;min-width:0;gap:5px;border-radius:18px;text-align:left;color:var(--ink);padding:12px 16px;background:var(--bg);border:1px solid var(--line);line-height:1.2}
+.nighthead,.nightfoot{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:var(--ink)}
+.nighthead span,.nightmain small{color:var(--mute);font-size:12px;font-weight:600}
+.nightmain{display:flex;align-items:center;gap:11px}
+.nightmain b{font-size:32px;line-height:1.1;color:var(--ac);font-weight:800;letter-spacing:-1px}
+.nightmain small,.nightmain strong{display:block}
+.nightmain strong{font-size:17px;line-height:1.15}
+.nightstory{font-size:13px;line-height:1.3}
+.nightfoot{gap:4px;color:var(--ac);font-size:11px;min-height:7px}
+.nightfoot i{width:6px;height:6px;border-radius:10px;background:var(--line)}
+.nightfoot i.lit{background:var(--ac);width:16px}
 .nightfoot span{margin-left:auto}
 @media(max-width:950px){
 header:has(.nightcard){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -538,9 +536,9 @@ header:has(.nightcard) .court-stage{width:100%;height:auto;aspect-ratio:2}
 header:has(.nightcard){grid-template-columns:minmax(0,1fr) 38%;gap:7px}
 .nightcard{padding:9px;min-height:126px;gap:5px;border-radius:12px}
 .nightmain{gap:7px}.nightmain b{font-size:28px}.nightmain strong{font-size:13px}.nightmain small{font-size:9px}
-.nighthead,.nightfoot{font-size:9px;letter-spacing:0}.nightstory{font-size:11px}
-header:has(.nightcard) .court-stage{align-self:stretch;aspect-ratio:auto;display:flex;align-items:center;background:#101029}
-header:has(.nightcard) canvas{height:auto;aspect-ratio:2}
+.nighthead,.nightfoot{font-size:10px}.nighthead span{font-size:9px}.nightstory{font-size:11px}
+header:has(.nightcard) .court-stage{align-self:stretch;aspect-ratio:auto;display:flex;align-items:center;background:var(--bg)}
+header:has(.nightcard) canvas{height:auto;aspect-ratio:2}header:has(.nightcard) .court-stage{align-self:center;aspect-ratio:2}
 header:has(.nightcard) .cs-cap,header:has(.nightcard) .cs-clk{font-size:8px;padding:1px 2px}
 }
 </style>
@@ -986,31 +984,77 @@ function leadersHtml(ldr) {
 
 // Son maçların kutu skorlarından, her kategoride tek bir öne çıkan an.
 let nightIndex=0, nightKey='';
+const nightAttempts=new Map();
+async function nightSummary(id){
+  if(!id||document.hidden||Date.now()-(nightAttempts.get(id)||0)<300000)return;
+  nightAttempts.set(id,Date.now());
+  try{
+    const json=await espnFetchJson('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event='+encodeURIComponent(id));
+    if(!json)return;
+    const box=parseEspnSummaryToBox(json);
+    if(box.state!=='post'||!box.players.every(rows=>rows.length))return;
+    gameBoxCache[id]=box;
+    const el=document.querySelector('.nightcard');
+    if(el)el.outerHTML=nightCard(DATA);
+  }catch{ /* Keep the final score while detailed stats are unavailable. */ }
+}
+function nightGames(d){
+  const events=new Map();
+  const put=g=>{
+    if(g?.id&&Number.isFinite(+g.tip))events.set(g.id,g);
+  };
+  for(const ev of d.fikstur||[])put(parseEspnScoreboardEvent(ev));
+  for(const g of [...(SLATES?.son?.games||[]),...(SLATES?.next?.games||[])])put(g);
+  const finals=[...events.values()].filter(g=>g.tip<=Date.now()&&(g.st.state==='in'||(g.st.state==='post'&&Number(g.a.score)!==Number(g.h.score)))).sort((a,b)=>b.tip-a.tip);
+  if(!finals.length)return {games:[],date:''};
+  const et=g=>dayIn(g.tip,'America/New_York');
+  const day=et(finals[0]);
+  if(Date.now()-finals[0].tip.getTime()>36*3600000)return {games:[],date:''};
+  const games=finals.filter(g=>et(g)===day);
+  const label=iso=>new Date(iso+'T12:00Z').toLocaleDateString('tr-TR',{day:'numeric',month:'short',timeZone:'Europe/Istanbul'});
+  const end=dayIn(games[0].tip,'Europe/Istanbul');
+  const date=day===end?label(day):(day.slice(0,7)===end.slice(0,7)?Number(day.slice(-2)):label(day))+'–'+label(end);
+  const completed=games.filter(g=>g.st.state==='post');
+  return {games:completed.length?completed:games,date};
+}
 function nightFacts(d){
   const totals=a=>a.reduce((s,v)=>s+Number(v),0);
   const season=new Map(Object.values(d.rosters||{}).flat().map(r=>[String(r[0]),r]));
   const facts=new Map();
-  let date='',key='';
+  const {games,date}=nightGames(d);
+  let key=date;
   function add(kind,weight,number,who,story,team,comp){
     if(!facts.has(kind)||facts.get(kind).weight<weight)
       facts.set(kind,{kind,weight,number,who,story,team,comp});
   }
-  (d.prev||[]).forEach(([a,h,away,home],i)=>{
-    const detail=d.det?.[i];
-    if(!Array.isArray(away)||!Array.isArray(home)||!detail?.p)return;
-    const scores=[totals(away),totals(home)];
-    if(scores[0]===scores[1]||away.length<4||home.length<4)return;
-    const id=d.teamHist?.[a]?.find(r=>r[1]===h&&!r[2]&&+r[3]===scores[0]&&+r[4]===scores[1])?.[6];
-    date=date||d.boxes?.[id]?.d||'';
-    key+=a+h+scores.join('-');
+  games.forEach(g=>{
+    const {id}=g,a=g.a.ab,h=g.h.ab;
+    const scores=[+g.a.score,+g.h.score];
+    const cached=gameBoxCache[id];
+    const saved=d.boxes?.[id];
+    const away=saved?.aq||cached?.awayQ||g.a.q, home=saved?.hq||cached?.homeQ||g.h.q;
+    key+=id;
+    if(g.st.state==='in'){
+      add('Canlı maç',1,scores[0]+scores[1],a+' – '+h,`${a} ${scores[0]} – ${scores[1]} ${h} · Şu ana kadar atılan toplam sayı.`,a);
+      return;
+    }
+    const winner=scores[0]>scores[1]?a:h;
+    const diff=Math.abs(scores[0]-scores[1]);
+    const detail=saved?.p||cached?.players;
+    if(!detail){
+      nightSummary(id);
+      add('Maç sonucu',0,'+'+diff,TN[winner]||winner,`${a} ${scores[0]} – ${scores[1]} ${h} · ${diff} sayı fark`,winner);
+      return;
+    }
     [a,h].forEach((team,j)=>{
       const opponent=j?a:h, margin=scores[j]-scores[1-j];
       const q=j?home:away, other=j?away:home;
       const deficit=totals(other.slice(0,3))-totals(q.slice(0,3));
-      if(margin>0&&deficit>=8)
+      if(q.length>=4&&other.length>=4&&margin>0&&deficit>=8)
         add('Geri dönüş',deficit/10,deficit,TN[team]||team,`Son çeyreğe ${deficit} sayı geride girdi, ${margin} farkla kazandı.`,team);
-      for(const line of String(detail.p[j]||'').split(';')){
-        const r=line.split(','), [name,min,pts,reb,ast,stl,blk,to]=r.map((v,k)=>k?Number(v):v);
+      const rows=Array.isArray(detail[j])?detail[j]:String(detail[j]||'').split(';').map(line=>line.split(','));
+      for(const r of rows){
+        const [name,min,pts,reb,ast,stl,blk,to]=r.map((v,k)=>k?Number(v):v);
         if(!(min>0)||!name||!Number.isFinite(pts))continue;
         const pm=Number(r[11]), three=Number(r[9]?.split('/')[0]);
         const player=season.get(String(r[12])),avg=Number(player?.[5]);
@@ -1041,7 +1085,7 @@ function nightCard(d){
   const tag=items.length>1?'button':'div';
   const action=items.length>1?'type="button" title="Gecenin diğer istatistiğini göster"':'';
   return `<${tag} class="nightcard" ${action}>
-    <span class="nighthead">GECENİN SAYISI <span>${esc(date||'SON MAÇLAR')}</span></span>
+    <span class="nighthead">Gecenin sayısı <span>${esc(date||'SON MAÇLAR')}</span></span>
     <span class="nightmain"><b>${esc(f.number)}</b><span><small>${esc(f.kind)} · ${esc(f.team)}</small><strong>${esc(f.who)}</strong></span></span>
     <span class="nightstory">${esc(f.story)}</span>
     <span class="nightfoot">${items.map((_,i)=>`<i class="${i===nightIndex?'lit':''}"></i>`).join('')}${items.length>1?`<span>${nightIndex+1}/${items.length} ›</span>`:''}</span>
