@@ -476,6 +476,9 @@ section[data-sec="next"] .sec-hd{position:relative}
 @media(max-width:700px){.h-nav{right:78px;gap:2px;padding:6px 4px}}
 .h-ok{display:inline-grid;place-items:center;width:34px;height:34px;flex:none;user-select:none;-webkit-tap-highlight-color:transparent;border-radius:50%;border:1.5px solid var(--line);font-size:22px;line-height:1;cursor:pointer}
 .h-ok.kapali{opacity:.3;cursor:default}
+.h2h{cursor:pointer;transition:transform .2s}.h2h:hover{transform:scale(1.02)}
+.htbl.h2h-ort td,.htbl.h2h-ort th{text-align:center;width:33%}
+tr.h2h-mac[role=button]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -996,7 +999,7 @@ function nbaView() {
     const oynandi = g.st.state !== 'pre';
     const durum = g.st.state === 'post' ? 'Maç sonu' : '';
     const row = (t, at) => `<div class="nx-row"><span class="nx-at">${at}</span>${tmBtn(t.ab)}${oynandi ? `<span class="wl-pill">${esc(t.score)}</span>` : wlOf(t.ab) ? `<span class="wl-pill">${esc(wlOf(t.ab))}</span>` : ''}</div>`;
-    return `<div class="box nx-wrap"><div class="nx-main"><b>${esc(durum || saat)}</b><div class="nx-teams">${row(g.a, '')}${row(g.h, '@')}</div></div>${oynandi ? '' : tvBadgesHtml(g.a.ab, g.h.ab)}</div>`;
+    return `<div class="box nx-wrap h2h" role="button" tabindex="0" data-h2h="${esc(g.a.ab)},${esc(g.h.ab)}" title="İki takımın maçları"><div class="nx-main"><b>${esc(durum || saat)}</b><div class="nx-teams">${row(g.a, '')}${row(g.h, '@')}</div></div>${oynandi ? '' : tvBadgesHtml(g.a.ab, g.h.ab)}</div>`;
   };
   // Biten maçın ayrıntısı nba-data.json'da varsa istatistikli kart; canlı veya yeni biten maçsa canlı takip kartı gösterilir
   const sonCard = g => {
@@ -1277,6 +1280,97 @@ async function fetchTeamRosterLive(code) {
   if (rows.length) rosterCache[code] = rows;
   return rows;
 }
+
+// Rekabet tarihi: elle derlenmiş bilinen olaylar (bot güncellemez)
+const REKABET = {
+ 'BOS-LAL': ['NBA’in en büyük rekabeti', ['1984|Finalde yedinci maça giden seriyi Celtics kazandı.','1987|Magic Johnson’ın “junior sky hook” basketi Lakers’ı şampiyonluğa yaklaştırdı.','2008|Celtics finali 4-2 aldı.','2010|Lakers yedinci maçta şampiyon oldu.']],
+ 'CHI-DET': ['“Bad Boys” dönemi', ['1988–1990|Pistons, Jordan’lı Bulls’u üç yıl üst üste eledi.','1991|Bulls seriyi 4-0 aldı; Pistons oyuncuları el sıkışmadan sahadan ayrıldı.']],
+ 'CHI-NYK': ['90’ların sert Doğu rekabeti', ['1993|Bulls, Doğu finalinde Knicks’i eledi.','1994|Scottie Pippen, Patrick Ewing’in üzerinden unutulmaz smacını bastı.']],
+ 'CHI-CLE': ['Jordan’ın Cleveland’ı', ['1989|“The Shot”: Jordan, Craig Ehlo’nun üzerinden seriyi bitiren şutu attı.']],
+ 'CHI-UTA': ['İki NBA Finali', ['1997|“Flu Game”: Jordan hasta haliyle 38 sayı attı.','1998|Jordan’ın son saniyelerdeki şutu altıncı şampiyonluğu getirdi.']],
+ 'IND-NYK': ['Reggie Miller ile Madison Square Garden', ['1995|Miller saniyeler içinde 8 sayı atıp maçı çevirdi.','1999|Larry Johnson’ın 4 sayılık oyunu.','2024|Pacers, yedinci maçta Knicks’i eledi.','2025|Pacers, Doğu finalini 4-2 kazandı.']],
+ 'MIA-NYK': ['90’ların kavgalı serileri', ['1997–2000|Dört yıl üst üste playoff’ta eşleştiler.','1997|Saha kenarı kavgası cezalarla seriyi değiştirdi.']],
+ 'CLE-GSW': ['Dört yıl üst üste final', ['2015–2018|Art arda dört NBA Finali oynadılar.','2016|Cavaliers 1-3’ten döndü: LeBron’un bloğu ve Kyrie’nin üçlüğü.']],
+ 'MIA-SAS': ['İki unutulmaz final', ['2013|Ray Allen’ın köşe üçlüğü; Heat seriyi yedinci maçta aldı.','2014|Spurs 4-1 ile rövanşı aldı.']],
+ 'NYK-SAS': ['Final rekabeti', ['1999|Spurs finali 4-1 kazandı.','2026|Knicks finali 4-1 kazandı; 1973’ten beri ilk şampiyonluk.']],
+ 'LAL-SAS': ['Batı’nın klasiği', ['2004|Derek Fisher, 0.4 saniye kala maçı kazandıran basketi attı.']],
+ 'LAL-SAC': ['2002 Batı finali', ['2002|Robert Horry dördüncü maçı son saniye üçlüğüyle aldı; Lakers seriyi yedinci maçta kazandı.']],
+ 'LAL-PHI': ['2001 Finali', ['2001|Allen Iverson ilk maçta Tyronn Lue’nun üzerinden adım attı; Lakers seriyi 4-1 aldı.']],
+ 'DET-LAL': ['2004 sürprizi', ['2004|Pistons, yıldızlarla dolu Lakers’ı finalde 4-1 yendi.']],
+ 'BOS-PHI': ['Russell ile Chamberlain', ['1965|“Havlicek stole the ball”: Celtics son anda top çalıp seriyi aldı.']],
+ 'BOS-DET': ['80’ler Doğu rekabeti', ['1987|Larry Bird’ün top çalması ve Dennis Johnson’ın turnikesi.']],
+ 'BOS-MIA': ['Modern Doğu rekabeti', ['2012, 2020, 2022, 2023|Doğu Konferansı finallerinde eşleştiler.']],
+ 'PHI-TOR': ['Yedinci maçlar', ['2001|Vince Carter’ın son şutu girmedi; Sixers turladı.','2019|Kawhi Leonard’ın çemberde dört kez seken şutu.']],
+ 'OKC-POR': ['“Bay bay”', ['2019|Damian Lillard çok uzaktan seriyi bitiren üçlüğü attı.']],
+ 'HOU-POR': ['0.9 saniye', ['2014|Lillard’ın üçlüğü Rockets’ı eledi.']],
+ 'HOU-UTA': ['90’ların Batı rekabeti', ['1997|John Stockton’ın son saniye üçlüğü Jazz’ı finale taşıdı.']],
+ 'DAL-MIA': ['İki final', ['2006|Heat, 0-2’den dönüp şampiyon oldu.','2011|Nowitzki’li Mavericks rövanşı aldı.']],
+ 'DAL-SAS': ['Teksas derbisi', ['2006|Mavericks yedinci maçı uzatmada kazandı.']],
+ 'GSW-HOU': ['Curry–Harden yılları', ['2018|Warriors, Batı finalini yedinci maçta aldı.','2019|Warriors yine Rockets’ı eledi.']],
+ 'DEN-LAL': ['Yakın dönem Batı serileri', ['2023|Nuggets, Batı finalini 4-0 kazandı.','2024|Jamal Murray’nin son saniye basketleri.']],
+ 'GSW-TOR': ['2019 Finali', ['2019|Raptors ilk şampiyonluğunu kazandı.']],
+ 'IND-OKC': ['2025 Finali', ['2025|Thunder yedinci maçta şampiyon oldu.']]
+};
+function rekabetHtml(a, b) {
+  const k = REKABET[[a, b].sort().join('-')];
+  return `<div class="m-sec-hd"><h4>Rekabet tarihi</h4></div>` + (k
+    ? `<p class="sub"><b>${esc(k[0])}</b></p><table class="htbl sched">${k[1].map(x => { const [yil, olay] = x.split('|'); return `<tr><td><b>${esc(yil)}</b></td><td style="white-space:normal">${esc(olay)}</td></tr>`; }).join('')}</table>`
+    : `<p class="sub">Bu eşleşme için kayıtlı öne çıkan bir olay yok.</p>`);
+}
+// İki takım arasındaki bu sezonki maçlar ve ortalamalar
+function openH2H(a, b) {
+  const maclar = ((DATA.teamHist || {})[a] || []).filter(r => r[1] === b);
+  const ad = c => TN[c] || c;
+  const galA = maclar.filter(r => r[5]).length;
+  const top = { [a]: [], [b]: [] }, oyuncu = {};
+  maclar.forEach(r => {
+    const x = (DATA.boxes || {})[r[6]];
+    if (!x) return;
+    [[x.a, 0], [x.h, 1]].forEach(([kod, i]) => {
+      if (!top[kod]) return;
+      const t = String(x.t[i]).split(',').map(v => v.split('/').map(Number));
+      top[kod].push(t);
+      String(x.p[i]).split(';').forEach(satir => {
+        const c = satir.split(',');
+        if (!(Number(c[1]) > 0)) return;
+        const o = oyuncu[c[0]] ||= { ad: c[0], kod, m: 0, say: 0, rib: 0, ast: 0 };
+        o.m++; o.say += Number(c[2]) || 0; o.rib += Number(c[3]) || 0; o.ast += Number(c[4]) || 0;
+      });
+    });
+  });
+  const ort = (kod, i) => top[kod].length ? (top[kod].reduce((s, t) => s + t[i][0], 0) / top[kod].length).toFixed(1) : '-';
+  const yuzde = (kod, i) => { const m = top[kod].reduce((s, t) => s + t[i][0], 0), d = top[kod].reduce((s, t) => s + t[i][1], 0); return d ? '%' + (m / d * 100).toFixed(1) : '-'; };
+  const sayi = i => maclar.length ? (maclar.reduce((s, r) => s + r[i], 0) / maclar.length).toFixed(1) : '-';
+  const satirlar = [['Sayı', sayi(3), sayi(4)], ['Saha içi', yuzde(a, 0), yuzde(b, 0)], ['3 sayı', yuzde(a, 1), yuzde(b, 1)], ['Serbest atış', yuzde(a, 2), yuzde(b, 2)],
+    ['Ribaund', ort(a, 3), ort(b, 3)], ['Asist', ort(a, 4), ort(b, 4)], ['Top çalma', ort(a, 5), ort(b, 5)], ['Blok', ort(a, 6), ort(b, 6)], ['Top kaybı', ort(a, 7), ort(b, 7)]]
+    .map(([l, x, y]) => `<tr><td>${x}</td><td>${l}</td><td>${y}</td></tr>`).join('');
+  const liste = maclar.map(r => `<tr class="h2h-mac" ${(DATA.boxes || {})[r[6]] ? `role="button" tabindex="0" data-h2hbox="${esc(r[6])}"` : ''}><td>${esc(r[0])}</td><td>${r[2] ? esc(a) + ' evinde' : esc(b) + ' evinde'}</td><td><b>${esc(a)} ${esc(r[3])} – ${esc(r[4])} ${esc(b)}</b></td></tr>`).join('');
+  const yildiz = [a, b].map(kod => Object.values(oyuncu).filter(o => o.kod === kod).sort((x, y) => y.say / y.m - x.say / x.m).slice(0, 3)
+    .map(o => `<tr><td>${esc(o.ad)} <small>${esc(kod)} · ${o.m} maç</small></td><td>${(o.say / o.m).toFixed(1)}</td><td>${(o.rib / o.m).toFixed(1)}</td><td>${(o.ast / o.m).toFixed(1)}</td></tr>`).join('')).join('');
+  modalBackFn = null;
+  modal.dataset.h2h = a + ',' + b;
+  modal.innerHTML = `<div class="m-head">${tlogo(a)}${tlogo(b)}<div class="m-title"><h3>${esc(a)} – ${esc(b)}</h3><small>${maclar.length ? `Bu sezon ${maclar.length} maç · ${esc(ad(a))} ${galA} – ${maclar.length - galA} ${esc(ad(b))}` : 'Bu sezon henüz karşılaşmadılar'}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>`
+    + (maclar.length ? `<div class="m-sec-hd"><h4>Maçlar</h4><small>Box score için maça dokun</small></div><div class="scroll"><table class="htbl sched">${liste}</table></div>
+      <div class="m-sec-hd"><h4>Aralarındaki ortalamalar</h4></div><table class="htbl sched h2h-ort"><tr><th>${esc(a)}</th><th></th><th>${esc(b)}</th></tr>${satirlar}</table>
+      ${yildiz ? `<div class="m-sec-hd"><h4>Öne çıkanlar</h4></div><table class="htbl sched"><tr><th>Oyuncu</th><th>SAY</th><th>RİB</th><th>AST</th></tr>${yildiz}</table>` : ''}` : '') + rekabetHtml(a, b);
+  if (!modal.open) modal.showModal();
+}
+function h2hTik(e) {
+  if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+  const mac = e.target.closest('[data-h2hbox]');
+  if (mac) {
+    e.preventDefault(); e.stopPropagation();
+    const [a, b] = modal.dataset.h2h.split(',');
+    openGameBoxModal(mac.dataset.h2hbox, a, undefined, '← Karşılaşmalar', () => openH2H(a, b));
+    return;
+  }
+  const kart = e.target.closest('[data-h2h]:not(dialog)');
+  if (!kart || e.target.closest('[data-team],button,a')) return; // takım adları eskisi gibi çalışır
+  e.preventDefault();
+  openH2H(...kart.dataset.h2h.split(','));
+}
+document.addEventListener('click', h2hTik, true);
+document.addEventListener('keydown', h2hTik, true);
 
 async function openTeamModal(code) {
   modalBackFn = null;
