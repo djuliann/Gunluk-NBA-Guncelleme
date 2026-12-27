@@ -852,6 +852,21 @@ def game_score(pts, fgm, fga, ftm, fta, oreb, dreb, stl, ast, blk, pf, tov) -> f
     )
 
 
+def pick_star(away, home, away_pts, home_pts):
+    """Compare each team's leader using tenths. A winner breaks a gap of 2.0 or less."""
+    candidates = (away, home)
+    if not all(c[0] for c in candidates):
+        return {"s": away[0] or home[0]}
+    scores = [round(c[1] * 10) for c in candidates]
+    winner = int(home_pts > away_pts)
+    close = away_pts != home_pts and abs(scores[0] - scores[1]) <= 20
+    index = winner if close else int(scores[1] > scores[0])
+    return {"s": candidates[index][0], "starInfo": {
+        "names": [c[0] for c in candidates], "scores": [s / 10 for s in scores],
+        "index": index, "close": close,
+    }}
+
+
 def is_coach_decision_reason(reason: str) -> bool:
     r = str(reason or "").strip().lower()
     if not r:
@@ -923,7 +938,7 @@ def extract_players(player_block, bio_map=None, depth_by_id=None, depth_by_name=
 
         pts = to_int(sm.get("PTS", 0))
         reb = to_int(sm.get("REB", sm.get("TREB", 0)))
-        oreb = to_int(sm.get("OREB", 0)) if "OREB" in sm else int(round(reb * 0.25))
+        oreb = to_int(sm.get("OREB", 0)) if "OREB" in sm else int(reb * 0.25 + .5)
         dreb = to_int(sm.get("DREB", 0)) if "DREB" in sm else max(0, reb - oreb)
         ast = to_int(sm.get("AST", 0))
         stl = to_int(sm.get("STL", 0))
@@ -945,7 +960,7 @@ def extract_players(player_block, bio_map=None, depth_by_id=None, depth_by_name=
             pm = "0"
 
         gmsc = game_score(pts, fgm, fga, ftm, fta, oreb, dreb, stl, ast, blk, pf, tov)
-        if gmsc > best_gmsc:
+        if round(gmsc * 10) > round(best_gmsc * 10):
             best_gmsc = gmsc
             best_name = name
 
@@ -1115,11 +1130,11 @@ def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_
                 dnp_h = merge_missing_dnp(home_code, pl_home, dnp_h, inj_h_extra)
                 print(f"Boxscore {away_code}@{home_code}: DNP/inj {len(dnp_a)} + {len(dnp_h)}")
 
-                star = best_a if gm_a >= gm_h else best_h
+                star = pick_star((best_a, gm_a), (best_h, gm_h), sum(away_q), sum(home_q))
                 if pl_away or pl_home:
                     det_list.append({
                         "id": str(ev["id"]), "tip": ev["date"],
-                        "stage": event_stage(ev), "s": star,
+                        "stage": event_stage(ev), **star,
                         "t": [ts_away, ts_home],
                         "p": [pl_away, pl_home],
                         "dnp": [dnp_a, dnp_h],
@@ -1277,11 +1292,13 @@ def fmt_streak_tr(val: str) -> str:
     return s or "-"
 
 
-def fetch_standings(fallback_standings=None):
+def fetch_standings(fallback_standings=None, year=None):
     url = "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings"
     try:
-        data = fetch_json(url, params={"season": SEASON, "seasontype": 2})
-        verify_year(data)
+        target = year or SEASON
+        data = fetch_json(url, params={"season": target, "seasontype": 2})
+        if to_int((data.get("season") or {}).get("year")) != target:
+            raise ValueError("Sıralama sezonu uyuşmuyor")
         result = {"east": [], "west": []}
         children = data.get("children") or []
         for conf in children:
@@ -1345,7 +1362,9 @@ def fetch_standings(fallback_standings=None):
                 seed_st = get_stat("playoffseed", "rank")
                 seed_val = to_int(seed_st.get("value", seed_st.get("displayValue", 0)), 0)
 
-                parsed.append((seed_val if seed_val > 0 else 99, -wp_val, -w, l, [code, w, l, pct_str, gb_str, strk_str, l10_str]))
+                pf = to_float(get_stat("avgPointsFor").get("value"))
+                pa = to_float(get_stat("avgPointsAgainst").get("value"))
+                parsed.append((seed_val if seed_val > 0 else 99, -wp_val, -w, l, [code, w, l, pct_str, gb_str, strk_str, l10_str, round(pf, 1), round(pa, 1)]))
 
             parsed.sort(key=lambda x: (x[0], x[1], x[2], x[3]))
             result[key] = [x[4] for x in parsed]
@@ -1516,7 +1535,7 @@ def fetch_single_box(eid, bio_map=None, depth_by_id=None, depth_by_name=None):
     if not pl_away and not pl_home:
         return eid, None
 
-    star = best_a if gm_a >= gm_h else best_h
+    star = pick_star((best_a, gm_a), (best_h, gm_h), sum(away_q), sum(home_q))
     return eid, {
         "tip": comp.get("date") or header.get("date"),
         "a": away_code,
@@ -1524,7 +1543,7 @@ def fetch_single_box(eid, bio_map=None, depth_by_id=None, depth_by_name=None):
         "aq": away_q,
         "hq": home_q,
         "d": date_lbl,
-        "s": star,
+        **star,
         "t": [ts_away, ts_home],
         "p": [pl_away, pl_home],
         "dnp": [dnp_a, dnp_h],
@@ -1628,7 +1647,14 @@ def parse_byathlete_page(data):
         fga = get_num(["avgfieldgoalsattempted"], ["FGA"])
         tpa = get_num(["avgthreepointfieldgoalsattempted", "avgthreepointattempted"], ["3PA"])
 
+        shot_keys = ("fieldgoalsmade", "fieldgoalsattempted", "threepointfieldgoalsmade", "threepointfieldgoalsattempted")
+        totals = [to_int(stat_by_name[k]) for k in shot_keys] if all(
+            str(stat_by_name.get(k, "")).isdigit() for k in shot_keys
+        ) else None
         out.append({
+            "shot_totals": totals,
+            "fgpct": get_num(["fieldgoalpct"], ["FG%"]),
+            "tppct": get_num(["threepointfieldgoalpct"], ["3P%"]),
             "fgm": fgm,
             "fga": fga,
             "tpa": tpa,
@@ -1708,7 +1734,7 @@ def fetch_leaders_and_player_stats(bio_map, existing):
             print(f"Qualified leaders page {page} error: {exc}")
             raise
 
-    for page in range(1, 5):
+    for page in range(1, 13):
         try:
             d = fetch_json(
                 url,
@@ -1764,10 +1790,11 @@ def fetch_leaders_and_player_stats(bio_map, existing):
                 "stl": top5_with_ties(pool, "stl"),
             },
         }
-    # Gelişmiş FG / 3'lük için sezon toplamları (maç başı x maç sayısı)
+    # Use actual shot counts. Rounded per-game averages are a fallback for older feeds.
     global SHOOTING
-    SHOOTING = [[p["pid"], p["name"], p["team"], p["pos"]] + [round(p[k] * p["gp"]) for k in ("fgm", "fga", "tpm", "tpa")]
-                for p in all_players if p.get("fga", 0) > 0]
+    SHOOTING = [[p["pid"], p["name"], p["team"], p["pos"]] +
+                (p["shot_totals"] or [round(p[k] * p["gp"]) for k in ("fgm", "fga", "tpm", "tpa")])
+                for p in all_players if p["shot_totals"] and p["shot_totals"][1] or p.get("fga", 0) > 0]
     print(f"Shooting totals: {len(SHOOTING)} players")
     return leaders, all_map
 
@@ -2516,7 +2543,7 @@ def in_season(raw):
 
 
 def verify_year(data):
-    season = data.get("season") or {}
+    season = data.get("requestedSeason") or data.get("season") or {}
     year = season.get("year") if isinstance(season, dict) else season
     if str(year).isdigit() and int(year) >= 2000 and int(year) != SEASON:
         raise ValueError("Farklı sezondan veri")
@@ -2707,6 +2734,71 @@ def standings_ok(st):
     )
 
 
+def comparison_rates(p):
+    # Turnovers, shooting percentages and attempts per game. None means no shot.
+    totals = p.get("shot_totals")
+    fga, tpa = (totals[1], totals[3]) if totals else (p.get("fga"), p.get("tpa"))
+    return [p.get("tov"), p.get("fgpct") if fga else None,
+            p.get("tppct") if tpa else None, p.get("fga"), p.get("tpa")]
+
+
+def previous_regular_players(year):
+    url = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete"
+    players = {}
+    count = None
+    for page in range(1, 13):
+        raw = fetch_json(url, params={
+            "region": "us", "lang": "en", "contentorigin": "espn", "season": year,
+            "seasontype": 2, "isqualified": "false", "page": page, "limit": 100,
+            "sort": "offensive.avgPoints:desc",
+        }, retries=2)
+        requested = raw.get("requestedSeason") or {}
+        pagination = raw.get("pagination") or {}
+        if (to_int(requested.get("year")) != year
+                or to_int((requested.get("type") or {}).get("type")) != 2
+                or to_int(pagination.get("page")) != page):
+            raise ValueError("Önceki normal sezon doğrulanamadı")
+        count = to_int(pagination.get("count"))
+        for p in parse_byathlete_page(raw):
+            values = [p[k] for k in ("gp", "min", "pts", "reb", "ast", "stl", "blk")] + comparison_rates(p)
+            if any(x is not None and (x < 0 or not math.isfinite(x)) for x in values):
+                raise ValueError("Geçersiz oyuncu değeri")
+            players[p["pid"]] = values
+        if page >= to_int(pagination.get("pages")):
+            break
+    if not count or len(players) < max(350, count * .98) or not any(v[2] > 15 for v in players.values()):
+        raise ValueError("Önceki sezon oyuncu listesi eksik")
+    return players
+
+
+def refresh_comparison(data, stamp, manual):
+    # The completed season is immutable. Retry failures independently of today's updates.
+    year = SEASON - 1
+    previous = data.get("previousSeason") or {}
+    if previous.get("year") != year:
+        previous = data["previousSeason"] = {"year": year}
+    if previous.get("teams") and previous.get("players"):
+        return
+    state = data["refreshState"]
+    if not manual and stamp < state.get("compareRetry", 0):
+        return
+    if not previous.get("teams"):
+        teams = checked(data, "comparisonTeams", stamp, lambda: fetch_standings(year=year),
+                        lambda t: standings_ok(t) and all(
+                            r[1] + r[2] > 0 and r[7] and r[8] for side in t.values() for r in side))
+        if teams:
+            previous["teams"] = {r[0]: [r[1], r[2], r[7], r[8]]
+                                 for side in teams.values() for r in side}
+    if not previous.get("players"):
+        players = checked(data, "comparisonPlayers", stamp, lambda: previous_regular_players(year))
+        if players:
+            previous["players"] = players
+    if previous.get("teams") and previous.get("players"):
+        state.pop("compareRetry", None)
+    else:
+        state["compareRetry"] = stamp + 4 * 3600000
+
+
 def season_stats(data, stamp):
     global SHOOTING
     SHOOTING = []
@@ -2753,6 +2845,7 @@ def season_stats(data, stamp):
         mark(data, "shooting", False, stamp)
         return {}
     data["leaders"], players = result
+    data["playerRates"] = {pid: comparison_rates(row) for pid, row in players.items()}
     data["refreshState"]["playerCount"] = len(players)
     rows = checked(
         data,
@@ -3094,6 +3187,7 @@ def main():
     mode = os.getenv("NBA_UPDATE_MODE", "manual")
     state = data["refreshState"]
     full = mode != "partial" or not data["rosters"]
+    refresh_comparison(data, stamp, mode == "manual")
     slot = now.strftime("%Y%m%d") + "-" + str(now.hour // 4)
     if mode == "manual" or state.get("newsSlot") != slot:
         news = checked(data, "news", stamp, clean_news)
