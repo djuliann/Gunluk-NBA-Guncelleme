@@ -1,4 +1,5 @@
 import html
+import hashlib
 from pathlib import Path
 from copy import deepcopy
 import math
@@ -3018,9 +3019,73 @@ def refill_boxes(data, stamp, depth, names):
         mark(data, "boxes", False, stamp)
 
 
+# A single Git commit publishes the index and its two referenced snapshots.
+# Revisions depend only on their contents, never on the time of a bot run.
+PARTS = {"boxes": "nba-boxes.json", "gecmis": "nba-history.json"}
+
+
+def part_payload(key, value, season):
+    if key == "boxes":
+        if not isinstance(value, dict):
+            raise ValueError("Geçersiz maç arşivi")
+        count = len(value)
+    else:
+        if not isinstance(value.get("maclar"), list) or not isinstance(value.get("sezonlar"), list):
+            raise ValueError("Geçersiz rekabet arşivi")
+        count = len(value["maclar"])
+    content = {"seasonYear": season, key: value}
+    raw = json.dumps(content, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    rev = hashlib.sha256(raw).hexdigest()[:24]
+    metadata = {"rev": rev, "count": count}
+    return metadata, {**content, **metadata}
+
+
+def load_snapshot(path):
+    if not path.exists():
+        if any(Path(f).exists() for f in PARTS.values()):
+            raise RuntimeError("Ana veri dosyası eksik. Arşivlerin üzerine yazılmadı.")
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if "parts" not in data:
+        # Installation over the original single-file layout.
+        return data
+    refs = data.pop("parts")
+    for key, name in PARTS.items():
+        stored = json.loads(Path(name).read_text(encoding="utf-8"))
+        info, expected = part_payload(key, stored[key], data["seasonYear"])
+        if info != refs.get(key) or expected != stored:
+            raise RuntimeError(f"{name} eksik veya sürümü uyuşmuyor. Kayıt korunuyor.")
+        data[key] = stored[key]
+    return data
+
+
+def save_snapshot(path, data):
+    main = dict(data)
+    refs = main["parts"] = {}
+    changes = {}
+    for key, name in PARTS.items():
+        refs[key], payload = part_payload(key, main.pop(key), main["seasonYear"])
+        target = Path(name)
+        if not target.exists() or json.loads(target.read_text(encoding="utf-8")) != payload:
+            changes[target] = payload
+    # Finish and validate all serializations before replacing the first file.
+    changes[path] = main
+    staged = {}
+    try:
+        for target, payload in changes.items():
+            temp = target.with_suffix(".staged.json")
+            staged[target] = temp
+            write_json(temp, payload)
+        for target, temp in staged.items():
+            os.replace(temp, target)
+    finally:
+        for temp in staged.values():
+            temp.unlink(missing_ok=True)
+
+
 def main():
     path = Path("nba-data.json")
-    old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    old = load_snapshot(path)
     now = datetime.now(TR_TZ)
     stamp = int(now.timestamp() * 1000)
     data = prepare_data(old, now)
@@ -3152,7 +3217,7 @@ def main():
     if (not old or old.get("seasonYear", SEASON) != SEASON) and not (data["rosters"] or data["fikstur"]):
         raise RuntimeError("İlk çalışmada yeterli veri alınamadı")
     data.update(u=stamp, when=fmt_tr_full(now))
-    write_json(path, data)
+    save_snapshot(path, data)
     print("Başarısız kontroller:", [k for k, v in data["updates"].items() if v.get("failed")])
 
 

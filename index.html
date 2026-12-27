@@ -5,10 +5,10 @@
 <title>NBA Takip</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10072a">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=2">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#e9ecff;--card:#fff;--ink:#1d1a4a;--mute:#6b6894;--line:#dcdef5;--ac:#6c4cff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15122e;--card:#221e45;--ink:#f1efff;--mute:#a7a2d0;--line:#37325f;color-scheme:dark}}
@@ -528,6 +528,10 @@ header .hd-left .pill{display:inline-flex;align-items:center;gap:7px;white-space
 .update-row .delayed{color:var(--ink);background:color-mix(in srgb,#e7a439 18%,transparent);border-radius:6px;padding:1px 5px}
 .update-label,.update-help{color:var(--mute);font-size:13px}
 .update-help{margin-top:14px}
+#connection{font-size:13px;text-align:center;line-height:1.45;color:var(--ink);max-width:1180px;margin:0 auto 10px;padding:6px 34px;background:var(--card);border-radius:14px}
+.app-note details{margin-top:4px}
+.app-note summary{cursor:pointer;width:fit-content;margin:auto;padding:4px 10px}
+.app-note a{color:inherit;text-underline-offset:2px}
 .app-note{max-width:760px;margin:34px auto 0;text-align:center;font-size:11px;color:var(--mute);line-height:1.5;font-weight:400}
 @media(max-width:700px){
 header{flex-direction:column;align-items:stretch}
@@ -550,6 +554,7 @@ header{flex-direction:column;align-items:stretch}
 <div id="bg" aria-hidden="true"></div>
 <button id="th" popovertarget="tp" aria-label="Tema seç">🎨</button>
 <div id="tp" popover></div>
+<p id="connection" role="status" hidden></p>
 <main id="main"></main>
 <dialog id="modal"></dialog>
 <script>
@@ -789,7 +794,7 @@ let DATA = { u: 0, when: 'Yükleniyor…', prev: [], det: [], nextDay: '', next:
 let gm = null;
 try {
   const cached = JSON.parse(localStorage.nba_cache || 'null');
-  if (cached && typeof cached === 'object' && Array.isArray(cached.prev) && cached.u > DATA.u) {
+  if (cached && Array.isArray(cached.prev) && Array.isArray(cached.det) && cached.rosters && cached.standings && cached.u > DATA.u) {
     DATA = cached;
   }
 } catch (e) {}
@@ -1005,7 +1010,7 @@ function leadersHtml(ldr) {
 let nightIndex=0, nightKey='';
 const nightAttempts=new Map();
 async function nightSummary(id){
-  if(!id||document.hidden||Date.now()-(nightAttempts.get(id)||0)<300000)return;
+  if(!id||isOffline()||document.hidden||Date.now()-(nightAttempts.get(id)||0)<300000)return;
   nightAttempts.set(id,Date.now());
   try{
     const json=await espnFetchJson('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event='+encodeURIComponent(id));
@@ -1050,11 +1055,11 @@ function nightFacts(d){
     const {id}=g,a=g.a.ab,h=g.h.ab;
     const scores=[+g.a.score,+g.h.score];
     const cached=gameBoxCache[id];
-    const saved=d.boxes?.[id];
+    const saved=recentBox(d,id)||d.boxes?.[id];
     const away=saved?.aq||cached?.awayQ||g.a.q, home=saved?.hq||cached?.homeQ||g.h.q;
     key+=id;
     if(g.st.state==='in'){
-      add('Canlı maç',1,scores[0]+scores[1],a+' – '+h,`${a} ${scores[0]} – ${scores[1]} ${h} · Şu ana kadar atılan toplam sayı.`,a);
+      add(isOffline()||liveFetchFailed?'Son kayıt':'Canlı maç',1,scores[0]+scores[1],a+' – '+h,`${a} ${scores[0]} – ${scores[1]} ${h} · Şu ana kadar atılan toplam sayı.`,a);
       return;
     }
     const winner=scores[0]>scores[1]?a:h;
@@ -1143,7 +1148,7 @@ function showUpdates(){
     const s=DATA.updates?.[key]||{};
     const old=hours&&s.okAt&&Date.now()-s.okAt>hours*3600000;
     const field=({scores:'prev',fixtures:'fikstur',history:'teamHist',tv:'trTv',archive:'gecmis'})[key]||key;
-    const saved=DATA[field]&&Object.values(DATA[field]).some(x=>Array.isArray(x)?x.length:!!x);
+    const saved=DATA.parts?.[field]?.count||(DATA[field]&&Object.values(DATA[field]).some(x=>Array.isArray(x)?x.length:!!x));
     const state=s.failed?(s.okAt||saved?'Önceki veri':'Alınamadı'):!s.okAt?'Bekleniyor':old?'Gecikti':'Güncel';
     return `<div class="update-row"><span>${label}</span><small class="${s.failed||old?'delayed':''}">${state}</small><time>${when(s.okAt)}</time></div>`;
   }).join('');
@@ -1152,7 +1157,8 @@ function showUpdates(){
   modal.innerHTML=`<div class="m-head"><div class="m-title"><h3>Güncelleme durumu</h3><small>${seasonName()} · Türkiye saati</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>
   <p class="sub">${fileUnavailable?(DATA.u?'Güncel dosya alınamadı. Cihazdaki son kayıt gösteriliyor.':'Veri dosyası alınamadı.'):DATA.u?'Veri dosyası · '+when(DATA.u):'Veri dosyası bekleniyor.'}</p>
   <div class="update-row update-label"><span>Bölüm</span><span>Durum</span><span>Son başarı</span></div>${rows}
-  <p class="update-help">Saatler botun son başarılı kontrollerini gösterir. Canlı skorlar maç sırasında ayrıca yenilenir. İlk kontrol tamamlanana kadar saat görünmez.</p>`;
+  <p class="update-help">Saatler botun son başarılı kontrollerini gösterir. Canlı skorlar maç sırasında ayrıca yenilenir. İlk kontrol tamamlanana kadar saat görünmez.</p>
+  <p class="update-help">Sürüm ${APP_VERSION} · ${navigator.serviceWorker?.controller?'Çevrimdışı açılış hazır':'Çevrimdışı açılış için desteklenen bir tarayıcıda siteyi çevrimiçi aç.'} Arşivler ilk açıldıklarında cihaza kaydedilir.</p>`;
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
 }
@@ -1276,6 +1282,7 @@ function nbaView() {
     return `<table>${qHeader(cols)}${mkLiveRow(g.a.ab, aq, aTot, aTot >= hTot, aBump)}${mkLiveRow(g.h.ab, hq, hTot, hTot >= aTot, hBump)}</table>`;
   };
   const liveCard = g => {
+    if(isOffline()||liveFetchFailed)return `<div class="box sb"><small>Son kayıt · ${esc(fmtLiveClock(g.st,g.clk,g.per))}</small>${liveBoard(g)}</div>`;
     const clkTxt = fmtLiveClock(g.st, g.clk, g.per);
     const tv = tvBadgesHtml(g.a.ab, g.h.ab);
     const pairKey = g.a.ab + '@' + g.h.ab;
@@ -1321,7 +1328,7 @@ function nbaView() {
 
   return `<header><div class="hd-left"><h1>🏀 NBA</h1><button type="button" class="pill" data-updates title="Bölümlerin güncelleme saatleri">Güncelleme: ${esc(n.when)}</button></div>${nightCard(n)}</header>`
     + (SLATES?.son?.games?.length
-      ? sectionWrap('prev', 'Son maçlar', (() => { const lc = SLATES.son.games.filter(x => x.st.state === 'in').length; return SLATES.son.games.length + ' maç' + (lc ? ' · ' + lc + ' canlı' : ''); })(), `${liveFetchFailed && SLATES.son.games.some(x => x.st.state === 'in' || (x.st.state === 'pre' && Date.now() >= x.tip.getTime())) ? '<p class="sub">Canlı skora ulaşılamadı. Son kayıt gösteriliyor.</p>' : ''}<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
+      ? sectionWrap('prev', 'Son maçlar', (() => { const lc = isOffline()||liveFetchFailed ? 0 : SLATES.son.games.filter(x => x.st.state === 'in').length; return SLATES.son.games.length + ' maç' + (lc ? ' · ' + lc + ' canlı' : ''); })(), `${!isOffline() && liveFetchFailed && SLATES.son.games.some(x => x.st.state === 'in' || (x.st.state === 'pre' && Date.now() >= x.tip.getTime())) ? '<p class="sub">Canlı skora ulaşılamadı. Son kayıt gösteriliyor.</p>' : ''}<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
       : sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`))
     + (SLATES && SLATES.next
       ? sectionWrap('next', `Sıradaki maçlar<small class="h-tarih">${gunAdi(SLATES.next.baslik)}</small><span class="h-nav" data-hafta="0">${haftaOk(-1, '‹', 'Önceki gün')}${haftaOk(1, '›', 'Sonraki gün')}</span>`, SLATES.next.games.length + ' maç', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${SLATES.next.games.map(fixCard).join('')}</div>`)
@@ -1331,7 +1338,11 @@ function nbaView() {
     + generalInjuriesHtml(n.injuries)
     + leadersHtml(n.leaders)
     + sectionWrap('news', 'Haberler', newsList.length ? (newsList.length + ' haber') : '', `<div class="nb news-grid">${news}</div>`)
-    + '<footer class="app-note">Kişisel ve ticari olmayan kullanım için geliştirilmiş bağımsız bir taraftar projesidir. NBA ve ESPN ile resmî bağlantısı yoktur. Marka ve görsellerin hakları sahiplerine aittir.</footer>';
+    + `<footer class="app-note">Bağımsız, ticari olmayan bir taraftar projesidir. NBA ve ESPN ile resmî bağlantısı yoktur.
+      <details><summary>Kaynaklar ve haklar</summary>
+      İstatistikler ve maç bilgileri <a href="https://www.espn.com/nba/" target="_blank" rel="noopener noreferrer">ESPN</a> üzerinden alınır.
+      Haber kaynakları ESPN ve <a href="https://sports.yahoo.com/nba/" target="_blank" rel="noopener noreferrer">Yahoo Sports</a>.
+      Takım logoları ve oyuncu görselleri NBA ve ESPN kaynaklıdır. Tüm marka ve görsellerin hakları sahiplerine aittir.</details></footer>`;
 }
 
 const teamCache = {};
@@ -1592,6 +1603,24 @@ const REKABET = {
  'IND-OKC': ['2025 Finali', ['2025|Thunder yedinci maçta şampiyon oldu.']]
 };
 function openH2H(a,b,filter='all',page='summary',scroll=0){
+  // Keep the current-season results available if the five-season archive is offline.
+  const key=page==='stats'?'boxes':'gecmis';
+  if(hasPart(DATA,key)||!DATA.parts?.[key]||(key==='boxes'&&!(DATA.teamHist?.[a]||[]).some(row=>row[1]===b))){
+    renderH2H(a,b,filter,page,scroll);
+    return;
+  }
+  activeTeamModalCode='';
+  modalBackFn=null;
+  modal.innerHTML='<div class="m-head"><div class="m-title"><h3>İkili rekabet</h3></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div><p class="m-msg" role="status">Maç kayıtları yükleniyor…</p>';
+  const waiting=modal.firstElementChild;
+  if(!modal.open)modal.showModal();
+  ensurePart(key).then(ok=>{
+    if(!modal.open||modal.firstElementChild!==waiting)return;
+    renderH2H(a,b,filter,page,scroll,ok?'':key);
+  });
+}
+function renderH2H(a,b,filter,page,scroll,missing=''){
+
   const hist=DATA.teamHist||{}, boxes=DATA.boxes||{}, archive=DATA.gecmis||{};
   const valid=m=>Number.isFinite(m.x)&&Number.isFinite(m.y)&&m.x!==m.y;
   const current=(hist[a]||[]).filter(r=>r[1]===b).map(r=>({
@@ -1615,7 +1644,7 @@ function openH2H(a,b,filter='all',page='summary',scroll=0){
     return `<div class="duelrow">${value(x,y)}<span>${l}</span>${value(y,x)}</div>`;
   };
   const list=ms=>ms.map(m=>{
-    const link=!!boxes[m.id], tag=link?'button':'div';
+    const link=!!m.id, tag=link?'button':'div';
     return `<${tag} class="duelgame" ${link?'data-h2hbox="'+esc(m.id)+'"':''}><span>${esc(m.date)}<small>${esc(m.home)} evinde${m.po?' · Playoff / Play-in':''}</small></span><strong><b class="${m.x>m.y?'lead':''}">${esc(a)} ${m.x}</b> – <b class="${m.y>m.x?'lead':''}">${m.y} ${esc(b)}</b></strong><span>${link?'Detay ›':''}</span></${tag}>`;
   }).join('');
   const mean=k=>games.reduce((s,m)=>s+m[k],0)/n;
@@ -1678,9 +1707,11 @@ function openH2H(a,b,filter='all',page='summary',scroll=0){
     <div class="duelhero">${team(a,0)}<div><span>${options[filter]}</span><strong>${n?wins+' – '+(n-wins):'—'}</strong><span>${n} maç · Galibiyet</span></div>${team(b,1)}
     <div class="duelbar"><div style="width:${n?100*wins/n:50}%"></div></div></div>
     ${switches({summary:'Özet',games:'Maçlar',stats:'Sezon analizi'},'page',page)}
-    ${content}<small class="duelfoot">${past.length&&seasons.length?'Arşiv '+(Math.min(...seasons)-1)+'–'+Math.max(...seasons)+' · ':''}Bu sezon ${current.length+playoffs.length} maç · Takım sayfası için logoya dokun.</small></section>`;
+    ${missing?`<p role="status">${missing==='boxes'?'Bu cihazda güncel maç ayrıntıları yok.':'Geçmiş sezon arşivi açılamadı. Yalnızca bu sezon gösteriliyor.'} <button type="button" class="pill" data-retry-part>Tekrar dene</button></p>`:''}
+    ${missing==='boxes'?'':content}<small class="duelfoot">${past.length&&seasons.length?'Arşiv '+(Math.min(...seasons)-1)+'–'+Math.max(...seasons)+' · ':''}Bu sezon ${current.length+playoffs.length} maç · Takım sayfası için logoya dokun.</small></section>`;
   const root=modal.querySelector('.duel');
   root.onclick=e=>{
+    if(e.target.closest('[data-retry-part]')){openH2H(a,b,filter,page,scroll);return}
     const btn=e.target.closest('[data-duel-page],[data-duel-filter],[data-h2hbox]');
     if(!btn)return;
     if(btn.dataset.h2hbox){
@@ -1715,6 +1746,10 @@ async function openTeamModal(code) {
   renderTeamModal(code, needGames, '', !hasFullRoster && !getTeamRosterData(code));
   if (!modal.open) modal.showModal();
 
+  if(isOffline()){
+    renderTeamModal(code,false,needGames?'Takımın maç geçmişi bu cihazda kayıtlı değil.':'',false);
+    return;
+  }
   if (needGames || needEids) {
     fetchTeamScheduleLive(code).then(full => {
       if (modal.open && activeTeamModalCode === code) {
@@ -1768,6 +1803,8 @@ function boxFromSaved(b) {
 }
 
 function findSavedBox(eid, code, gameRow) {
+  const recent=recentBox(DATA,eid);
+  if(recent)return boxFromSaved(recent);
   const boxes = DATA.boxes;
   if (!boxes) return null;
   if (eid && boxes[eid]) {
@@ -2193,7 +2230,7 @@ async function openGameBoxModal(eid, backTeamCode, gameRow, customBackLabel, cus
   activeTeamModalCode = '';
   modalBackFn = customBackFn || (backTeamCode ? () => openTeamModal(backTeamCode) : null);
 
-  // 0. Instant match from pre-cached season boxes inside nba-data.json
+  // Recent games stay on the dashboard. Older games use the lazy season archive.
   const savedBox = findSavedBox(eid, backTeamCode, gameRow);
   if (savedBox) {
     renderGameBoxModal(savedBox, backTeamCode, false, '', '', customBackLabel);
@@ -2219,16 +2256,24 @@ async function openGameBoxModal(eid, backTeamCode, gameRow, customBackLabel, cus
   renderGameBoxModal(null, backTeamCode, true, '', '', customBackLabel);
   if (!modal.open) modal.showModal();
 
-  // 2b. If nba-data.json is still downloading (localStorage cache doesn't store boxes), wait for it first!
-  if (!DATA.boxes && freshPromise) {
-    try { await freshPromise; } catch (e) {}
-    const savedAfterLoad = findSavedBox(eid, backTeamCode, gameRow);
-    if (savedAfterLoad) {
-      if (modal.open) renderGameBoxModal(savedAfterLoad, backTeamCode, false, '', '', customBackLabel);
+  const waiting=modal.firstElementChild;
+  const stillHere=()=>modal.open&&modal.firstElementChild===waiting;
+  if(!DATA.boxes){
+    if(!DATA.parts && freshPromise)await freshPromise;
+    if(!stillHere())return;
+    await ensurePart('boxes');
+    if(!stillHere())return;
+    const saved=findSavedBox(eid,backTeamCode,gameRow)||await previousFinal(eid);
+    if(!stillHere())return;
+    if(saved){
+      renderGameBoxModal(saved,backTeamCode,false,'','',customBackLabel);
       return;
     }
   }
-
+  if(isOffline()){
+    renderGameBoxModal(null,backTeamCode,false,'Bu maçın ayrıntıları cihazda kayıtlı değil. İnternete bağlandığında tekrar açabilirsin.','',customBackLabel);
+    return;
+  }
   try {
     let resolvedEid = eid;
     // 3. If eid wasn't in nba-data.json yet, resolve it live from ESPN schedule
@@ -2240,20 +2285,20 @@ async function openGameBoxModal(eid, backTeamCode, gameRow, customBackLabel, cus
     }
     if (!resolvedEid) throw new Error('Maç ID bulunamadı');
     if (gameBoxCache[resolvedEid]) {
-      if (modal.open) renderGameBoxModal(gameBoxCache[resolvedEid], backTeamCode, false, '', '', customBackLabel);
+      if (stillHere()) renderGameBoxModal(gameBoxCache[resolvedEid], backTeamCode, false, '', '', customBackLabel);
       return;
     }
     const d = await espnFetchJson('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=' + encodeURIComponent(resolvedEid));
     if (!d) throw new Error('Maç verisi alınamadı');
     const box = parseEspnSummaryToBox(d);
     gameBoxCache[resolvedEid] = box;
-    if (modal.open) renderGameBoxModal(box, backTeamCode, false, '', '', customBackLabel);
+    if (stillHere()) renderGameBoxModal(box, backTeamCode, false, '', '', customBackLabel);
   } catch (e) {
     const hasBoxCache = DATA.boxes && Object.keys(DATA.boxes).length > 0;
     const msg = hasBoxCache
       ? 'Bu maçın box score verisi önbellekte bulunamadı ve ESPN’den canlı alınamadı.'
       : 'Bu maçın box score verisi şu an alınamadı. Birkaç saniye sonra tekrar dene.';
-    if (modal.open) renderGameBoxModal(null, backTeamCode, false, msg, '', customBackLabel);
+    if (stillHere()) renderGameBoxModal(null, backTeamCode, false, msg, '', customBackLabel);
   }
 }
 
@@ -2304,6 +2349,7 @@ async function fetchJsonWithTimeout(url, ms) {
 // Share in-flight requests between the score strip, game dialog and night card.
 const espnCalls=new Map();
 function espnFetchJson(url){
+  if(isOffline())return Promise.resolve(null);
   const key=url.replace('://site.api.espn.com/', '://site.web.api.espn.com/');
   const entry=espnCalls.get(key);
   if(entry?.pending)return entry.pending;
@@ -2402,7 +2448,7 @@ async function openLiveGameModal(eid, silent, pairKey) {
       renderGameBoxModal(box, '', false, '', resolvedEid);
       if (box.state === 'in' && !liveModalTimer) {
         liveModalTimer = setInterval(() => {
-          if (!document.hidden && modal.open && activeLiveModalEid === resolvedEid) {
+          if (!isOffline() && !document.hidden && modal.open && activeLiveModalEid === resolvedEid) {
             openLiveGameModal(resolvedEid, true, pairKey);
           }
         }, 8000);
@@ -2548,6 +2594,12 @@ async function openPlayerModal(pid, name, team, pos, backLabel) {
   const key = pid || name;
   let bio = getLocalBio(pid, pos || '', team);
   const local = DATA.playerHist ? (DATA.playerHist[key] || DATA.playerHist[name]) : null;
+  if(isOffline()){
+    const rows=playerCache[key]||local||[];
+    renderPlayerModal(pid,name,team,bio,rows,false,'Maç geçmişi bu cihazda kayıtlı değil.',backLabel);
+    if(!modal.open)modal.showModal();
+    return;
+  }
   if (!pid) {
     renderPlayerModal(pid, name, team, bio, local || [], false, 'Oyuncu ID verisi günlük güncelleme sonrası dolduğunda sezon istatistikleri otomatik açılır.', backLabel);
     if (!modal.open) modal.showModal();
@@ -2767,7 +2819,10 @@ main.addEventListener('click', e => {
   }
   const liveEl = e.target.closest('[data-live-eid],[data-live-pair]');
   if (liveEl) {
-    openLiveGameModal(liveEl.dataset.liveEid || '', false, liveEl.dataset.livePair || '');
+    const eid=liveEl.dataset.liveEid;
+    const game=SLATES?.son.games.find(g=>g.id===eid);
+    if(eid&&game?.st.state==='post'&&(isOffline()||DATA.boxes?.[eid]||recentBox(DATA,eid)))openGameBoxModal(eid,'');
+    else openLiveGameModal(eid || '', false, liveEl.dataset.livePair || '');
     return;
   }
   const t = e.target.closest('[data-gm]');
@@ -2990,7 +3045,7 @@ async function readSlates() {
       'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard',
       ...offsets.map(off => 'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, off).replace(/-/g, ''))
     ];
-    const results = await Promise.all(urls.map(u => espnFetchJson(u)));
+    const results = isOffline()?[]:await Promise.all(urls.map(u => espnFetchJson(u)));
     const valid = results.filter(x => x && Array.isArray(x.events));
     liveFetchFailed = valid.length === 0;
 
@@ -3001,9 +3056,21 @@ async function readSlates() {
       if (!parsed || isNaN(parsed.tip.getTime())) return;
       const dayKey = dayIn(parsed.tip, 'America/New_York');
       const matchKey = dayKey + '|' + parsed.a.ab + '@' + parsed.h.ab;
-      if (overwrite || !evMap.has(matchKey)) evMap.set(matchKey, parsed);
+      const previous=evMap.get(matchKey);
+      if(previous?.st.state==='post'&&parsed.st.state!=='post')return;
+      if(previous?.st.state==='in'&&parsed.st.state==='pre')return;
+      if (overwrite || !previous) evMap.set(matchKey, parsed);
     };
     (DATA.fikstur || []).forEach(ev => putEv(ev, false));
+    // Do not roll back a final or an in-progress game when a provider drops a date.
+    for(const g of [...(SLATES?.son?.games||[]),...(SLATES?.next?.games||[])]){
+      const day=dayIn(g.tip,'America/New_York');
+      const k=day+'|'+g.a.ab+'@'+g.h.ab;
+      const existing=evMap.get(k);
+      if((existing?.st.state==='pre'&&g.st.state==='in')||
+         (g.st.state==='post'&&existing?.st.state!=='post'&&day>=addDays(D,-8))||
+         (liveFetchFailed&&g.st.state==='in'&&existing?.st.state!=='post'&&+g.tip>Date.now()-18*3600000))evMap.set(k,g);
+    }
     valid.forEach(g => (g.events || []).forEach(ev => putEv(ev, true)));
 
     if (!evMap.size) throw new Error('maç bulunamadı');
@@ -3046,8 +3113,12 @@ async function refreshLiveSlates() {
     const res = await Promise.all(urls.map(u => espnFetchJson(u)));
     if(snapshot!==SLATES||document.hidden)return;
     const valid = res.filter(x => x && Array.isArray(x.events));
-    liveFetchFailed = valid.length === 0;
-    if (!valid.length) return;
+    const wasUnavailable=liveFetchFailed;
+    liveFetchFailed = !valid.some(d=>d.events.length);
+    if (liveFetchFailed){
+      if(!wasUnavailable && gm===null)render();
+      return;
+    }
 
     const evById = {};
     const evByPair = {};
@@ -3063,7 +3134,7 @@ async function refreshLiveSlates() {
     });
 
     const changed=[];
-    let rebuild=false;
+    let rebuild=wasUnavailable;
     const patchList = arr => {
       if (!Array.isArray(arr)) return;
       arr.forEach(g => {
@@ -3089,7 +3160,7 @@ async function refreshLiveSlates() {
     };
     patchList(SLATES.son && SLATES.son.games);
     patchList(SLATES.next && SLATES.next.games);
-    if (gm!==null || !changed.length)return;
+    if (gm!==null || (!changed.length&&!rebuild))return;
     if(rebuild){
       if(SLATES.next?.games.some(g=>g.st.state==='in'))loadSlates();
       render();
@@ -3112,36 +3183,149 @@ async function refreshLiveSlates() {
   } catch (e) {console.warn('Skor yenilenemedi',e)}
 }
 function pollScores(){
-  if(document.hidden||gm!==null||slateRequest||liveRequest||!shouldPollLive())return;
+  if(isOffline()||document.hidden||gm!==null||slateRequest||liveRequest||!shouldPollLive())return;
   liveRequest=refreshLiveSlates().finally(()=>{liveRequest=null});
 }
 setInterval(pollScores,10000);
 setInterval(()=>{
   if(document.hidden)return;
+  if(isOffline())return;
   if(Date.now()-lastCheck>=1800000 || (fileUnavailable&&Date.now()-lastCheck>=600000))syncApp();
   else if(activeDay()!==slateDay || Date.now()-slateAt>=600000)loadSlates();
 },60000);
 
-async function loadFresh() {
+// Keep the small dashboard usable even when storage or a data provider is unavailable.
+const APP_VERSION='2.0.0';
+const appRoot=new URL('./',document.baseURI).href;
+const snapshotCache='nba-data:'+appRoot;
+const partFiles={boxes:'nba-boxes.json',gecmis:'nba-history.json'};
+const pendingParts=new Map();
+const partKey=key=>new URL(partFiles[key]||'nba-data.json',appRoot).href;
+const hasPart=(d,key)=>key==='boxes'?!!d.boxes:Array.isArray(d.gecmis?.maclar);
+const isOffline=()=>navigator.onLine===false;
+
+async function readStored(key) {
   try {
-    const r = await fetch('./nba-data.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) throw new Error('Veri dosyası alınamadı');
-    const fresh = await r.json();
-    if(!Array.isArray(fresh?.prev)||!fresh.u||fresh.u<DATA.u)throw new Error('Eksik veya eski veri');
-    fileUnavailable=false;
-    if (fresh && fresh.prev) {
-      if(fresh.u===DATA.u && DATA.boxes)return;
-      for(const cache of [teamCache,rosterCache,playerCache,bioCache,gameBoxCache,jerseyCache])
-        for(const key of Object.keys(cache))delete cache[key];
-      const seasonChanged=seasonYear(fresh)!==seasonYear();
-      if(seasonChanged){SLATES=null;gm=null;haftaNo=0;slateDay='';}
-      DATA = fresh;
-      try { const slim = Object.assign({}, fresh); delete slim.boxes; localStorage.nba_cache = JSON.stringify(slim); } catch (e) {}
-      if (gm !== null && (!DATA.prev || !DATA.prev[gm])) gm = null;
-      render();
+    const response=await (await caches.open(snapshotCache)).match(partKey(key));
+    if(response)return await response.json();
+  } catch {}
+  return null;
+}
+async function remember(key,value) {
+  try {
+    const storage=await caches.open(snapshotCache);
+    await storage.put(partKey(key),new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}}));
+  } catch { /* Private browsing or a full device must not block rendering. */ }
+}
+function validDashboard(d) {
+  if(!Number.isFinite(d?.u)||!Array.isArray(d.prev)||!Array.isArray(d.det)||!d.rosters||!d.standings)return false;
+  if(!d.parts)return !!d.boxes && Array.isArray(d.gecmis?.maclar); // Before migration.
+  return Object.keys(partFiles).every(k=>/^[a-f0-9]{24}$/.test(d.parts[k]?.rev)
+    && Number.isInteger(d.parts[k].count)&&d.parts[k].count>=0);
+}
+function validPart(value,key,ref,year) {
+  if(value?.seasonYear!==year||value.rev!==ref.rev||value.count!==ref.count)return false;
+  if(key==='boxes')return value.boxes && !Array.isArray(value.boxes) && Object.keys(value.boxes).length===ref.count;
+  return Array.isArray(value.gecmis?.sezonlar)&&Array.isArray(value.gecmis.maclar)&&value.gecmis.maclar.length===ref.count;
+}
+async function ensurePart(key) {
+  if(hasPart(DATA,key))return true;
+  const ref=DATA.parts?.[key],year=seasonYear();
+  if(!ref)return false;
+  const token=key+':'+ref.rev;
+  if(pendingParts.has(token))return pendingParts.get(token);
+  const job=(async()=>{
+    let value=await readStored(key);
+    if(!validPart(value,key,ref,year)){
+      if(isOffline())return false;
+      const ctrl=new AbortController();
+      const timer=setTimeout(()=>ctrl.abort(),10000);
+      try{
+        const r=await fetch(partKey(key)+'?v='+ref.rev,{cache:'no-cache',signal:ctrl.signal});
+        if(!r.ok)return false;
+        value=await r.json();
+        if(!validPart(value,key,ref,year))return false;
+        if(DATA.parts?.[key]?.rev!==ref.rev)return false;
+        await remember(key,value);
+      }catch{return false}finally{clearTimeout(timer)}
     }
-  } catch (e) {fileUnavailable=true}
-  loadInjuriesFallback();
+    if(DATA.parts?.[key]?.rev!==ref.rev||year!==seasonYear())return false;
+    DATA[key]=value[key];
+    return true;
+  })().finally(()=>pendingParts.delete(token));
+  pendingParts.set(token,job);
+  return job;
+}
+// A newer index may reference games added since the last archive download.
+// Reuse a single older box only when this season's final and both teams agree.
+async function previousFinal(eid){
+  if(!eid||!DATA.parts?.boxes)return null;
+  const old=await readStored('boxes');
+  if(old?.seasonYear!==seasonYear()||old.rev===DATA.parts?.boxes?.rev)return null;
+  const b=old.boxes?.[eid];
+  if(!b?.p||!(b.aq?.length>=4&&b.aq.length===b.hq?.length))return null;
+  const row=DATA.teamHist?.[b.a]?.find(r=>String(r[6])===String(eid)&&!r[2]&&r[1]===b.h);
+  const sum=q=>q.reduce((t,v)=>t+Number(v),0);
+  return row&&sum(b.aq)===row[3]&&sum(b.hq)===row[4]?boxFromSaved(b):null;
+}
+function recentBox(d,id) {
+  if(!id)return null;
+  const i=(d.det||[]).findIndex(r=>r?.id && String(r.id)===String(id));
+  const g=d.prev?.[i];
+  if(i<0||!g)return null;
+  const det=d.det[i];
+  return {...det,a:g[0],h:g[1],aq:g[2],hq:g[3],d:fmtShortDate(det.tip)};
+}
+function showConnection(){
+  const note=document.getElementById('connection');
+  note.hidden=!isOffline()&&!fileUnavailable;
+  if(note.hidden)return;
+  const prefix=isOffline()?'Çevrimdışısın':'Veri dosyasına ulaşılamadı';
+  const stamp=DATA.u?new Date(DATA.u).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  note.textContent=prefix+' · '+(stamp?'Son kayıt gösteriliyor · '+stamp+' TSİ':'Henüz kayıtlı veri yok.');
+}
+function applyDashboard(fresh) {
+  if(!validDashboard(fresh)||fresh.u<DATA.u)throw new Error('Eksik veya eski veri');
+  if(fresh.u===DATA.u && (DATA.parts||DATA.boxes) && JSON.stringify(fresh.parts)===JSON.stringify(DATA.parts))return;
+  const changed=seasonYear(fresh)!==seasonYear();
+  for(const cache of [teamCache,rosterCache,playerCache,bioCache,gameBoxCache,jerseyCache])
+    for(const key of Object.keys(cache))delete cache[key];
+  if(changed){SLATES=null;gm=null;haftaNo=0;slateDay='';nightAttempts.clear()}
+  // Retain already opened archives only if this update references the same version.
+  const next={...fresh};
+  for(const key of Object.keys(partFiles)){
+    if(!changed&&fresh.parts?.[key]&&DATA.parts?.[key]?.rev===fresh.parts[key].rev&&hasPart(DATA,key))next[key]=DATA[key];
+  }
+  if(gm!==null&&JSON.stringify(next.prev[gm])!==JSON.stringify(DATA.prev[gm]))gm=null;
+  DATA=next;
+  render();
+}
+async function loadFresh() {
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),8500);
+  try{
+    if(isOffline())throw new Error('Çevrimdışı');
+    const response=await fetch('./nba-data.json?t='+Date.now(),{cache:'no-store',signal:ctrl.signal});
+    if(!response.ok)throw new Error('Veri dosyası alınamadı');
+    const fresh=await response.json();
+    applyDashboard(fresh);
+    fileUnavailable=response.headers.get('X-NBA-Cache')==='1';
+    if(!fileUnavailable){
+      try {
+        const slim={...fresh};
+        delete slim.boxes;
+        localStorage.nba_cache=JSON.stringify(slim);
+      }catch{}
+      await remember('main',fresh);
+    }
+  }catch{
+    fileUnavailable=true;
+    const saved=await readStored('main');
+    if(validDashboard(saved)&&saved.u>=DATA.u)applyDashboard(saved);
+  }finally{
+    clearTimeout(timer);
+    showConnection();
+  }
+  if(!isOffline())loadInjuriesFallback();
 }
 
 window.addEventListener('error', ev => {
@@ -3217,12 +3401,16 @@ window.addEventListener('popstate', () => {
 let lastCheck = Date.now();
 let freshPromise = null;
 render();
-let refreshing=false;
+showConnection();
+let refreshing=false, reconnectPending=false;
 function syncApp(){
   if(document.hidden||refreshing)return;
   refreshing=true;
   freshPromise=loadFresh();
-  freshPromise.then(()=>{if(!document.hidden)return loadSlates()}).finally(()=>{lastCheck=Date.now();refreshing=false});
+  freshPromise.then(()=>{if(!document.hidden)return loadSlates()}).finally(()=>{
+    lastCheck=Date.now();refreshing=false;
+    if(reconnectPending){reconnectPending=false;syncApp()}
+  });
 }
 syncApp();
 document.addEventListener('visibilitychange',()=>{
@@ -3232,7 +3420,19 @@ document.addEventListener('visibilitychange',()=>{
   else if(activeDay()!==slateDay||Date.now()-slateAt>=600000)loadSlates();
   else pollScores();
 });
-window.addEventListener('online',syncApp);
+window.addEventListener('offline',()=>{
+  fileUnavailable=true;
+  showConnection();
+  render();
+});
+window.addEventListener('online',()=>{
+  if(refreshing)reconnectPending=true;
+  else syncApp();
+});
+if('serviceWorker' in navigator && window.isSecureContext){
+  navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})
+    .catch(()=>console.warn('Çevrimdışı açılış bu tarayıcıda etkinleştirilemedi.'));
+}
 </script>
 </body>
 </html>
