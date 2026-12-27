@@ -377,16 +377,10 @@ dialog#modal .htbl .g-arr{display:none}
 
 .hd-left{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;flex:1}
 .hd-left h1{margin-right:0}
-.court-stage{flex:none;width:288px;height:144px;border-radius:16px;overflow:hidden;border:1.5px solid var(--line);background:#090b16;box-shadow:0 8px 24px #0006;position:relative;cursor:pointer;user-select:none}
-.court-stage canvas{width:100%;height:100%;display:block;image-rendering:auto}
-.cs-cap{position:absolute;left:7px;top:5px;font-size:9.5px;font-weight:800;letter-spacing:.35px;padding:1px 6px;border-radius:6px;background:#00000099;color:#fff;pointer-events:none;line-height:1.35}
-.cs-clk{position:absolute;right:7px;top:5px;font-size:9.5px;font-weight:800;font-variant-numeric:tabular-nums;padding:1px 5px;border-radius:6px;background:#00000099;color:#ff6b5e;pointer-events:none;line-height:1.35}
 @media(max-width:700px){
 header{flex-wrap:nowrap;align-items:center;gap:10px}
 .hd-left{gap:5px}
 .hd-left .pill{font-size:11.5px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.court-stage{width:150px;height:75px;border-radius:13px}
-.cs-cap,.cs-clk{font-size:8px;padding:1px 4px}
 }
 
 @keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
@@ -526,20 +520,24 @@ tr.h2h-mac[role=button]{cursor:pointer}
 .nightfoot i{width:6px;height:6px;border-radius:10px;background:var(--line)}
 .nightfoot i.lit{background:var(--ac);width:16px}
 .nightfoot span{margin-left:auto}
-@media(max-width:950px){
-header:has(.nightcard){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-header:has(.nightcard) .hd-left{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}
-header:has(.nightcard) .court-stage{width:100%;height:auto;aspect-ratio:2}
-.nightcard{height:auto;min-height:144px;gap:6px}
-}
-@media(max-width:620px){
-header:has(.nightcard){grid-template-columns:minmax(0,1fr) 38%;gap:7px}
-.nightcard{padding:9px;min-height:126px;gap:5px;border-radius:12px}
-.nightmain{gap:7px}.nightmain b{font-size:28px}.nightmain strong{font-size:13px}.nightmain small{font-size:9px}
-.nighthead,.nightfoot{font-size:10px}.nighthead span{font-size:9px}.nightstory{font-size:11px}
-header:has(.nightcard) .court-stage{align-self:stretch;aspect-ratio:auto;display:flex;align-items:center;background:var(--bg)}
-header:has(.nightcard) canvas{height:auto;aspect-ratio:2}header:has(.nightcard) .court-stage{align-self:center;aspect-ratio:2}
-header:has(.nightcard) .cs-cap,header:has(.nightcard) .cs-clk{font-size:8px;padding:1px 2px}
+header .hd-left .pill{display:inline-flex;align-items:center;gap:7px;white-space:normal;line-height:1.4;text-align:left;max-width:100%}
+.hd-left .pill::after{content:'›';font-weight:800;color:var(--ac)}
+.update-row{display:grid;grid-template-columns:1fr auto 125px;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.update-row>:last-child{text-align:right}
+.update-row small{color:var(--mute);font-weight:600}
+.update-row .delayed{color:var(--ink);background:color-mix(in srgb,#e7a439 18%,transparent);border-radius:6px;padding:1px 5px}
+.update-label,.update-help{color:var(--mute);font-size:13px}
+.update-help{margin-top:14px}
+.app-note{max-width:760px;margin:34px auto 0;text-align:center;font-size:11px;color:var(--mute);line-height:1.5;font-weight:400}
+@media(max-width:700px){
+header{flex-direction:column;align-items:stretch}
+.hd-left{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.nightcard{flex:auto;min-height:0;gap:6px;padding:12px 15px}
+.nightstory{min-height:0}
+.nightmain b{font-size:28px}
+.nightmain strong{font-size:16px}
+.update-row{grid-template-columns:minmax(0,1fr) auto 86px;font-size:12px;gap:5px}
+.update-row small{font-size:11px}
 }
 .st-pill.st-rise{background:color-mix(in srgb,#12ba88 15%,var(--bg));border:1px solid color-mix(in srgb,#12ba88 70%,var(--line));color:var(--ink)}
 .rise-arrow{font:900 13px/1 system-ui;color:color-mix(in srgb,#04b580 70%,var(--ink));margin-left:2px}
@@ -587,7 +585,7 @@ function scene(k,far,gr,cl){
  return `<svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">${s}</svg>${e}`;
 }
 let mode,shown;const auto=()=>{const h=new Date().getHours();return h<6||h>=20?'gece':h<11?'ucurum':h<17?'deniz':'batim'};
-setInterval(()=>{if(mode=='oto')theme('oto')},60000);
+setInterval(()=>{if(!document.hidden&&mode=='oto')theme('oto')},60000);
 function theme(k){
  if(k!='oto'&&!TH[k])k='oto';mode=k;try{localStorage.tema2=k}catch(e){}if(k=='oto')k=auto();if(k==shown)return;shown=k;const[,a,b,ac,tint,far,gr,cl]=TH[k],root=document.documentElement;
  const v={ac,solid:tint,card:tint+'e8',ink:'#f1eadb',mute:'#c6c1cf',bg:'#ffffff14',line:'#ffffff24'};
@@ -651,12 +649,12 @@ function mvpPhoto(dt) {
 }
 function coachHtml(code) {
   const k = (DATA.coaches || {})[code];
-  return k ? `<div class="coach">${k[1] ? `<img src="${esc(k[1])}" alt="" onerror="this.style.display='none'">` : ''}<span><small>Baş antrenör</small><b>${esc(k[0])}</b></span></div>` : '';
+  return k ? `<div class="coach">${k[1] ? `<img loading="lazy" decoding="async" src="${esc(k[1])}" alt="" onerror="this.style.display='none'">` : ''}<span><small>Baş antrenör</small><b>${esc(k[0])}</b></span></div>` : '';
 }
 function phead(h) {
   if (!h) return '';
   const src = String(h).startsWith('http') ? h : ('https://a.espncdn.com/i/headshots/nba/players/full/' + h + '.png');
-  return `<img class="pimg" src="${esc(src)}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+  return `<img class="pimg" src="${esc(src)}" alt="" decoding="async" loading="lazy" onerror="this.style.display='none'">`;
 }
 function fmtShortDate(iso) {
   if (!iso) return '';
@@ -791,7 +789,7 @@ let DATA = { u: 0, when: 'Yükleniyor…', prev: [], det: [], nextDay: '', next:
 let gm = null;
 try {
   const cached = JSON.parse(localStorage.nba_cache || 'null');
-  if (cached && typeof cached === 'object' && Array.isArray(cached.prev) && cached.prev.length && cached.u > DATA.u) {
+  if (cached && typeof cached === 'object' && Array.isArray(cached.prev) && cached.u > DATA.u) {
     DATA = cached;
   }
 } catch (e) {}
@@ -1121,6 +1119,46 @@ document.addEventListener('click',e=>{
   if(focused)document.querySelector('.nightcard')?.focus({preventScroll:true});
 });
 
+function seasonYear(data=DATA){
+  const dt=new Date(data.u||Date.now());
+  return Number(data.seasonYear)||dt.getUTCFullYear()+(dt.getUTCMonth()>=8?1:0);
+}
+function seasonName(){
+  const year=seasonYear();
+  return (year-1)+'–'+String(year).slice(-2);
+}
+let fileUnavailable=false;
+function showUpdates(){
+  const labels=[
+    ['scores','Maç sonuçları',27],['fixtures','Fikstür',27],
+    ['next','Sıradaki maçlar',27],['finals','Biten maç kontrolü',1.5],
+    ['injuries','Sakatlıklar',1.5],['leaders','İstatistik liderleri',27],
+    ['shooting','Şut istatistikleri',27],['standings','Puan durumu',27],
+    ['rosters','Kadrolar ve oyuncular',27],['history','Takım geçmişi',27],
+    ['boxes','Maç ayrıntıları',27],['tv','Türkiye yayınları',27],
+    ['news','Haberler',6],['archive','Rekabet arşivi',null]
+  ];
+  const when=t=>t?new Date(t).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+  const rows=labels.map(([key,label,hours])=>{
+    const s=DATA.updates?.[key]||{};
+    const old=hours&&s.okAt&&Date.now()-s.okAt>hours*3600000;
+    const field=({scores:'prev',fixtures:'fikstur',history:'teamHist',tv:'trTv',archive:'gecmis'})[key]||key;
+    const saved=DATA[field]&&Object.values(DATA[field]).some(x=>Array.isArray(x)?x.length:!!x);
+    const state=s.failed?(s.okAt||saved?'Önceki veri':'Alınamadı'):!s.okAt?'Bekleniyor':old?'Gecikti':'Güncel';
+    return `<div class="update-row"><span>${label}</span><small class="${s.failed||old?'delayed':''}">${state}</small><time>${when(s.okAt)}</time></div>`;
+  }).join('');
+  modalBackFn=null;
+  modal.classList.remove('wide');
+  modal.innerHTML=`<div class="m-head"><div class="m-title"><h3>Güncelleme durumu</h3><small>${seasonName()} · Türkiye saati</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>
+  <p class="sub">${fileUnavailable?(DATA.u?'Güncel dosya alınamadı. Cihazdaki son kayıt gösteriliyor.':'Veri dosyası alınamadı.'):DATA.u?'Veri dosyası · '+when(DATA.u):'Veri dosyası bekleniyor.'}</p>
+  <div class="update-row update-label"><span>Bölüm</span><span>Durum</span><span>Son başarı</span></div>${rows}
+  <p class="update-help">Saatler botun son başarılı kontrollerini gösterir. Canlı skorlar maç sırasında ayrıca yenilenir. İlk kontrol tamamlanana kadar saat görünmez.</p>`;
+  if(!modal.open)modal.showModal();
+  modal.scrollTop=0;
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-updates]'))showUpdates()});
+let currentLiveCard=null;
+
 function nbaView() {
   const n = DATA;
   const tm = a => {
@@ -1215,7 +1253,7 @@ function nbaView() {
         const pills = dt ? mvpPillsHtml(dt, true) : '';
         return `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${pills}</div>` : ''}</button>`;
       }).join('')
-    : '<p class="box">Veriler yükleniyor…</p>';
+    : n.u ? '<p class="box">Henüz tamamlanmış maç yok.</p>' : '<p class="box">Veriler yükleniyor…</p>';
   const tmLiveBtn = a => {
     const wl = wlOf(a);
     return `<button type="button" class="tbtn" data-team="${esc(a)}" title="${esc(TN[a] || a)} sezon maçları">${tlogo(a)}<span class="tm-txt"><span class="tm-main"><b>${esc(a)}</b> <small>${TN[a] || ''}</small></span>${wl ? `<span class="wl">${esc(wl)}</span>` : ''}</span></button>`;
@@ -1245,6 +1283,7 @@ function nbaView() {
     const lastHtml = g.lastPlay ? `<div class="live-last">🏀 ${esc(g.lastPlay)}</div>` : '';
     return `<div class="box sb sb-live" role="button" tabindex="0"${eidAttr}><div class="live-top"><span class="live-badge"><i class="live-dot"></i>CANLI</span><span class="live-clk">${esc(clkTxt)}</span><small style="margin-left:auto">Canlı takip ›</small></div>${liveBoard(g)}${lastHtml}${tv}</div>`;
   };
+  currentLiveCard=liveCard;
   const fixCard = g => {
     if (g.st.state === 'in') return liveCard(g);
     const saat = g.tip.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' });
@@ -1280,9 +1319,9 @@ function nbaView() {
     ? newsList.map(([t, x, src, url]) => `<article class="box news"><div class="news-top"><span class="news-badge">${esc(src)}</span></div><b>${esc(t)}</b><p>${esc(x)}</p>${String(url).startsWith('https://') ? `<a href="${esc(url)}" target="_blank" rel="noopener">Haberin devamını oku (${esc(src)}) ↗</a>` : ''}</article>`).join('')
     : '<p class="box">Haber bulunamadı.</p>';
 
-  return `<header><div class="hd-left"><h1>🏀 NBA</h1><span class="pill">Güncelleme: ${esc(n.when)}</span></div>${nightCard(n)}<div class="court-stage" id="courtStage" title="Klasik NBA anları · Sonraki sahne için dokun"><canvas id="courtCanvas" width="720" height="360"></canvas><span class="cs-cap" id="courtCap">LILLARD '19</span><span class="cs-clk" id="courtClk">0.0</span></div></header>`
-    + (SLATES
-      ? sectionWrap('prev', 'Son maçlar', (() => { const lc = SLATES.son.games.filter(x => x.st.state === 'in').length; return SLATES.son.games.length + ' maç' + (lc ? ' · ' + lc + ' canlı' : ''); })(), `${liveFetchFailed && SLATES.son.games.some(x => x.st.state === 'in' || (x.st.state === 'pre' && Date.now() >= x.tip.getTime())) ? '<p class="sub">Canlı skor bağlantısı şu an engelleniyor — tarayıcı kalkanını/reklam engelleyiciyi kapatıp sayfayı yenileyebilirsin.</p>' : ''}<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
+  return `<header><div class="hd-left"><h1>🏀 NBA</h1><button type="button" class="pill" data-updates title="Bölümlerin güncelleme saatleri">Güncelleme: ${esc(n.when)}</button></div>${nightCard(n)}</header>`
+    + (SLATES?.son?.games?.length
+      ? sectionWrap('prev', 'Son maçlar', (() => { const lc = SLATES.son.games.filter(x => x.st.state === 'in').length; return SLATES.son.games.length + ' maç' + (lc ? ' · ' + lc + ' canlı' : ''); })(), `${liveFetchFailed && SLATES.son.games.some(x => x.st.state === 'in' || (x.st.state === 'pre' && Date.now() >= x.tip.getTime())) ? '<p class="sub">Canlı skora ulaşılamadı. Son kayıt gösteriliyor.</p>' : ''}<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
       : sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`))
     + (SLATES && SLATES.next
       ? sectionWrap('next', `Sıradaki maçlar<small class="h-tarih">${gunAdi(SLATES.next.baslik)}</small><span class="h-nav" data-hafta="0">${haftaOk(-1, '‹', 'Önceki gün')}${haftaOk(1, '›', 'Sonraki gün')}</span>`, SLATES.next.games.length + ' maç', `<p class="sub">Saatler Türkiye saatidir. Sezon maçları için takıma dokun.</p><div class="nb">${SLATES.next.games.map(fixCard).join('')}</div>`)
@@ -1291,7 +1330,8 @@ function nbaView() {
     + dailyInjuriesHtml(n.injuries)
     + generalInjuriesHtml(n.injuries)
     + leadersHtml(n.leaders)
-    + sectionWrap('news', 'Haberler', newsList.length ? (newsList.length + ' haber') : '', `<div class="nb news-grid">${news}</div>`);
+    + sectionWrap('news', 'Haberler', newsList.length ? (newsList.length + ' haber') : '', `<div class="nb news-grid">${news}</div>`)
+    + '<footer class="app-note">Kişisel ve ticari olmayan kullanım için geliştirilmiş bağımsız bir taraftar projesidir. NBA ve ESPN ile resmî bağlantısı yoktur. Marka ve görsellerin hakları sahiplerine aittir.</footer>';
 }
 
 const teamCache = {};
@@ -1447,7 +1487,7 @@ function renderTeamModal(code, loadingGames, errGames, loadingRoster) {
 
 async function fetchTeamScheduleLive(code) {
   const tid = ESPN_TID[code] || LG_FB[code] || code.toLowerCase();
-  const r = await fetch('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + tid + '/schedule?seasontype=2');
+  const r = await fetch('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/teams/' + tid + '/schedule?seasontype=2&season='+seasonYear());
   if (!r.ok) throw new Error('Veri alınamadı');
   const d = await r.json();
   const list = [];
@@ -1455,7 +1495,7 @@ async function fetchTeamScheduleLive(code) {
   for (let i = 0; i < events.length; i++) {
     const ev = events[i];
     const stObj = ev.seasonType || {};
-    if (String(stObj.type || '') === '1' || /preseason/i.test(stObj.name || '')) continue;
+    if ((stObj.type && +stObj.type!==2)||/preseason|playoff|postseason/i.test(stObj.name||''))continue;
     const comp = (ev.competitions || [])[0];
     if (!comp) continue;
     const cst = (comp.status && comp.status.type) ? comp.status.type : {};
@@ -1474,8 +1514,7 @@ async function fetchTeamScheduleLive(code) {
     };
     const ms = readSc(me);
     const os = readSc(op);
-    if (!completed && !(ms > 0 && os > 0)) continue;
-    if (ms === 0 && os === 0) continue;
+    if (!completed || !ms || !os || ms===os || !ev.date || seasonYear({u:Date.parse(ev.date)})!==seasonYear())continue;
     list.push({
       ts: Date.parse(ev.date || 0) || 0,
       row: [fmtShortDate(ev.date), normCode(op.team && op.team.abbreviation), me.homeAway === 'home' ? 1 : 0, ms, os, ms > os ? 1 : 0, String(ev.id || '')]
@@ -1561,9 +1600,12 @@ function openH2H(a,b,filter='all',page='summary',scroll=0){
   const past=(archive.maclar||[]).filter(r=>(r[1]===a&&r[3]===b)||(r[1]===b&&r[3]===a))
     .map(([iso,away,s,home,t,po])=>({iso,date:iso.split('-').reverse().join('.'),home,
       x:+(away===a?s:t),y:+(away===a?t:s),po:!!+po})).filter(valid).sort((u,v)=>v.iso.localeCompare(u.iso));
-  const all=current.concat(past), seasons=archive.sezonlar||[];
-  const options={all:'Tümü',now:'Bu sezon',ten:'Son 10',po:'Playoff arşivi',home:esc(b)+' evinde'};
-  const games=({all,now:current,ten:all.slice(0,10),po:past.filter(m=>m.po),home:all.filter(m=>m.home===b)})[filter];
+  const playoffs=(DATA.postseason||[]).filter(r=>(r[1]===a&&r[3]===b)||(r[1]===b&&r[3]===a))
+    .map(([iso,away,s,home,t,po,id])=>({iso,date:iso.split('-').reverse().join('.'),home,id,
+      x:away===a?s:t,y:away===a?t:s,po:true})).filter(valid);
+  const all=playoffs.concat(current,past), seasons=archive.sezonlar||[];
+  const options={all:'Tümü',now:'Bu sezon',ten:'Son 10',po:'Playoff / Play-in',home:esc(b)+' evinde'};
+  const games=({all,now:playoffs.concat(current),ten:all.slice(0,10),po:all.filter(m=>m.po),home:all.filter(m=>m.home===b)})[filter];
   const n=games.length, wins=games.filter(m=>m.x>m.y).length;
   const fmt=v=>v.toFixed(1).replace('.',',');
   const team=(c,i)=>`<button data-team="${esc(c)}" title="Takım sayfası">${tlogo(c)}<strong>${esc(TN[c]||c)}</strong><span>${esc(c)} · ${i?'Ev sahibi':'Deplasman'}</span></button>`;
@@ -1574,7 +1616,7 @@ function openH2H(a,b,filter='all',page='summary',scroll=0){
   };
   const list=ms=>ms.map(m=>{
     const link=!!boxes[m.id], tag=link?'button':'div';
-    return `<${tag} class="duelgame" ${link?'data-h2hbox="'+esc(m.id)+'"':''}><span>${esc(m.date)}<small>${esc(m.home)} evinde${m.po?' · Playoff':''}</small></span><strong><b class="${m.x>m.y?'lead':''}">${esc(a)} ${m.x}</b> – <b class="${m.y>m.x?'lead':''}">${m.y} ${esc(b)}</b></strong><span>${link?'Detay ›':''}</span></${tag}>`;
+    return `<${tag} class="duelgame" ${link?'data-h2hbox="'+esc(m.id)+'"':''}><span>${esc(m.date)}<small>${esc(m.home)} evinde${m.po?' · Playoff / Play-in':''}</small></span><strong><b class="${m.x>m.y?'lead':''}">${esc(a)} ${m.x}</b> – <b class="${m.y>m.x?'lead':''}">${m.y} ${esc(b)}</b></strong><span>${link?'Detay ›':''}</span></${tag}>`;
   }).join('');
   const mean=k=>games.reduce((s,m)=>s+m[k],0)/n;
   const form=c=>{
@@ -1583,8 +1625,8 @@ function openH2H(a,b,filter='all',page='summary',scroll=0){
   };
   let content='';
   if(page==='stats'){
-    const samples=current.map(m=>boxes[m.id]).filter(x=>x?.t?.length===2&&[x.a,x.h].includes(a)&&[x.a,x.h].includes(b));
-    content=`<p>Bu sezon bu iki takım arasında ayrıntıları bulunan ${samples.length} maçın ortalamaları.</p>`;
+    const samples=current.map(m=>boxes[m.id]).filter(x=>x?.aq?.length>=4&&x?.hq?.length===x.aq.length&&x?.t?.length===2&&[x.a,x.h].includes(a)&&[x.a,x.h].includes(b));
+    content=`<p>İki takımın bu yıl normal sezonda oynadığı ve ayrıntıları bulunan ${samples.length} maçın ortalamaları.</p>`;
     if(samples.length){
       const data=[a,b].map(c=>samples.map(x=>String(x.t[x.a===c?0:1]).split(',').map(v=>v.split('/').map(Number))));
       content+=`<div class="duelrow"><strong>${esc(a)}</strong>Takım istatistikleri<strong>${esc(b)}</strong></div>`;
@@ -1636,7 +1678,7 @@ function openH2H(a,b,filter='all',page='summary',scroll=0){
     <div class="duelhero">${team(a,0)}<div><span>${options[filter]}</span><strong>${n?wins+' – '+(n-wins):'—'}</strong><span>${n} maç · Galibiyet</span></div>${team(b,1)}
     <div class="duelbar"><div style="width:${n?100*wins/n:50}%"></div></div></div>
     ${switches({summary:'Özet',games:'Maçlar',stats:'Sezon analizi'},'page',page)}
-    ${content}<small class="duelfoot">${past.length&&seasons.length?'Arşiv '+(Math.min(...seasons)-1)+'–'+Math.max(...seasons)+' · ':''}Bu sezon ${current.length} maç · Takım sayfası için logoya dokun.</small></section>`;
+    ${content}<small class="duelfoot">${past.length&&seasons.length?'Arşiv '+(Math.min(...seasons)-1)+'–'+Math.max(...seasons)+' · ':''}Bu sezon ${current.length+playoffs.length} maç · Takım sayfası için logoya dokun.</small></section>`;
   const root=modal.querySelector('.duel');
   root.onclick=e=>{
     const btn=e.target.closest('[data-duel-page],[data-duel-filter],[data-h2hbox]');
@@ -1728,14 +1770,21 @@ function boxFromSaved(b) {
 function findSavedBox(eid, code, gameRow) {
   const boxes = DATA.boxes;
   if (!boxes) return null;
-  if (eid && boxes[eid]) return boxFromSaved(boxes[eid]);
+  if (eid && boxes[eid]) {
+    const b=boxes[eid];
+    if(b.aq?.length>=4&&b.aq.length===b.hq?.length)return boxFromSaved(b);
+    const row=gameRow||DATA.teamHist?.[b.a]?.find(r=>String(r[6])===String(eid));
+    const match=findLocalPrevMatch(gameRow?code:b.a,row);
+    if(match&&b.d)match.dateLbl=b.d;
+    return match;
+  }
   if (code && gameRow) {
     const [dt, opp, home, ms, os] = gameRow;
     const sum = q => (q || []).reduce((a, b) => a + (+b || 0), 0);
     const vals = Object.values(boxes);
     for (let i = 0; i < vals.length; i++) {
       const b = vals[i];
-      if (!b) continue;
+      if (!b||!(b.aq?.length>=4&&b.aq.length===b.hq?.length)) continue;
       const aTot = sum(b.aq), hTot = sum(b.hq);
       const matchHome = home && b.h === code && b.a === opp && hTot === +ms && aTot === +os;
       const matchAway = !home && b.a === code && b.h === opp && aTot === +ms && hTot === +os;
@@ -1766,7 +1815,7 @@ function buildBoxFromLocalDet(prevIdx) {
   });
   return {
     awayCode, homeCode, awayQ, homeQ,
-    dateLbl: DATA.when || '',
+    dateLbl: d.tip ? fmtShortDate(d.tip) : DATA.when || '',
     teamStats: [String(d.t && d.t[0] || '').split(','), String(d.t && d.t[1] || '').split(',')],
     players: [p0, p1],
     dnp: [(d.dnp && d.dnp[0]) || [], (d.dnp && d.dnp[1]) || []],
@@ -2252,7 +2301,29 @@ async function fetchJsonWithTimeout(url, ms) {
   }
 }
 
-async function espnFetchJson(url) {
+// Share in-flight requests between the score strip, game dialog and night card.
+const espnCalls=new Map();
+function espnFetchJson(url){
+  const key=url.replace('://site.api.espn.com/', '://site.web.api.espn.com/');
+  const entry=espnCalls.get(key);
+  if(entry?.pending)return entry.pending;
+  if(entry?.until>Date.now())return Promise.resolve(entry.result);
+  const current={};
+  current.pending=requestEspn(key).catch(()=>null).then(result=>{
+    current.result=result;
+    current.failures=result?0:(entry?.failures||0)+1;
+    const delay=result?2500:Math.min(120000,10000*2**(current.failures-1));
+    current.until=Date.now()+delay;
+    current.pending=null;
+    if(espnCalls.size>64)for(const [k,item] of espnCalls){
+      if(!item.pending&&item.until<Date.now())espnCalls.delete(k);
+    }
+    return result;
+  });
+  espnCalls.set(key,current);
+  return current.pending;
+}
+async function requestEspn(url) {
   const webUrl = url.replace('://site.api.espn.com/', '://site.web.api.espn.com/');
   const apiUrl = url.replace('://site.web.api.espn.com/', '://site.api.espn.com/');
   const transports = [
@@ -2447,7 +2518,7 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
     body = !n ? summary+'<p class="m-msg">'+esc(loading?'Maç geçmişi yükleniyor…':err||'Maç geçmişi bulunamadı.')+'</p>' : `${summary}${riseNote(rows)}<p class="sub" style="margin:-4px 0 10px">Maçın box score’unu görmek için bir maça dokun.</p><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TK</th><th>BLK</th><th>TÇ</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
   }
   const tCode = team || (bio && bio.team) || '';
-  const subTeam = tCode ? `${tlogo(tCode)}<span>${esc(TN[tCode] || tCode)} · 2026–27 Sezonu</span>` : '2026–27 Sezonu';
+  const subTeam = tCode ? `${tlogo(tCode)}<span>${esc(TN[tCode] || tCode)} · ${seasonName()} Sezonu</span>` : seasonName()+' Sezonu';
   modal.innerHTML = `<div class="m-head">${phead(pid)}<div class="m-title"><h3>${jNo ? `<span class="jnum">#${esc(jNo)}</span>` : ''}${esc(name)}</h3><small>${subTeam}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backHtml}${body}`;
 }
 
@@ -2495,7 +2566,7 @@ async function openPlayerModal(pid, name, team, pos, backLabel) {
   const bioPromise = (!bio.h || !bio.w || !bio.pos || !jerseyOf(pid)) ? fetchPlayerBio(pid, bio) : Promise.resolve(bio);
   try {
     const results = await Promise.all([
-      fetch('https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/' + encodeURIComponent(pid) + '/gamelog'),
+      fetch('https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/' + encodeURIComponent(pid) + '/gamelog?season='+seasonYear()),
       bioPromise
     ]);
     const r = results[0];
@@ -2509,8 +2580,7 @@ async function openPlayerModal(pid, name, team, pos, backLabel) {
     const iMin = idx('MIN'), iPts = idx('PTS'), iReb = idx('REB'), iAst = idx('AST'), iStl = idx('STL'), iBlk = idx('BLK'), iTov = idx('TO') >= 0 ? idx('TO') : idx('TOV'), iFg = idx('FG'), iTp = idx('3PT');
     const allTypes = d.seasonTypes || [];
     const regTypes = allTypes.filter(st => String(st.id || '') === '2' || /regular/i.test(st.displayName || ''));
-    const targetTypes = regTypes.length ? regTypes : allTypes.filter(st => !/preseason/i.test(st.displayName || ''));
-    const useTypes = targetTypes.length ? targetTypes : allTypes;
+    const useTypes = regTypes;
     const rows = [];
     const seen = new Set();
     for (let si = 0; si < useTypes.length; si++) {
@@ -2525,6 +2595,7 @@ async function openPlayerModal(pid, name, team, pos, backLabel) {
           if (!stats.length) continue;
           seen.add(eid);
           const meta = evMap[eid] || {};
+          if(meta.gameDate && seasonYear({u:Date.parse(meta.gameDate)})!==seasonYear())continue;
           const opp = normCode(meta.opponent && meta.opponent.abbreviation);
           const atVs = meta.atVs === '@' ? '@' : 'vs';
           let res = '';
@@ -2902,9 +2973,16 @@ function haftaGec(e) {
 document.addEventListener('click', haftaGec, true);
 document.addEventListener('keydown', haftaGec, true);
 
-async function loadSlates() {
+let slateRequest=null, liveRequest=null;
+function loadSlates(){
+  if(slateRequest)return slateRequest;
+  slateRequest=readSlates().finally(()=>{slateRequest=null});
+  return slateRequest;
+}
+async function readSlates() {
   const D = activeDay();
   slateAt = Date.now();
+  slateDay = D;
   try {
     const hasLocalFix = Array.isArray(DATA.fikstur) && DATA.fikstur.length > 0;
     const offsets = hasLocalFix ? [-1, 0, 1] : Array.from({ length: 17 }, (_, k) => k - 8);
@@ -2941,7 +3019,7 @@ async function loadSlates() {
     }));
     // 01.00 kuralı; ayrıca günün ilk maçı başladıysa o gün hemen 'Son maçlar'a geçer
     const i = list.map(x => x.day <= D || x.games[0].tip <= Date.now()).lastIndexOf(true);
-    if (i < 0) throw new Error('maç bulunamadı');
+
     // Sıradaki maçlar: bir haftalık fikstür, oklarla gün gün gezilir
     const hafta = list.slice(i + 1).filter(x => x.day <= addDays(D, 8));
     if (i >= 0 && list[i].day !== sonGun) haftaNo = 0; // gün değişince ilk sayfa
@@ -2950,7 +3028,7 @@ async function loadSlates() {
     // Başlık ilk maçın TR tarihi; önceki sayfayla çakışırsa maç gecesinin günü
     let onceki = '';
     hafta.forEach(x => { const d = dayIn(x.games[0].tip, 'Europe/Istanbul'); onceki = x.baslik = d > onceki ? d : x.day; });
-    SLATES = { son: list[i], next: hafta[haftaNo] || null, hafta };
+    SLATES = { son: list[i]||{day:'',games:[]}, next: hafta[haftaNo] || null, hafta };
     slateDay = D;
     render();
   } catch (e) {}
@@ -2958,15 +3036,15 @@ async function loadSlates() {
 
 async function refreshLiveSlates() {
   if (!SLATES) return;
-  const D = activeDay();
+  const snapshot=SLATES;
   const nowTs = Date.now();
   try {
-    const urls = [
-      'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard',
-      'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + D.replace(/-/g, ''),
-      'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + addDays(D, -1).replace(/-/g, '')
-    ];
+    const watched=[...SLATES.son.games,...(SLATES.next?.games||[])].filter(g=>
+      g.st.state==='in'||(g.st.state==='pre'&&nowTs>=+g.tip-600000&&nowTs<=+g.tip+18000000));
+    const dates=new Set(watched.map(g=>dayIn(g.tip,'America/New_York')));
+    const urls=[...dates].map(d=>'https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='+d.replace(/-/g,''));
     const res = await Promise.all(urls.map(u => espnFetchJson(u)));
+    if(snapshot!==SLATES||document.hidden)return;
     const valid = res.filter(x => x && Array.isArray(x.events));
     liveFetchFailed = valid.length === 0;
     if (!valid.length) return;
@@ -2984,7 +3062,8 @@ async function refreshLiveSlates() {
       }
     });
 
-    let changed = false;
+    const changed=[];
+    let rebuild=false;
     const patchList = arr => {
       if (!Array.isArray(arr)) return;
       arr.forEach(g => {
@@ -2998,41 +3077,70 @@ async function refreshLiveSlates() {
         const prevSig = `${g.st && g.st.state}|${g.clk}|${g.per}|${g.a && g.a.score}|${g.h && g.h.score}|${g.lastPlay || ''}`;
         const nextSig = `${p.st && p.st.state}|${p.clk}|${p.per}|${p.a && p.a.score}|${p.h && p.h.score}|${p.lastPlay || ''}`;
         recordScoreBump(g.id || (g.a.ab + '@' + g.h.ab), p.a.score, p.h.score);
+        if(g.st.state!==p.st.state)rebuild=true;
         g.st = p.st;
         g.clk = p.clk;
         g.per = p.per;
         g.lastPlay = p.lastPlay || g.lastPlay || '';
         g.a = p.a;
         g.h = p.h;
-        if (prevSig !== nextSig) changed = true;
+        if (prevSig !== nextSig) changed.push(g);
       });
     };
     patchList(SLATES.son && SLATES.son.games);
     patchList(SLATES.next && SLATES.next.games);
-    if (changed) render();
-  } catch (e) {}
+    if (gm!==null || !changed.length)return;
+    if(rebuild){
+      if(SLATES.next?.games.some(g=>g.st.state==='in'))loadSlates();
+      render();
+      return;
+    }
+    // Don't rebuild the news, standings and player lists on each clock tick.
+    for(const g of changed){
+      const card=[...main.querySelectorAll('.sb-live')].find(el=>el.dataset.liveEid===g.id||el.dataset.livePair===g.a.ab+'@'+g.h.ab);
+      if(!card||!currentLiveCard)continue;
+      const focus=card.contains(document.activeElement);
+      const code=focus?document.activeElement.dataset.team:'';
+      const next=document.createElement('template');
+      next.innerHTML=currentLiveCard(g);
+      const node=next.content.firstElementChild;
+      card.replaceWith(node);
+      if(focus)([...node.querySelectorAll('[data-team]')].find(b=>b.dataset.team===code)||node).focus({preventScroll:true});
+    }
+    const night=main.querySelector('.nightcard');
+    if(night&&night.textContent.includes('Canlı maç'))night.outerHTML=nightCard(DATA);
+  } catch (e) {console.warn('Skor yenilenemedi',e)}
 }
-setInterval(() => {
-  if (!document.hidden && shouldPollLive()) refreshLiveSlates();
-}, 8000);
-setInterval(() => {
-  if (!document.hidden && (activeDay() !== slateDay || Date.now() - slateAt > 300000)) loadSlates();
-}, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) loadSlates(); });
-loadSlates();
+function pollScores(){
+  if(document.hidden||gm!==null||slateRequest||liveRequest||!shouldPollLive())return;
+  liveRequest=refreshLiveSlates().finally(()=>{liveRequest=null});
+}
+setInterval(pollScores,10000);
+setInterval(()=>{
+  if(document.hidden)return;
+  if(Date.now()-lastCheck>=1800000 || (fileUnavailable&&Date.now()-lastCheck>=600000))syncApp();
+  else if(activeDay()!==slateDay || Date.now()-slateAt>=600000)loadSlates();
+},60000);
 
 async function loadFresh() {
   try {
     const r = await fetch('./nba-data.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return;
+    if (!r.ok) throw new Error('Veri dosyası alınamadı');
     const fresh = await r.json();
+    if(!Array.isArray(fresh?.prev)||!fresh.u||fresh.u<DATA.u)throw new Error('Eksik veya eski veri');
+    fileUnavailable=false;
     if (fresh && fresh.prev) {
+      if(fresh.u===DATA.u && DATA.boxes)return;
+      for(const cache of [teamCache,rosterCache,playerCache,bioCache,gameBoxCache,jerseyCache])
+        for(const key of Object.keys(cache))delete cache[key];
+      const seasonChanged=seasonYear(fresh)!==seasonYear();
+      if(seasonChanged){SLATES=null;gm=null;haftaNo=0;slateDay='';}
       DATA = fresh;
       try { const slim = Object.assign({}, fresh); delete slim.boxes; localStorage.nba_cache = JSON.stringify(slim); } catch (e) {}
       if (gm !== null && (!DATA.prev || !DATA.prev[gm])) gm = null;
       render();
     }
-  } catch (e) {}
+  } catch (e) {fileUnavailable=true}
   loadInjuriesFallback();
 }
 
@@ -3106,463 +3214,25 @@ window.addEventListener('popstate', () => {
 });
 
 
-// ---- Low-poly TV Stadyum Animasyonu (Gerçek 3D Perspektif Kamera) ----
-const CLASSIC_PLAYS = [
-  {
-    id: 'lillard19', label: "LILLARD '19",
-    offC: '#E03A3E', offTrim: '#111111', defC: '#007AC1', defTrim: '#EF3B24', paintC: '#007AC1',
-    skinOff: '#b97a52', skinDef: '#8d5524',
-    clockStart: 3.4, buzzer: true, bounces: 0, passStep: false, wave: true,
-    shooterStart: [5.4, 8.6], shooterMove: [6.2, 8.9], defPos: [4.7, 7.6],
-    mates: [[-5.6, 3.2], [-2.8, 7.2], [1.4, 2.8]], defs: [[-4.4, 3.0], [-2.0, 6.2], [1.0, 2.3]],
-    arcH: 5.7
-  },
-  {
-    id: 'kawhi19', label: "KAWHI '19",
-    offC: '#CE1141', offTrim: '#111111', defC: '#006BB6', defTrim: '#ED174C', paintC: '#CE1141',
-    skinOff: '#7a4b2a', skinDef: '#5c3820',
-    clockStart: 4.2, buzzer: true, bounces: 4, passStep: false, wave: false,
-    shooterStart: [3.2, 7.2], shooterMove: [6.7, 2.0], defPos: [5.6, 2.3],
-    mates: [[-5.5, 2.8], [-1.5, 7.8], [1.5, 4.6]], defs: [[-4.2, 2.6], [-1.2, 6.6], [1.2, 3.8]],
-    arcH: 5.4
-  },
-  {
-    id: 'allen13', label: "R. ALLEN '13",
-    offC: '#F4F4F6', offTrim: '#98002E', defC: '#24262B', defTrim: '#C4CED4', paintC: '#98002E',
-    skinOff: '#c68642', skinDef: '#b87a4b',
-    clockStart: 6.8, buzzer: false, bounces: 0, passStep: true, wave: false,
-    passerPos: [1.1, 2.6], shooterStart: [5.6, 2.9], shooterMove: [6.8, 2.1], defPos: [5.5, 2.4],
-    mates: [[-4.2, 6.8], [1.1, 2.6], [-5.8, 2.4]], defs: [[-3.4, 5.8], [0.6, 2.2], [-4.5, 2.3]],
-    arcH: 5.2
-  },
-  {
-    id: 'kyrie16', label: "KYRIE '16",
-    offC: '#1B1D24', offTrim: '#860038', defC: '#F5F6FA', defTrim: '#1D428A', paintC: '#1D428A',
-    skinOff: '#9c643c', skinDef: '#e0ac69',
-    clockStart: 5.5, buzzer: false, bounces: 0, passStep: false, wave: false,
-    shooterStart: [3.8, 7.8], shooterMove: [4.8, 7.2], defPos: [3.7, 6.4],
-    mates: [[-5.6, 2.6], [-2.5, 7.6], [0.4, 3.4]], defs: [[-4.4, 2.6], [-1.8, 6.5], [0.2, 2.7]],
-    arcH: 5.3
-  },
-  {
-    id: 'curry16', label: "CURRY '16",
-    offC: '#1D428A', offTrim: '#FFC72C', defC: '#F4F6FA', defTrim: '#007AC1', paintC: '#007AC1',
-    skinOff: '#e0ac69', skinDef: '#7c4d2b',
-    clockStart: 3.8, buzzer: true, bounces: 0, passStep: false, wave: true,
-    shooterStart: [-2.4, 10.6], shooterMove: [-1.1, 9.8], defPos: [-0.4, 8.6],
-    mates: [[5.8, 2.8], [3.6, 7.0], [1.4, 3.0]], defs: [[4.7, 2.7], [2.9, 6.0], [0.9, 2.5]],
-    arcH: 6.2
-  }
-];
-let courtRaf = null, courtPlayIdx = 0, courtCycleStart = 0, courtPlaySwitchAt = 0;
-const COURT_PLAY_DURATION = 7400;    // 7.4s per offense sequence
-const COURT_SWITCH_INTERVAL = COURT_PLAY_DURATION;
-
-function initCourtsideScene() {
-  const cv = document.getElementById('courtCanvas');
-  const stage = document.getElementById('courtStage');
-  if (!cv) return;
-  if (courtRaf) { cancelAnimationFrame(courtRaf); courtRaf = null; }
-  const ctx = cv.getContext('2d');
-  const W = cv.width, H = cv.height;
-  const capEl = document.getElementById('courtCap');
-  const clkEl = document.getElementById('courtClk');
-
-  if (!courtCycleStart) {
-    courtCycleStart = performance.now();
-    courtPlaySwitchAt = courtCycleStart + COURT_SWITCH_INTERVAL;
-  }
-
-  if (stage && !stage.dataset.bound) {
-    stage.dataset.bound = '1';
-    stage.addEventListener('click', () => {
-      courtPlayIdx = (courtPlayIdx + 1) % CLASSIC_PLAYS.length;
-      courtCycleStart = performance.now();
-      courtPlaySwitchAt = courtCycleStart + COURT_SWITCH_INTERVAL;
-    });
-  }
-
-  let lastFrame=-Infinity;
-  const renderLoop = now => {
-    if (cv.isConnected && (now-lastFrame<30 || stage.getBoundingClientRect().bottom<0)) {
-      courtRaf=requestAnimationFrame(renderLoop); return;
-    }
-    lastFrame=now;
-    if (!cv.isConnected) { courtRaf = null; return; }
-    if (now >= courtPlaySwitchAt) {
-      courtPlayIdx = (courtPlayIdx + 1) % CLASSIC_PLAYS.length;
-      courtCycleStart = now;
-      courtPlaySwitchAt = now + COURT_SWITCH_INTERVAL;
-    }
-    const p = CLASSIC_PLAYS[courtPlayIdx];
-    const elapsed = (now - courtCycleStart) % COURT_PLAY_DURATION;
-
-
-    const clamp=x=>Math.min(1,Math.max(0,x));
-    const smooth=x=>clamp(x)**2*(3-2*clamp(x));
-    const mix=(a,b,u)=>a+(b-a)*u;
-    const lerp=(a,b,u)=>a.map((v,i)=>mix(v,b[i],u));
-    // Simulation seconds. Stretch flight and rim contact for the replay.
-    const s=elapsed/1000, release=p.passStep?2.3:2;
-    const sec=(s-release)*(s<release?1:p.bounces?.62:.49);
-    const move=smooth(s/(release-.30));
-    const [sx,sz]=lerp(p.shooterStart,p.shooterMove,move);
-    const range=Math.hypot(sx,sz-1.38), dx=-sx/range,dz=(1.38-sz)/range;
-    const jump=u=>Math.max(0,4.905*u*(.64-u));
-    const lift=jump(sec+.29), gather=smooth((sec+.48)/.48);
-    const hand=[sx+.42*dx,2.22+lift,sz+.42*dz];
-    const rim=[0,3.05,1.38], g=9.81;
-    const peak=p.arcH, flight=Math.sqrt(2*(peak-2.718)/g)+Math.sqrt(2*(peak-3.05)/g);
-    function arc(a,b,u,d){
-      const v=lerp(a,b,u);
-      v[1]+=g*d*d*u*(1-u)/2;
-      return v;
-    }
-    const contacts=[[.21,3.16,1.38],[-.21,3.16,1.38],[-.17,3.16,1.48],[-.13,3.16,1.52],rim];
-    const times=[.53,.38,.26,.17];
-    const after=sec-flight-(p.bounces?times.reduce((a,b)=>a+b):0);
-    const scored=after>=0, buzzerOn=p.buzzer&&sec>.12;
-    capEl.textContent=p.label;
-    clkEl.textContent=Math.max(0,p.buzzer?p.clockStart*(1-s/(release+.23)):p.clockStart-release-sec).toFixed(1);
-    let ball;
-    if(sec<0){
-      const bounce=((s+.48-release)/.51%1+1)%1;
-      const dribble=[sx+.32*dz,1.07-(sec<-.48?3.76*bounce*(1-bounce):0),sz-.32*dx];
-      ball=lerp(dribble,hand,gather);
-      if(p.passStep){
-        const u=clamp((s-.37)/1.02);
-        ball=lerp(arc([p.passerPos[0],1.62,p.passerPos[1]],[sx,1.36,sz],u,.58),hand,gather);
-      }
-    }else if(sec<flight){
-      ball=arc(hand,p.bounces?contacts[0]:rim,sec/flight,flight);
-    }else if(!scored){
-      let d=sec-flight,i=0;
-      while(i<3&&d>times[i]) d-=times[i++];
-      ball=arc(contacts[i],contacts[i+1],d/times[i],times[i]);
-    }else{
-      const v=p.bounces?1.5:Math.sqrt(2*g*(peak-3.05));
-      const hit=(Math.sqrt(v*v+2*g*2.93)-v)/g;
-      const d=Math.max(0,after-hit);
-      ball=[-.45*d,after<hit?3.05-v*after-g*after**2/2:.12+Math.max(0,d*(4.2-g*d/2)),1.38+.68*after];
-    }
-    // Each play has a distinct opening camera. Follow the ball into a tighter rim view.
-    const [yaw,height,pan]=[[-1.15,4.7,.31],[-.3,3.7,.48],[.33,6,-.28],[-.89,2.5,.38],[-1.35,7,.23]][courtPlayIdx];
-    const follow=smooth(sec/flight), close=smooth((sec/flight-.52)/.53);
-    const angle=yaw+pan*smooth(s/5);
-    const tgtX=mix(sx*.76,0,follow),tgtZ=mix(sz*.76+.33,1.38,follow);
-    const tgtY=mix(1.62,3.12,follow)+Math.sin(Math.PI*clamp(sec/flight))*(peak-3.24)-smooth(after/.44)*1.58;
-    const camX=tgtX+22*Math.sin(angle),camZ=tgtZ+22*Math.cos(angle),camY=height+close*(p.bounces?3:1);
-    // Camera orthonormal basis (right, up, forward)
-    let fx = tgtX - camX, fy = tgtY - camY, fz = tgtZ - camZ;
-    const fl = Math.hypot(fx, fy, fz) || 1;
-    fx /= fl; fy /= fl; fz /= fl;
-    let rx = -fz, ry = 0, rz = fx;
-    const rl = Math.hypot(rx, rz) || 1;
-    rx /= rl; rz /= rl;
-    const ux = ry * fz - rz * fy;
-    const uy = rz * fx - rx * fz;
-    const uz = rx * fy - ry * fx;
-
-    const fov = 22*H/mix(5.35+Math.sin(Math.PI*clamp(sec/flight))*1.9,p.bounces?3.35+smooth(after/.45)*1.5:5.35,close);
-    const cx=W*.5,cy=H*.53;
-    const proj = (wx, wy, wz) => {
-      const dx = wx - camX, dy = wy - camY, dz = wz - camZ;
-      const cz = dx * fx + dy * fy + dz * fz;
-      if (cz < 0.35) return null;
-      const cxp = dx * rx + dy * ry + dz * rz;
-      const cyp = dx * ux + dy * uy + dz * uz;
-      const sc = fov / cz;
-      return { x: cx + cxp * sc, y: cy - cyp * sc, z: cz, sc };
-    };
-
-    const drawPoly3D = (pts, fill, stroke) => {
-      const sp = [];
-      for (let i = 0; i < pts.length; i++) {
-        const q = proj(pts[i][0], pts[i][1], pts[i][2]);
-        if (!q) return;
-        sp.push(q);
-      }
-      ctx.beginPath();
-      ctx.moveTo(sp[0].x, sp[0].y);
-      for (let i = 1; i < sp.length; i++) ctx.lineTo(sp[i].x, sp[i].y);
-      ctx.closePath();
-      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
-    };
-
-    const drawLine3D = (a, b, col, lw = 1) => {
-      const pa = proj(a[0], a[1], a[2]), pb = proj(b[0], b[1], b[2]);
-      if (!pa || !pb) return;
-      ctx.strokeStyle = col;
-      ctx.lineWidth = lw;
-      ctx.beginPath();
-      ctx.moveTo(pa.x, pa.y);
-      ctx.lineTo(pb.x, pb.y);
-      ctx.stroke();
-    };
-
-    // 1. Dark arena upper bowl & rafters
-    ctx.fillStyle = '#080a15';
-    ctx.fillRect(0, 0, W, H);
-    const tick = Math.floor(now / 150);
-
-    // Volumetric spotlights from upper arena ceiling
-    [-5, 0, 5, 8.5].forEach(lx => {
-      const top = proj(lx, 9.2, -3.5);
-      const bot = proj(lx * 0.7, 0, 2.5);
-      if (top && bot) {
-        ctx.fillStyle = 'rgba(255,244,214,0.05)';
-        ctx.beginPath();
-        ctx.moveTo(top.x - 2, top.y); ctx.lineTo(top.x + 2, top.y);
-        ctx.lineTo(bot.x + 18, bot.y); ctx.lineTo(bot.x - 18, bot.y);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#fff6d8';
-        ctx.fillRect(Math.round(top.x) - 1, Math.round(top.y), 3, 2);
-      }
-    });
-
-    // 2. 3D Tiered Stadium Stands (Baseline wall + Right Sideline bowl)
-    for (let tier = 9; tier >= 0; tier--) {
-      const ty = 0.65 + tier * 0.72;
-      const tz = -1.6 - tier * 1.05;
-      drawPoly3D([[-9.5, ty, tz], [9.5, ty, tz], [9.5, ty + 0.72, tz], [-9.5, ty + 0.72, tz]], tier % 2 === 0 ? '#14192e' : '#101426');
-      // Right-side lower bowl stands
-      const rxS = 8.8 + tier * 0.95;
-      drawPoly3D([[rxS, ty, -1.6], [rxS, ty, 12.5], [rxS, ty + 0.72, 12.5], [rxS, ty + 0.72, -1.6]], tier % 2 === 0 ? '#13182c' : '#0f1323');
-
-      // Animated pixel spectators seated in 3D tiers
-      for (let fx = -8.6; fx <= 8.6; fx += 0.57) {
-        const jump = scored ? (((tick + Math.round(fx * 3) + tier) % 2 === 0) ? 0.28 : 0.14) : (((tick + Math.round(fx * 5) + tier * 7) % 19 === 0) ? 0.12 : 0);
-        const q = proj(fx, ty + 0.35 + jump, tz + 0.1);
-        if (!q || q.x < -4 || q.x > W + 4) continue;
-        const pw = Math.max(2, Math.round(q.sc * 0.36));
-        const ph = Math.max(2, Math.round(q.sc * 0.42));
-        const pick = Math.abs(Math.round(fx * 3) + tier * 5) % 7;
-        ctx.fillStyle = pick === 0 ? p.defC : (pick === 1 ? p.offC : (pick % 2 === 0 ? '#4d567c' : '#2e3554'));
-        ctx.fillRect(Math.round(q.x - pw / 2), Math.round(q.y), pw, ph);
-        ctx.fillStyle = (tier + Math.round(fx)) % 2 === 0 ? '#d8a680' : '#8c5a3c';
-        ctx.fillRect(Math.round(q.x - pw / 4), Math.round(q.y) - Math.max(1, Math.round(ph * 0.45)), Math.max(1, Math.round(pw * 0.5)), Math.max(1, Math.round(ph * 0.45)));
-      }
-      for (let fz = -0.8; fz <= 10.5; fz += 0.56) {
-        const jump = scored ? (((tick + Math.round(fz * 3) + tier) % 2 === 0) ? 0.26 : 0.12) : 0;
-        const q = proj(rxS - 0.1, ty + 0.35 + jump, fz);
-        if (!q || q.x < -4 || q.x > W + 4) continue;
-        const pw = Math.max(2, Math.round(q.sc * 0.36));
-        const ph = Math.max(2, Math.round(q.sc * 0.42));
-        const pick = Math.abs(Math.round(fz * 3) + tier * 4) % 7;
-        ctx.fillStyle = pick === 0 ? p.defC : (pick === 1 ? p.offC : '#3c4366');
-        ctx.fillRect(Math.round(q.x - pw / 2), Math.round(q.y), pw, ph);
-        ctx.fillStyle = pick%2 ? '#c39376' : '#835443';
-        ctx.fillRect(q.x-pw*.24,q.y-ph*.44,pw*.48,ph*.45);
-      }
-    }
-
-    ctx.fillStyle='#090d2370';
-    ctx.fillRect(0,0,W,H);
-    // 3D Glowing LED Courtside Ribbon Boards (baseline & far sideline)
-    drawPoly3D([[-8.8, 0.0, -1.2], [8.8, 0.0, -1.2], [8.8, 0.65, -1.2], [-8.8, 0.65, -1.2]], '#171c33');
-    for (let lx = -8.4; lx < 8.4; lx += 1.4) {
-      const col = ((Math.round(lx) + tick) % 3 === 0) ? p.defC : (scored ? '#ffd24c' : p.offC);
-      drawPoly3D([[lx, 0.14, -1.18], [lx + 1.1, 0.14, -1.18], [lx + 1.1, 0.52, -1.18], [lx, 0.52, -1.18]], col);
-    }
-    drawPoly3D([[8.6, 0.0, -1.2], [8.6, 0.0, 12.0], [8.6, 0.65, 12.0], [8.6, 0.65, -1.2]], '#171c33');
-    for (let lz = -0.8; lz < 11.2; lz += 1.5) {
-      const col = ((Math.round(lz) + tick) % 3 === 0) ? p.offC : (scored ? '#ffd24c' : p.defC);
-      drawPoly3D([[8.56, 0.14, lz], [8.56, 0.14, lz + 1.1], [8.56, 0.52, lz + 1.1], [8.56, 0.52, lz]], col);
-    }
-
-    // Camera flashes popping in the 3D stands on basket!
-    if (scored) {
-      for (let f = 0; f < 6; f++) {
-        const fx = (((tick * 29 + f * 37) % 16) - 8);
-        const fy = 1.6 + ((tick * 11 + f * 7) % 30) * 0.12;
-        const fq = proj(fx, fy, -2.8);
-        if (fq) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(Math.round(fq.x), Math.round(fq.y), 2, 2);
-          ctx.fillStyle = 'rgba(255,255,255,0.45)';
-          ctx.fillRect(Math.round(fq.x) - 1, Math.round(fq.y), 4, 1);
-          ctx.fillRect(Math.round(fq.x), Math.round(fq.y) - 1, 1, 4);
-        }
-      }
-    }
-
-    // 3. 3D Perspective Hardwood Court + Apron
-    drawPoly3D([[-8.8, 0, -1.2], [8.8, 0, -1.2], [8.8, 0, 13.0], [-8.8, 0, 13.0]], '#1d2236'); // dark court apron
-    drawPoly3D([[-7.6, 0, 0], [7.6, 0, 0], [7.6, 0, 12.5], [-7.6, 0, 12.5]], '#cf8e4a');     // hardwood
-
-    // 3D Hardwood plank stripes converging in perspective
-    for (let px = -7.0; px <= 7.0; px += 1.0) {
-      drawLine3D([px, 0, 0], [px, 0, 12.5], px % 2 === 0 ? 'rgba(255,235,195,0.14)' : 'rgba(95,48,12,0.12)', 1);
-    }
-
-    // 3D Painted Key
-    drawPoly3D([[-2.44, 0, 0], [2.44, 0, 0], [2.44, 0, 5.8], [-2.44, 0, 5.8]], p.paintC + 'cc', '#f6ead6');
-    // Court boundary lines
-    drawLine3D([-7.6, 0, 0], [7.6, 0, 0], '#f6ead6', 1);
-    drawLine3D([7.6, 0, 0], [7.6, 0, 12.5], '#f6ead6', 1);
-    drawLine3D([-7.6, 0, 0], [-7.6, 0, 12.5], '#f6ead6', 1);
-
-    // 3D Free-throw circle & 3-point arc (sampled in true 3D coordinates!)
-    ctx.strokeStyle = '#f6ead6';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    let started = false;
-    for (let i = 0; i <= 18; i++) {
-      const ang = (i / 18) * Math.PI * 2;
-      const q = proj(Math.cos(ang) * 1.8, 0, 5.8 + Math.sin(ang) * 1.8);
-      if (!q) continue;
-      if (!started) { ctx.moveTo(q.x, q.y); started = true; } else ctx.lineTo(q.x, q.y);
-    }
-    ctx.stroke();
-
-    // 3-point line: left corner -> arc -> right corner
-    const tpPts = [[-6.7, 0, 0], [-6.7, 0, 2.95]];
-    for (let i = 0; i <= 22; i++) {
-      const ang = Math.PI - 0.24 - (i / 22) * (Math.PI - 0.48);
-      tpPts.push([Math.cos(ang) * 7.24, 0, 1.22 + Math.sin(ang) * 7.24]);
-    }
-    tpPts.push([6.7, 0, 2.95], [6.7, 0, 0]);
-    ctx.beginPath();
-    started = false;
-    for (let i = 0; i < tpPts.length; i++) {
-      const q = proj(tpPts[i][0], tpPts[i][1], tpPts[i][2]);
-      if (!q) continue;
-      if (!started) { ctx.moveTo(q.x, q.y); started = true; } else ctx.lineTo(q.x, q.y);
-    }
-    ctx.stroke();
-
-    // 4. 3D Hoop Assembly (Stanchion, Clear Glass Backboard, Shot Clock, Rim, Swish Net)
-    drawLine3D([0, 0, -0.55], [0, 3.15, -0.55], '#1e2438', 3); // padded stanchion base
-    drawLine3D([0, 3.15, -0.55], [0, 3.35, 0.95], '#2f3754', 2); // boom arm
-    // 3D Glass Backboard
-    drawPoly3D([[-0.92, 2.9, 1.0], [0.92, 2.9, 1.0], [0.92, 3.98, 1.0], [-0.92, 3.98, 1.0]], 'rgba(225,242,255,0.22)', buzzerOn ? '#ff3b30' : '#eef4ff');
-    // Inner shooter's square
-    drawPoly3D([[-0.3, 3.05, 1.02], [0.3, 3.05, 1.02], [0.3, 3.5, 1.02], [-0.3, 3.5, 1.02]], null, '#ff4d42');
-    // Mini 3D Shot Clock box on top of backboard
-    drawPoly3D([[-0.32, 4.02, 0.96], [0.32, 4.02, 0.96], [0.32, 4.38, 0.96], [-0.32, 4.38, 0.96]], '#11131e', '#3c4361');
-    const scPos = proj(0, 4.2, 0.97);
-    if (scPos) {
-      ctx.fillStyle = buzzerOn ? '#ff3b30' : '#ff8c42';
-      ctx.fillRect(Math.round(scPos.x) - 2, Math.round(scPos.y) - 1, 5, 2);
-    }
-    // 3D Orange Rim & Animated Pixel Net
-    const rimC = proj(0, 3.05, 1.38);
-    if (rimC) {
-      const rw = Math.max(4, Math.round(rimC.sc * 0.48));
-      const rh = Math.max(2, Math.round(rimC.sc * 0.16));
-      ctx.strokeStyle = '#ff6b26';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(rimC.x, rimC.y, rw * 0.5, rh * 0.5, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      const swing=scored?Math.sin(after*18)*Math.exp(-after*5):0;
-      for(let i=0;i<10;i++){
-        const a=i*Math.PI/5;
-        for(const k of [-1,1])drawLine3D([.23*Math.cos(a),3.05,1.38+.23*Math.sin(a)],
-          [.14*Math.cos(a+k)+.13*swing,2.61-.18*swing,1.38+.14*Math.sin(a+k)],'#ffffffab',1.35);
-      }
-    }
-    const players=[];
-    function add(x,z,attack,role=''){
-      const base=proj(x,0,z);
-      if(base)players.push({x,z,attack,role,base});
-    }
-    p.mates.forEach(([x,z],i)=>add(x,z,true,p.passStep&&i===1?'pass':''));
-    p.defs.forEach(([x,z])=>add(x,z,false));
-    add(sx,sz,true,'shot');
-    const rush=smooth(s/release);
-    add(mix(p.defPos[0],sx+dx*.98,rush),mix(p.defPos[1],sz+dz*.98,rush),false,'guard');
-    function oval(q,w,h,color){
-      ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(q.x,q.y,w,h,0,0,Math.PI*2);ctx.fill();
-    }
-    for(const {x,z,attack,role,base} of players.sort((a,b)=>b.base.z-a.base.z)){
-      const shot=role==='shot',guard=role==='guard';
-      const kit=attack?p.offC:p.defC,trim=attack?p.offTrim:p.defTrim,skin=attack?p.skinOff:p.skinDef;
-      const up=shot?lift:guard?jump(sec+.19):0;
-      const run=shot?Math.sin(move*Math.PI):0;
-      const stride=run*Math.sin(s*13);
-      const bend=shot||guard?.23*Math.exp(-((sec+.32)**2)/.016)+.16*Math.exp(-((sec-.4)**2)/.012):.06;
-      const hip=1+up-bend-.08*Math.abs(stride);
-      const a=attack?Math.atan2(-x,1.38-z):Math.atan2(sx-x,sz-z);
-      const f=Math.sin(a),l=Math.cos(a);
-      const at=(side,y,front=0)=>[x+l*side+f*front,y,z-f*side+l*front];
-      function limb(A,B,w,v,c){
-        const q=proj(...A),r=proj(...B);
-        if(!q||!r)return;
-        const u=Math.atan2(r.y-q.y,r.x-q.x),nx=Math.sin(u),ny=-Math.cos(u);
-        function face(i,j,color){
-          ctx.fillStyle=color;ctx.beginPath();
-          for(const [pt,k] of [[q,i*w],[r,i*v],[r,j*v],[q,j*w]])ctx.lineTo(pt.x+nx*k*pt.sc,pt.y+ny*k*pt.sc);
-          ctx.closePath();ctx.fill();
-        }
-        face(-1,1,c);face(-1,-.32,'#14163466');face(.62,1,'#fff3');
-      }
-      oval(base,base.sc*.46,base.sc*.095,'#29193555');
-      for(const k of [-1,1]){
-        const step=k*stride;
-        const foot=at(k*.21,.09+up+.23*Math.max(0,step),step*.44-.22*up);
-        const knee=at(k*.18,hip-.43,.12+bend+step*.27);
-        limb(knee,foot,.089,.055,skin);
-        limb(at(k*.12,hip),knee,.146,.113,kit);
-        limb(lerp(knee,foot,.72),foot,.065,.07,'#fff');
-        limb(foot,[foot[0]+f*.23,foot[1]-.025,foot[2]+l*.23],.09,.067,trim);
-      }
-      const lean=.08+run*.16+bend*.32;
-      limb(at(0,hip-.06),at(0,hip+.59,lean),.2,.27,kit);
-      limb(at(0,hip),at(0,hip+.055),.209,.21,trim);
-      limb(at(0,hip+.55,lean),at(0,hip+.62,lean),.267,.21,trim);
-      limb(at(0,hip+.6,lean),at(0,hip+.91,lean),.105,.14,skin);
-      limb(at(0,hip+.84,lean),at(0,hip+.98,lean),.15,.123,'#231c2a');
-      for(const k of [-1,1]){
-        const shoulder=at(k*.22,hip+.53,lean);
-        const raise=shot?gather*(1-smooth((sec-.45)/.46)):guard?smooth((sec+.34)/.25)*(1-smooth((sec-.25)/.3)):attack?smooth(after/.34):0;
-        let wrist=at(k*.34,hip+.01,.22-k*stride*.29);
-        if(shot&&sec<0&&(k===1||gather>.01||p.passStep)){
-          if(!p.passStep && sec<-.48) wrist=at(k*.32,.96+.18*(ball[1]-.5),.17);
-          else wrist=lerp(wrist,[ball[0]+l*k*.09,ball[1]-.06,ball[2]-f*k*.09],k===1||p.passStep?1:gather);
-        }else if(role==='pass'&&s<1){
-          wrist=at(k*.1,1.6,.51);
-        }else{
-          wrist=lerp(wrist,at(k*.17,hip+1.17,.46),raise);
-          if(shot&&p.wave&&k===1)wrist=lerp(wrist,at(.43+.18*Math.sin(16*after),hip+.99),smooth(after/.35));
-        }
-        const elbow=lerp(shoulder,wrist,.5);
-        elbow[1]-=.12*(1-raise);elbow[0]+=f*.12;elbow[2]+=l*.12;
-        limb(shoulder,elbow,.091,.066,skin);limb(elbow,wrist,.073,.05,skin);
-        oval(proj(...wrist),base.sc*.06,base.sc*.072,skin);
-      }
-    }
-    const q=proj(...ball),r=q.sc*.124;
-    oval(proj(ball[0],0,ball[2]),r,r*.32,'#2a16284d');
-    oval(q,r+1,r+1,'#492538');oval(q,r,r,'#ff802d');
-    ctx.save();ctx.translate(q.x,q.y);ctx.rotate(sec*9);
-    ctx.strokeStyle='#642c24';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(r,0);
-    ctx.moveTo(0,-r);ctx.quadraticCurveTo(r*.8,0,0,r);ctx.stroke();ctx.restore();
-    const shade=ctx.createLinearGradient(0,0,0,H);
-    shade.addColorStop(0,'#050919bb');shade.addColorStop(.23,'#05091900');shade.addColorStop(.86,'#05091900');shade.addColorStop(1,'#05091988');
-    ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
-    courtRaf = requestAnimationFrame(renderLoop);
-  };
-
-  courtRaf = requestAnimationFrame(renderLoop);
-}
-const _origRenderForCourt = render;
-render = () => {
-  _origRenderForCourt();
-  initCourtsideScene();
-};
 let lastCheck = Date.now();
 let freshPromise = null;
 render();
-freshPromise = loadFresh().then(loadSlates).finally(() => { lastCheck = Date.now(); });
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && Date.now() - lastCheck > 600000) {
-    lastCheck = Date.now();
-    freshPromise = loadFresh();
-  }
+let refreshing=false;
+function syncApp(){
+  if(document.hidden||refreshing)return;
+  refreshing=true;
+  freshPromise=loadFresh();
+  freshPromise.then(()=>{if(!document.hidden)return loadSlates()}).finally(()=>{lastCheck=Date.now();refreshing=false});
+}
+syncApp();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  if(mode==='oto')theme('oto');
+  if(Date.now()-lastCheck>=600000||fileUnavailable)syncApp();
+  else if(activeDay()!==slateDay||Date.now()-slateAt>=600000)loadSlates();
+  else pollScores();
 });
+window.addEventListener('online',syncApp);
 </script>
 </body>
 </html>
