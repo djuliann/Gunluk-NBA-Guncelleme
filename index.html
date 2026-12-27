@@ -541,6 +541,11 @@ header:has(.nightcard) .court-stage{align-self:stretch;aspect-ratio:auto;display
 header:has(.nightcard) canvas{height:auto;aspect-ratio:2}header:has(.nightcard) .court-stage{align-self:center;aspect-ratio:2}
 header:has(.nightcard) .cs-cap,header:has(.nightcard) .cs-clk{font-size:8px;padding:1px 2px}
 }
+.st-pill.st-rise{background:color-mix(in srgb,#12ba88 15%,var(--bg));border:1px solid color-mix(in srgb,#12ba88 70%,var(--line));color:var(--ink)}
+.rise-arrow{font:900 13px/1 system-ui;color:color-mix(in srgb,#04b580 70%,var(--ink));margin-left:2px}
+.st-pill:has(.rise-arrow){padding-inline:4px;white-space:nowrap}
+.rise-note{color:var(--mute);font-size:12px;margin:6px 0 12px}
+.rise-note b{margin-right:3px}
 </style>
 </head>
 <body>
@@ -687,7 +692,22 @@ function shortName(nm) {
 function plNameHtml(nm) {
   return `<span class="nm-full">${esc(nm)}</span><span class="nm-short">${esc(shortName(nm))}</span>`;
 }
-function boxStatCell(v, j, isTopPts) {
+// Gecenin sayısı, maç tablosu ve profil aynı sayı eşiğini kullanır.
+function beatsAverage(gp,avg,pts){
+  return gp>=10 && avg>0 && pts>=18 && pts>=avg+8;
+}
+function scoreCell(inner,tier,pid,pts){
+  const row=getSeasonIndex().players.get(String(pid))?.row;
+  if(!row || !beatsAverage(+row[3],+row[5],pts))
+    return tier?`<td><span class="st-pill ${tier}">${inner}</span></td>`:`<td>${inner}</td>`;
+  const fmt=n=>n.toFixed(1).replace('.',',');
+  const tip=`Beklentiyi aştı · Sezon ortalaması ${fmt(+row[5])} · +${fmt(pts-row[5])} sayı`;
+  return `<td><span class="st-pill ${tier||'st-rise'}" title="${tip}" aria-label="${pts} sayı. ${tip}">${inner}<span class="rise-arrow" aria-hidden="true">↑</span></span></td>`;
+}
+function riseNote(rows){
+  return rows.includes('rise-arrow')?'<div class="rise-note"><b class="rise-arrow">↑</b> Beklentiyi aştı · Sezon ortalamasının en az 8 sayı üzerinde</div>':'';
+}
+function boxStatCell(v, j, isTopPts, pid) {
   const s = esc(v);
   let tier = '';
   if (j === 2) {
@@ -695,6 +715,7 @@ function boxStatCell(v, j, isTopPts) {
     if (n >= 40) tier = 'st-epic';
     else if (isTopPts && n > 0) tier = 'st-top-pts';
     else if (n >= 30) tier = 'st-hi';
+    return scoreCell(s,tier,pid,n);
   }
   else if (j === 3) { const n = Number(v); if (n >= 16) tier = 'st-epic'; else if (n >= 13) tier = 'st-hi'; }
   else if (j === 4) { const n = Number(v); if (n >= 13) tier = 'st-epic'; else if (n >= 10) tier = 'st-hi'; }
@@ -1060,7 +1081,7 @@ function nightFacts(d){
         const player=season.get(String(r[12])),avg=Number(player?.[5]);
         if(pm>=15)add('Sahadaki fark',pm/30,'+'+pm,name,`Sahada olduğu ${min} dakikada ${team}, ${opponent} karşısında ${pm} sayı fark yaptı.`,team);
         if(pts>=10&&reb>=10&&ast>=10)add('Triple-double',(pts+reb+ast)/41,pts,name,`${pts} sayı, ${reb} ribaund ve ${ast} asistle triple-double yaptı.`,team);
-        if(player?.[3]>=10&&avg>0&&pts>=18&&pts-avg>=8)
+        if(beatsAverage(player?.[3],avg,pts))
           add('Beklentiyi aştı',(pts-avg)/16,pts,name,`Sezon ortalaması ${avg.toFixed(1).replace('.',',')} sayı. Bu maçta ${pts} sayı attı.`,team,[avg,pts]);
         if(three>=5)add('Üçlük yağmuru',three/7,three,name,`${r[9].split('/')[1]} üçlük denemesinin ${three} tanesini soktu. Toplam ${pts} sayı attı.`,team);
         if(stl+blk>=5)add('Savunma', (stl+blk)/7,stl+blk,name,`${stl} top çalma ve ${blk} blokla savunmada öne çıktı.`,team);
@@ -1153,7 +1174,7 @@ function nbaView() {
         const colOrd = [0, 1, 2, 3, 4, 7, 6, 5, 8, 9, 10, 11];
         return `<tr>${colOrd.map(j => { const v = c[j]; return j === 0
           ? `<td><button class="pl-btn" data-pid="${esc(hid)}" data-pname="${esc(v)}" data-pteam="${esc(g[i])}" data-ppos="${esc(pos)}" title="Sezon istatistikleri">${phead(hid)}<span>${plNameHtml(v)}${posTag(pos)}${v === d.s ? ' ' + star : ''}</span></button></td>`
-          : boxStatCell(v, j, j === 2 && teamTop > 0 && Number(v) === teamTop);
+          : boxStatCell(v, j, j === 2 && teamTop > 0 && Number(v) === teamTop,hid);
         }).join('')}</tr>`;
       }).join('');
       const playedSet = new Set(String(d.p[i] || '').split(';').filter(Boolean).map(r => foldNameJs(r.split(',')[0])));
@@ -1180,7 +1201,7 @@ function nbaView() {
           : `<span>${esc(cdTxt)}</span>`;
         return `<tr class="dnp-row${idx === 0 ? ' dnp-first' : ''}"><td><button class="pl-btn" data-pid="${esc(hid || '')}" data-pname="${esc(nm)}" data-pteam="${esc(g[i])}" data-ppos="${esc(pos)}" title="Sezon istatistikleri">${phead(hid)}<span>${plNameHtml(nm)}${posTag(pos)}</span></button></td><td colspan="11" class="dnp-cell${isInj ? ' dnp-inj' : ''}">${noteHtml}</td></tr>`;
       }).join('');
-      return `<h2>${tmBtn(g[i])}</h2><div class="scroll"><table class="pf"><tr>${hd.map(x => `<th>${x}</th>`).join('')}</tr>${pRows}${dnpRows}</table></div>`;
+      return `<h2>${tmBtn(g[i])}</h2><div class="scroll"><table class="pf"><tr>${hd.map(x => `<th>${x}</th>`).join('')}</tr>${pRows}${dnpRows}</table></div>${riseNote(pRows)}`;
     };
     const t0 = team(0);
     const t1 = team(1);
@@ -2004,7 +2025,7 @@ function renderGameBoxModal(box, backTeamCode, loading, err, liveEid, customBack
       const colOrd = [0, 1, 2, 3, 4, 7, 6, 5, 8, 9, 10, 11];
       return `<tr>${colOrd.map(j => { const v = c[j]; return j === 0
         ? `<td><button class="pl-btn" data-pid="${esc(hid)}" data-pname="${esc(v)}" data-pteam="${esc(tcode)}" data-ppos="${esc(pos)}" data-frommodal="game" title="Sezon istatistikleri">${phead(hid)}<span>${plNameHtml(v)}${posTag(pos)}${isMvp ? ' ' + star : ''}</span></button></td>`
-        : boxStatCell(v, j, j === 2 && teamTop > 0 && Number(v) === teamTop);
+        : boxStatCell(v, j, j === 2 && teamTop > 0 && Number(v) === teamTop,hid);
       }).join('')}</tr>`;
     }).join('');
     const dnpRows = (box.dnp[idx] || []).map((item, di) => {
@@ -2015,7 +2036,7 @@ function renderGameBoxModal(box, backTeamCode, loading, err, liveEid, customBack
         : `<span>${esc(reason || "Coach's Decision")}</span>`;
       return `<tr class="dnp-row${di === 0 ? ' dnp-first' : ''}"><td><button class="pl-btn" data-pid="${esc(hid || '')}" data-pname="${esc(nm)}" data-pteam="${esc(tcode)}" data-ppos="${esc(pos || '')}" data-frommodal="game" title="Sezon istatistikleri">${phead(hid)}<span>${plNameHtml(nm)}${posTag(pos)}</span></button></td><td colspan="11" class="dnp-cell${isInj ? ' dnp-inj' : ''}">${noteHtml}</td></tr>`;
     }).join('');
-    return `<h4>${tlogo(tcode)}<span>${esc(TN[tcode] || tcode)}</span></h4><div class="scroll"><table class="pf"><tr>${hd.map(x => `<th>${x}</th>`).join('')}</tr>${pRows}${dnpRows}</table></div>`;
+    return `<h4>${tlogo(tcode)}<span>${esc(TN[tcode] || tcode)}</span></h4><div class="scroll"><table class="pf"><tr>${hd.map(x => `<th>${x}</th>`).join('')}</tr>${pRows}${dnpRows}</table></div>${riseNote(pRows)}`;
   };
 
   const isLive = box.state === 'in';
@@ -2374,6 +2395,7 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
     const gc = (c, g, inner) => {
       const v = gNum(g, c);
       const cls = v >= OLAG[c] ? 'st-epic' : (v > 0 && v === seasonMax[c] ? 'st-top-pts' : '');
+      if(c===5)return scoreCell(inner,cls,pid,v);
       return cls ? `<td><span class="st-pill ${cls}">${inner}</span></td>` : `<td>${inner}</td>`;
     };
     const rows = games.map((g, gi) => {
@@ -2422,7 +2444,7 @@ function renderPlayerModal(pid, name, team, bio, games, loading, err, backLabel)
     ].concat(bioChips).join('');
     const note=player?.total && !player.eligible ? `<p class="sub">Şutör sıralaması ve ELİT rozeti için en az ${player.minimum} maç gerekiyor. Oynanan maç sayısı ${player.gp}.</p>`:'';
     const summary=`<div class="m-chips">${statChips}</div>${note}`;
-    body = !n ? summary+'<p class="m-msg">'+esc(loading?'Maç geçmişi yükleniyor…':err||'Maç geçmişi bulunamadı.')+'</p>' : `${summary}<p class="sub" style="margin:-4px 0 10px">Maçın box score’unu görmek için bir maça dokun.</p><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TK</th><th>BLK</th><th>TÇ</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
+    body = !n ? summary+'<p class="m-msg">'+esc(loading?'Maç geçmişi yükleniyor…':err||'Maç geçmişi bulunamadı.')+'</p>' : `${summary}${riseNote(rows)}<p class="sub" style="margin:-4px 0 10px">Maçın box score’unu görmek için bir maça dokun.</p><div class="scroll"><table class="htbl"><tr><th>Tarih</th><th>Rakip</th><th>Sonuç</th><th>DK</th><th>SAY</th><th>RİB</th><th>AST</th><th>TK</th><th>BLK</th><th>TÇ</th><th>Şut</th><th>3’lük</th></tr>${rows}</table></div>`;
   }
   const tCode = team || (bio && bio.team) || '';
   const subTeam = tCode ? `${tlogo(tCode)}<span>${esc(TN[tCode] || tCode)} · 2026–27 Sezonu</span>` : '2026–27 Sezonu';
