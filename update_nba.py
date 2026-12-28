@@ -1003,10 +1003,11 @@ def parse_summary_injuries(summary, away_code, home_code, bio_map=None):
     return by_team
 
 
-def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_name=None, league_inj_by_team=None, roster_by_team=None):
+def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_name=None, league_inj_by_team=None, roster_by_team=None, cached=None):
     base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
-    for days_ago in range(1, 5):
-        target = (now_tr - timedelta(days=days_ago)).strftime("%Y%m%d")
+    eastern = now_tr.astimezone(ZoneInfo("America/New_York"))
+    for days_ago in range(5):
+        target = (eastern - timedelta(days=days_ago)).strftime("%Y%m%d")
         sb = fetch_json(f"{base}/scoreboard", params={"dates": target})
         events = sb.get("events") or []
         finished = []
@@ -1037,9 +1038,20 @@ def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_
             if not home_q:
                 home_q = [to_int(home.get("score", 0))]
 
-            check_lines(away, away_q)
-            check_lines(home, home_q)
+            try:
+                check_lines(away, away_q)
+                check_lines(home, home_q)
+            except ValueError:
+                prev_list.append([away_code, home_code, [], []])
+                det_list.append(None)
+                continue
             prev_list.append([away_code, home_code, away_q, home_q])
+            prior = (cached or {}).get(str(ev["id"]))
+            if (prior and "dnp" in prior and "stage" in prior and prior.get("starInfo") and prior.get("tip") == ev["date"]
+                    and prior.get("aq") == away_q and prior.get("hq") == home_q
+                    and matches_final(prior, (away_code, home_code, sum(away_q), sum(home_q)))):
+                det_list.append({k: prior[k] for k in ("id","tip","stage","s","starInfo","t","p","dnp")})
+                continue
 
             try:
                 summary = fetch_json(f"{base}/summary", params={"event": ev["id"]})
@@ -2907,7 +2919,6 @@ def recent_finals(now):
             if (
                 ev.get("id")
                 and st.get("state") == "post"
-                and event_stage(ev) == 2
                 and in_season(ev["date"])
             ):
                 result.add(str(ev["id"]))
@@ -2955,28 +2966,37 @@ def history_ok(hist, old):
     return True
 
 
-def refresh_results(data, now, stamp, depth, names, teams, roster):
+def refresh_results(data, now, stamp, depth, names, teams, roster, cached=None):
+    # A delayed box score must not hold up other games from the same night.
+    ready = []
     def validate(result):
         games, details = result
-        return (
-            bool(games)
-            and len(games) == len(details)
-            and all(
-                len(g[2]) == len(g[3]) >= 4
-                and valid_box(det, [sum(g[2]), sum(g[3])])
-                and in_season(det.get("tip"))
-                for g, det in zip(games, details)
-            )
-        )
+        for g, det in zip(games, details):
+            if (len(g[2]) == len(g[3]) >= 4 and valid_box(det, [sum(g[2]), sum(g[3])])
+                    and det.get("s") and in_season(det.get("tip"))):
+                ready.append((g, det))
+        return bool(ready) and len(ready) == len(games) == len(details)
 
-    result = checked(
-        data,
-        "scores",
-        stamp,
-        lambda: fetch_prev_games(now, data["bio"], depth, names, teams, roster),
+    complete = checked(
+        data, "scores", stamp,
+        lambda: fetch_prev_games(now, data["bio"], depth, names, teams, roster, cached),
         validate,
     )
-    if result:
+    result = None
+    if ready:
+        games, details = map(list, zip(*ready))
+        result = (games, details)
+        if not complete:
+            # Keep good entries for the same NBA night during a failed recheck.
+            def night(det):
+                return datetime.fromisoformat(det["tip"].replace("Z", "+00:00")).astimezone(
+                    ZoneInfo("America/New_York")).date()
+            known = {d["id"] for d in details}
+            for g, det in zip(data["prev"], data["det"]):
+                if (det and det.get("tip") and det.get("id") not in known
+                        and night(det) == night(details[0])):
+                    games.append(g)
+                    details.append(det)
         data["prev"], data["det"] = result
     # Playoff and preseason results never enter regular-season averages.
     for stage, key in ((1, "preseason"), (3, "postseason"), (5, "postseason")):
@@ -3186,19 +3206,40 @@ def main():
         repair_cached_boxes(data)
     mode = os.getenv("NBA_UPDATE_MODE", "manual")
     state = data["refreshState"]
-    full = mode != "partial" or not data["rosters"]
-    refresh_comparison(data, stamp, mode == "manual")
-    slot = now.strftime("%Y%m%d") + "-" + str(now.hour // 4)
-    if mode == "manual" or state.get("newsSlot") != slot:
+    # Cron is only a wake-up signal. Successful section timestamps are milliseconds.
+    manual = mode == "manual"
+    def stale(key, minutes):
+        row = data["updates"].get(key, {})
+        last = row.get("okAt") or 0
+        return manual or row.get("failed") or last > stamp or stamp - last >= minutes * 60000
+
+    refresh_comparison(data, stamp, manual)
+    if stale("news", 240):
         news = checked(data, "news", stamp, clean_news)
         if news:
             data["news"] = news
-            state["newsSlot"] = slot
+
+    finals = checked(data, "finals", stamp, lambda: recent_finals(now), lambda x: isinstance(x, set))
+    ids = finals or set()
+    new = sorted(ids.difference(state.get("finals", [])))
+    missing = ids.difference(data["boxes"])
+    recheck = state.get("recheckAt") and now.timestamp() >= state["recheckAt"]
+    calendar_done = {str(e["id"]) for e in data["fikstur"] if e["status"]["type"]["state"] == "post"}
+    fixtures_due = stale("fixtures", 360) or bool(ids - calendar_done)
+    roster_due = not data["rosters"] or stale("rosters", 360)
+    scores_due = bool(new or missing or recheck or stale("scores", 360))
+    history_due = bool(new or missing or recheck or stale("history", 360))
+    stats_due = bool(new or recheck or roster_due or any(
+        stale(k, 360) for k in ("leaders", "standings", "shooting")))
+    print("Yeni finaller:", len(new), "Eksik kutu:", len(missing),
+          "Sonuçlar:", scores_due, "Fikstür:", fixtures_due, "İstatistik:", stats_due)
 
     roster, depth, names, starters = {}, {}, {}, {}
     upcoming = [s.split() for s in data["next"].split(",") if len(s.split()) == 3]
-    if full:
+    archive_due = stale("archive", 1440)
+    if roster_due or history_due or archive_due:
         team_map = {k: v for k, v in fetch_espn_team_map().items() if k in ALL_TEAMS}
+    if roster_due:
         depth, names, starters = fetch_depth_positions(team_map)
         result = checked(
             data,
@@ -3216,6 +3257,7 @@ def main():
             data["born"].update(BORN)
             data["jerseys"].update(JERSEYS)
             data["coaches"].update(COACHES)
+    if fixtures_due:
         fixtures = checked(
             data,
             "fixtures",
@@ -3233,10 +3275,12 @@ def main():
         )
         if fixtures is not None:
             data["fikstur"] = fixtures
+    if fixtures_due or stale("next", 360):
         nxt = checked(data, "next", stamp, lambda: fetch_next_games(now))
         if nxt:
             data["nextDay"], data["next"], upcoming = nxt
 
+    if stale("tv", 360):
         def broadcasts():
             games = list(upcoming)
             for ev in data["fikstur"]:
@@ -3253,24 +3297,19 @@ def main():
         if tv is not None:
             data["trTv"] = tv
 
-    finals = checked(data, "finals", stamp, lambda: recent_finals(now), lambda x: isinstance(x, set))
-    new = sorted((finals or set()).difference(state.get("finals", [])))
-    due = state.get("recheckAt") and now.timestamp() >= state["recheckAt"]
     players = {}
-    if full or new or due:
+    if stats_due:
         players = season_stats(data, stamp)
         if players and all(not data["updates"][key]["failed"] for key in ("shooting", "standings")):
             state["finals"] = (state.get("finals", []) + new)[-150:]
-            if new or due:
+            if new or recheck:
                 state["recheckAt"] = int(now.timestamp()) + 3600 if new else None
-    teams = refresh_injuries(data, now, stamp, upcoming, players)
-    if full:
+    teams = refresh_injuries(data, now, stamp, upcoming, players) if stale("injuries", 30) else None
+    if teams is None:
+        teams = {code: [(r[0], r[1], r[2], r[11], r[10], r[12]) for r in rows if r[10]]
+                 for code, rows in data["rosters"].items()}
+    if roster_due:
         if roster and (players or not data["rosters"]):
-            if teams is None:
-                teams = {
-                    code: [(r[0], r[1], r[2], r[11], r[10], r[12]) for r in rows if r[10]]
-                    for code, rows in data["rosters"].items()
-                }
             data["rosters"] = build_team_rosters(roster, players, teams, starters)
         elif roster:
             mark(data, "rosters", False, stamp)
@@ -3278,7 +3317,12 @@ def main():
                 data["updates"]["rosters"]["okAt"] = old["updates"]["rosters"].get("okAt")
             else:
                 data["updates"]["rosters"].pop("okAt", None)
-        refresh_results(data, now, stamp, depth, names, teams or {}, roster)
+    if scores_due:
+        if not roster:
+            roster = {code: [r[:3] for r in rows] for code, rows in data["rosters"].items()}
+        cache = None if manual or recheck or (not missing and stale("scores", 360)) else data["boxes"]
+        refresh_results(data, now, stamp, depth, names, teams, roster, cache)
+    if history_due:
         hist = checked(
             data,
             "history",
@@ -3288,7 +3332,11 @@ def main():
         )
         if hist is not None:
             data["teamHist"] = hist
+    if history_due or scores_due or stale("boxes", 360):
         refill_boxes(data, stamp, depth, names)
+        if ids.difference(data["boxes"]):
+            mark(data, "boxes", False, stamp)
+    if archive_due:
         years = list(range(SEASON - 5, SEASON))
         if data["gecmis"].get("sezonlar") != years or data["gecmis"].get("local"):
             if mode == "manual" or stamp >= state.get("archiveRetry", 0):
