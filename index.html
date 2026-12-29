@@ -580,6 +580,117 @@ header{flex-direction:column;align-items:stretch}
 .g-side.home .game-team-btn{flex-direction:row-reverse}
 @media(max-width:700px){.g-side .game-team-btn{gap:3px}.g-hero .g-side{gap:4px}}
 @media(max-width:350px){.g-hero{padding-inline:6px;gap:4px}.g-side .tlg{width:24px;height:24px}.g-score{font-size:22px}}
+/* Sabah Gazetesi */
+.pr-title{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px}
+.pr-open{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:14px;padding:7px 12px;background:var(--bg);line-height:1.35}
+.pr-open svg{color:var(--ac)}
+.pr-open:hover{border-color:var(--ac)}
+dialog#modal:has(>.press){padding:0;border:0;border-radius:15px;width:min(1080px,96vw);max-width:96vw;max-height:95vh;max-height:95dvh;overflow:hidden;background:#252421}
+body:has(#modal[open]>.press){overflow:hidden}
+.press{--paper:#f6f0e2;--red:#9d301f;--black:#25211d;display:flex;flex-direction:column;height:min(865px,95vh);height:min(865px,95dvh);background:#242320;color:var(--paper);font:600 14px/1.3 system-ui,sans-serif}
+.press button:hover,.press button:active{transform:none}
+.press button:disabled{opacity:.42;cursor:default}
+.press :focus-visible{outline:2px solid #cd724c;outline-offset:-2px}
+.pr-top,.pr-nav,.pr-top label{display:flex;align-items:center;gap:10px}
+.pr-top,.pr-nav{padding:6px 14px;justify-content:space-between;flex:none}
+.pr-top label{font-size:12px;color:#ddd4c1}
+.pr-top select,.pr-top button,.pr-nav button{background:#ffffff0c;border:1px solid #ffffff35;border-radius:8px;min-height:37px;padding:5px 12px;font:inherit;color:var(--paper)}
+.pr-top select{color-scheme:dark;font-size:14px}
+.pr-top option{background:#242320}
+.pr-top button,.pr-nav button{font-size:13px}
+.pr-top [data-mclose]{margin-left:auto;min-width:38px}
+.pr-top button:enabled:hover,.pr-nav button:enabled:hover{background:#ffffff25}
+.pr-nav span{font-size:12px;text-align:center;color:#e1dac9;font-variant-numeric:tabular-nums}
+.pr-hint{padding:5px 16px;font-size:12px}
+.pr-hint button{text-decoration:underline}
+.pr-scroll{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--paper);color:var(--black);min-height:0;touch-action:pan-y pinch-zoom}
+.pr-scroll:focus-visible{outline:none}
+.pr-spread{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;min-height:100%;isolation:isolate;perspective:1700px;overflow:hidden}
+.pr-sheet{display:flex;flex-direction:column;padding:20px clamp(22px,2.6vw,33px) 14px;font:17px/1.38 Georgia,'Times New Roman',serif;background-color:var(--paper);background-image:radial-gradient(#4e311209 .7px,transparent .9px),linear-gradient(105deg,#f9efd755,transparent);background-size:4px 4px,100% 100%;overflow-wrap:anywhere;min-width:0;position:relative}
+.pr-sheet:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0001,transparent 2%,transparent 91%,#765b2c08 95%,#45352030)}
+.pr-sheet:nth-child(2):after{transform:scaleX(-1)}
+.pr-running,.pr-dateline,.pr-folio,.pr-tag,.pr-sheet small,.pr-link,.pr-form,.pr-results,.pr-sheet details{font:700 11px/1.3 Arial,sans-serif}
+.pr-running,.pr-dateline,.pr-folio{display:flex;align-items:center;justify-content:space-between;gap:5px;letter-spacing:.09em;text-transform:uppercase}
+.pr-running{border-bottom:3px double;padding-bottom:6px;margin:0 0 14px}
+.pr-folio{border-top:1px solid;margin-top:auto;padding-top:7px;font-size:10px;color:#594e42}
+.pr-folio span{flex:1}.pr-folio span:last-child{text-align:right}
+.pr-mast{font:bold min(5.8vw,67px)/.94 Georgia,'Times New Roman',serif;text-align:center;letter-spacing:-.064em;margin:0 0 13px}
+.pr-dateline{padding:6px 0;border-top:2px solid;border-bottom:1px solid;font-size:10px}
+.pr-dateline span:nth-child(2){color:var(--red)}
+.pr-art{height:clamp(110px,17vh,168px);position:relative;overflow:hidden;margin:16px 0;background:var(--black)}
+.pr-art svg{width:100%;height:100%;display:block}
+.pr-art div{position:absolute;inset:0 4% 0 58%;display:flex;flex-direction:column;justify-content:center;color:var(--paper)}
+.pr-art b{display:flex;justify-content:space-between;align-items:center;font:bold 20px/1.18 Arial,sans-serif;letter-spacing:.03em}
+.pr-art b+b{border-top:1px solid #fff6}
+.pr-art strong{font:bold 39px/1.2 Georgia,serif;letter-spacing:-.05em}
+.pr-sheet h2,.pr-sheet h3{font:bold 46px/.99 Georgia,'Times New Roman',serif;letter-spacing:-.045em;margin:7px 0 12px;text-wrap:balance}
+.pr-sheet h3{font-size:36px}
+.pr-sheet p{margin:0 0 9px;text-wrap:pretty}
+.pr-tag,.pr-sheet small,.pr-link{text-transform:uppercase;letter-spacing:.105em}
+.pr-tag{color:var(--red);display:flex;align-items:center;gap:7px}
+.pr-tag:before{content:'';width:7px;height:7px;background:currentColor;transform:rotate(45deg);margin:0 2px}
+.pr-quarters,.pr-stats{display:flex;border-block:1px solid #38302666;margin:5px 0 10px;padding:9px 0}
+.pr-quarters div,.pr-stats div{flex:1;text-align:center;display:grid;gap:3px}
+.pr-quarters div+div,.pr-stats div+div{border-left:1px solid #38302644}
+.pr-quarters small,.pr-stats small{font-size:10px;letter-spacing:.045em}
+.pr-stats{margin:0 0 12px;border-top:3px solid}
+.pr-stats b{font-size:37px;line-height:1}
+.pr-stats div:first-child{color:var(--red)}
+.pr-link{padding:6px 0;align-self:flex-start;margin-bottom:12px;color:var(--red)}
+.pr-person{padding:0;display:inline;font:inherit;text-align:inherit;letter-spacing:inherit;max-width:100%;overflow-wrap:anywhere}
+.pr-person:hover,.pr-link:hover{color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.pr-hero{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:6px;padding:10px 0 0}
+.pr-hero h3{font-size:clamp(36px,4vw,49px)}
+.pr-hero .pimg{align-self:end;width:100%;height:auto;aspect-ratio:1.36;border-radius:0;border:0;background:radial-gradient(#49351c38 .8px,transparent .9px) 0 0/4px 4px;color:var(--red);font:bold 50px Georgia,serif;mix-blend-mode:multiply}
+.pr-hero .pimg img{filter:grayscale(1) contrast(1.15);object-fit:contain;object-position:bottom}
+.pr-rule{border-top:1px solid #30251999;padding:13px 0 9px}
+.pr-rule .pr-tag{margin-bottom:7px}
+.pr-results,.pr-leaders{margin:4px 0 16px}
+.pr-results button,.pr-leaders>div{display:grid;align-items:center;gap:7px;text-align:left;grid-template-columns:1fr auto 1fr 14px;width:100%;font-size:14px;padding:8px 0}
+.pr-results button+button,.pr-leaders>div+div{border-top:1px dotted #30251988}
+.pr-results button:hover{background:#b52e1412}
+.pr-results b{font:bold 19px/1 Georgia,serif;text-align:center;min-width:105px}
+.pr-results span:nth-of-type(2){text-align:right}
+.pr-results .pr-w,.pr-results i{color:var(--red)}
+.pr-leaders>div{grid-template-columns:100px 1fr auto}
+.pr-leaders b{font-size:24px;color:var(--red);line-height:1.1}
+.pr-form{display:flex;align-items:center;gap:5px;margin:8px 0;font-size:14px}
+.pr-form b{margin-right:auto}
+.pr-form span{display:grid;place-items:center;width:26px;height:24px;background:#22483f;color:#fff9ee;font-size:12px}
+.pr-form .loss{background:var(--red)}
+.pr-sheet details{font-weight:400;color:#52473b;margin:0 0 12px;font-size:12px}
+.pr-sheet summary{cursor:pointer;font-weight:bold}
+.pr-sheet details p{margin:8px 0}
+.pr-leaf{position:absolute;top:0;width:50%;height:100%;z-index:3;pointer-events:none;animation:pr-turn .52s ease-in-out both;box-shadow:0 0 24px #150c0333}
+.pr-forward{right:0;transform-origin:left;--angle:-96deg}
+.pr-backward{left:0;transform-origin:right;--angle:96deg}
+@keyframes pr-turn{0%{transform:rotateY(0)}80%{opacity:1}100%{transform:rotateY(var(--angle));opacity:0;filter:brightness(.7)}}
+@media(max-width:899.98px){
+ dialog#modal:has(>.press){width:min(97vw,585px);max-width:97vw}
+ .pr-spread{grid-template-columns:100%}.pr-sheet:after{display:none}
+ .pr-mast{font-size:min(12vw,70px)}.pr-leaf{width:100%}
+ .pr-art{height:clamp(100px,30vw,160px)}
+}
+@media(max-width:600px){
+ .pr-title{width:100%;justify-content:space-between}.pr-open{font-size:13px;padding:8px 10px}
+ .pr-sheet{padding:16px 4.6vw;font-size:16px}.pr-sheet h2{font-size:36px}.pr-sheet h3{font-size:31px}
+ .pr-top,.pr-top label,.pr-nav{gap:5px}.pr-top,.pr-nav{padding:6px}
+ .pr-top select,.pr-top button,.pr-nav button{padding:4px 8px;font-size:12px;min-height:40px}
+ .pr-nav span{font-size:11px}.pr-running,.pr-dateline,.pr-sheet small{letter-spacing:.04em;font-size:9px}
+ .pr-tag{font-size:10px}.pr-stats b{font-size:31px}.pr-leaders>div{grid-template-columns:73px 1fr auto}
+ .pr-results button{font-size:12px;gap:3px}.pr-results b{font-size:16px;min-width:83px}
+ .pr-art b{font-size:4.2vw}.pr-art strong{font-size:8vw}
+}
+@media(max-width:380px){.pr-top label{font-size:0;gap:0}.pr-nav button{padding-inline:5px}.pr-hero h3{font-size:27px}}
+.pr-graph,.pr-track{display:flex;gap:7px;align-items:center;font:700 11px/1.25 Arial,sans-serif;font-variant-numeric:tabular-nums}
+.pr-graph{justify-content:space-around;padding:3px 60px 3px 34px}
+.pr-graph div+div{color:var(--red)}
+.pr-track{margin:6px 0}
+.pr-track span{width:27px}
+.pr-track b{width:53px;text-align:right}
+.pr-track div{position:relative;flex:1;height:11px;background:#8162331a}
+.pr-track div:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid #231e19}
+.pr-track i{position:absolute;top:0;bottom:0;background:var(--red)}
 </style>
 </head>
 <body>
@@ -1484,7 +1595,7 @@ function nbaView() {
     ? newsList.map(([t, x, src, url]) => `<article class="box news"><div class="news-top"><span class="news-badge">${esc(src)}</span></div><b>${esc(t)}</b><p>${esc(x)}</p>${String(url).startsWith('https://') ? `<a href="${esc(url)}" target="_blank" rel="noopener">Haberin devamını oku (${esc(src)}) ↗</a>` : ''}</article>`).join('')
     : '<p class="box">Haber bulunamadı.</p>';
 
-  return `<header><div class="hd-left"><h1>🏀 NBA</h1><button type="button" class="pill" data-updates title="Bölümlerin güncelleme saatleri">Güncelleme: ${esc(n.when)}</button></div>${nightCard(n)}</header>`
+  return `<header><div class="hd-left"><div class="pr-title"><h1>🏀 NBA</h1><button type="button" class="pr-open" data-print-open><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V3H7v16a2 2 0 0 1-2 2M10 7h8m-8 4h8m-8 4h3m2 0h3"/></svg>Sabah Gazetesi</button></div><button type="button" class="pill" data-updates title="Bölümlerin güncelleme saatleri">Güncelleme: ${esc(n.when)}</button></div>${nightCard(n)}</header>`
     + (SLATES?.son?.games?.length
       ? sectionWrap('prev', 'Son maçlar', (() => { const lc = isOffline()||liveFetchFailed ? 0 : SLATES.son.games.filter(x => x.st.state === 'in').length; return SLATES.son.games.length + ' maç' + (lc ? ' · ' + lc + ' canlı' : ''); })(), `${!isOffline() && liveFetchFailed && SLATES.son.games.some(x => x.st.state === 'in' || (x.st.state === 'pre' && Date.now() >= x.tip.getTime())) ? '<p class="sub">Canlı skora ulaşılamadı. Son kayıt gösteriliyor.</p>' : ''}<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
       : sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`))
@@ -3249,7 +3360,7 @@ setInterval(()=>{
 },60000);
 
 // Keep the small dashboard usable even when storage or a data provider is unavailable.
-const APP_VERSION='2.1.2';
+const APP_VERSION='2.2.0';
 const appRoot=new URL('./',document.baseURI).href;
 const snapshotCache='nba-data:'+appRoot;
 const partFiles={boxes:'nba-boxes.json'};
@@ -3453,6 +3564,345 @@ window.addEventListener('popstate', () => {
   }
 });
 
+
+// Sabah Gazetesi. Rebuild each issue from that night and earlier box scores only.
+const MorningPaper=(()=>{
+  const wide=matchMedia('(min-width: 900px)');
+  const sum=a=>a.reduce((s,v)=>s+Number(v),0);
+  const label=d=>new Date(d+'T12:00Z').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const number=n=>String(n).padStart(3,'0');
+  const best=(a,metric)=>a.reduce((p,x)=>!p||metric(x)>metric(p)?x:p,null);
+  const night=tip=>addDays(dayIn(new Date(tip),'America/New_York'),1);
+  function oldDate(date,year){
+    const [n,m]=String(date||'').split(' '), month=AY_S.indexOf(m)+1;
+    if(!month||!(+n>0&&+n<=31))return '';
+    return [year-(month>=9),String(month).padStart(2,'0'),n.padStart(2,'0')].join('-');
+  }
+  function indexIssues(data,live=[]){
+    const calendar=new Map(), records=new Map(Object.entries(data.boxes||{}));
+    for(const g of [...(data.fikstur||[]).map(parseEspnScoreboardEvent),...live]){
+      if(!g?.id||!Number.isFinite(+g.tip))continue;
+      const prev=calendar.get(g.id);
+      if(prev?.st.state==='post'&&g.st.state!=='post')continue;
+      calendar.set(g.id,g);
+    }
+    for(const det of data.det||[]){
+      const box=recentBox(data,det?.id);
+      if(box?.p)records.set(String(det.id),box);
+    }
+    const groups=new Map(), valid=new Set(), blocked=new Set();
+    const year=seasonYear(data);
+    for(const [id,b] of records){
+      if(!b||!TN[b.a]||!TN[b.h]||!Array.isArray(b.aq)||!Array.isArray(b.hq)||
+         b.aq.length<4||b.aq.length!==b.hq.length||![...b.aq,...b.hq].every(v=>Number.isInteger(v)&&v>=0))continue;
+      const a=sum(b.aq),h=sum(b.hq),g=calendar.get(id);
+      if(!a||!h||a===h)continue;
+      if(g?.st.state==='post'&&(g.a.ab!==b.a||g.h.ab!==b.h||Number(g.a.score)!==a||Number(g.h.score)!==h))continue;
+      const tip=g?.tip||b.tip;
+      const dated=tip&&Number.isFinite(+new Date(tip));
+      const date=dated?night(tip):oldDate(b.d,year);
+      if(!date)continue;
+      const win=a>h?b.a:b.h,lose=a>h?b.h:b.a,margin=Math.abs(a-h);
+      const q=(a>h?b.aq:b.hq).map((v,i)=>v-(a>h?b.hq:b.aq)[i]);
+      const third=sum(q.slice(0,3)),ot=q.length-4;
+      const game={id,b,date,dated,a,h,win,lose,margin,q,third,ot};
+      if(!groups.has(date))groups.set(date,[]);
+      groups.get(date).push(game);
+      valid.add(id);
+    }
+    // Wait for a complete night even when the first results have already been saved.
+    for(const g of calendar.values()){
+      if(/postpon|cancel|ertelen|iptal|\bppd\b/i.test([g.st.name,g.st.shortDetail,g.st.description].join(' ')))continue;
+      if(!valid.has(g.id)||g.st.state==='in')blocked.add(night(g.tip));
+    }
+    return [...groups.keys()].sort().filter(d=>!blocked.has(d)).map(date=>({
+      date,games:groups.get(date).sort((a,b)=>a.id.localeCompare(b.id))
+    }));
+  }
+  function players(game){
+    const out=[];
+    for(const i of [0,1]){
+      const p=game.b.p?.[i];
+      const team=i?game.b.h:game.b.a;
+      const rows=String(p||'').split(';').map(s=>s.split(',')).filter(r=>r.length>=13&&r[0]);
+      if(!rows.length||sum(rows.map(r=>r[2]))!==(i?game.h:game.a))continue;
+      for(const r of rows){
+        const [min,pts,reb,ast,stl,blk,to]=r.slice(1,8).map(Number);
+        if(!min||![min,pts,reb,ast,stl,blk,to].every(n=>Number.isFinite(n)&&n>=0))continue;
+        const [fg,attempts]=r[8].split('/').map(Number),[ft,fta]=r[10].split('/').map(Number);
+        const eff=pts+reb+ast+stl+blk-to-(attempts-fg)-(fta-ft);
+        out.push({game,team,id:r[12],name:r[0],pos:r[13],min,pts,reb,ast,stl,blk,to,
+          three:parseInt(r[9],10)||0,fg,attempts,eff,star:game.b.s===r[0]});
+      }
+    }
+    return out;
+  }
+  function edition(list,index){
+    const {games,date}=list[index],people=games.flatMap(players);
+    const history=new Map(),form=new Map();
+    for(const issue of list.slice(0,index+1)){
+      for(const g of issue.games){
+        for(const t of [g.win,g.lose]){
+          if(!form.has(t))form.set(t,[]);
+          form.get(t).push(g.win===t);
+        }
+        if(issue.date===date)continue;
+        if((g.b.stage||2)!==2)continue;
+        for(const p of players(g)){
+          if(!p.id)continue;
+          if(!history.has(p.id))history.set(p.id,[]);
+          history.get(p.id).push(p.pts);
+        }
+      }
+    }
+    for(const p of people){
+      const prev=history.get(p.id)||[];
+      p.games=prev.length;
+      p.avg=prev.length?sum(prev)/prev.length:0;
+      p.diff=p.pts-p.avg;
+    }
+    const lead=best(games,g=>g.ot*16+Math.max(0,-g.third)*2+Math.max(0,12-g.margin)+Math.max(0,g.margin-22)*0.6);
+    const stars=people.filter(p=>p.star&&Number.isFinite(p.eff));
+    const hero=best(stars.length?stars:people.filter(p=>Number.isFinite(p.eff)),p=>p.eff);
+    const surprise=best(people.filter(p=>beatsAverage(p.games,p.avg,p.pts)),p=>p.diff);
+    const cold=best(people.filter(p=>p!==hero&&p.games>=10&&p.min>=25&&p.diff<=-8&&p.attempts>=8&&p.fg/p.attempts<.4),p=>-p.diff);
+    const quiet=best(people.filter(p=>p!==hero&&p!==surprise&&p!==cold&&p.pts<16),p=>p.reb+1.5*p.ast+2*(p.stl+p.blk)-p.to);
+    return {date,games,people,hero,surprise,quiet,cold,lead,form,index};
+  }
+  function story(g){
+    const w=TN[g.win],l=TN[g.lose],m=g.margin;
+    const a=g.a>g.h?g.b.aq:g.b.hq,b=g.a>g.h?g.b.hq:g.b.aq;
+    const half=sum(g.q.slice(0,2)),before=g.third;
+    let headline,text;
+    if(g.ot){
+      headline=w+' '+(g.ot===1?'uzatmada':g.ot+'. uzatmada')+' kazandı';
+      text='Normal süre '+sum(a.slice(0,4))+'–'+sum(b.slice(0,4))+' bitti. '+w+' son uzatma bölümünde '+a.at(-1)+'–'+b.at(-1)+' üstünlük kurdu.';
+    }else if(before<0){
+      headline=w+' son çeyrekte geri döndü';
+      text='Son 12 dakikaya '+(-before)+' sayı geride giren '+w+', son çeyreği '+a[3]+'–'+b[3]+' kazanarak maçı çevirdi.';
+    }else if(half<0&&before>=0){
+      headline=w+' üçüncü çeyrekte uyandı';
+      text='Devrede '+(-half)+' sayı geride olan '+w+', üçüncü çeyrekte '+a[2]+'–'+b[2]+' ile '+(before?'öne geçti.':'skoru eşitledi.');
+    }else if(before>m&&m<=6){
+      headline=w+' '+['','bir','iki','üç','dört','beş','altı'][m]+' sayıyla kurtuldu';
+      text='Son çeyreğe '+before+' sayı önde giren '+w+', son 12 dakikada zorlandı. '+l+' bu bölümü '+b[3]+'–'+a[3]+' kazandı ama farkı ancak '+m+' sayıya indirebildi.';
+    }else{
+      const i=g.q.indexOf(Math.max(...g.q));
+      headline=m>=20?w+' rakibine '+m+' sayı fark attı':before===0?w+' eşitliği bozdu':m<=5?w+' kıl payı kazandı':w+' '+m+' sayı farkla kazandı';
+      text=w+' en büyük farkı '+(i+1)+'. çeyrekte yarattı. Bu bölümde '+a[i]+' sayı üretti, '+l+' ise '+b[i]+' sayıda kaldı.';
+    }
+    return {headline,text};
+  }
+  const tag=s=>'<div class="pr-tag">'+s+'</div>';
+  const link=(g,s)=>'<button class="pr-link" data-print-game="'+esc(g.id)+'">'+s+' <span aria-hidden="true">↗</span></button>';
+  const person=p=>!p.id?esc(p.name):'<button class="pr-person" data-print-player="'+esc(p.id)+'">'+esc(p.name)+'</button>';
+  const score=g=>esc(g.b.a)+' '+g.a+' – '+g.h+' '+esc(g.b.h);
+  const line=p=>p.pts+' sayı, '+p.reb+' ribaund ve '+p.ast+' asist';
+  function cover(e){
+    const g=e.lead,{headline,text}=story(g);
+    const bestScorer=best(e.people.filter(p=>p.game===g),p=>p.pts);
+    const summary=bestScorer?'<p>'+person(bestScorer)+' ('+bestScorer.team+') '+bestScorer.min+' dakika sahada kaldı. Maçı '+line(bestScorer)+'le tamamladı.</p>':'';
+    return '<div class="pr-mast">Sabah Gazetesi</div>'+
+      '<div class="pr-dateline"><span>'+label(e.date)+'</span><span>'+e.games.length+' maç</span><span>Sayı '+e.serial+'</span></div>'+
+      '<div class="pr-art" aria-hidden="true">'+ballArt()+'<div><b>'+g.b.a+' <strong>'+g.a+'</strong></b><b>'+g.b.h+' <strong>'+g.h+'</strong></b></div></div>'+
+      tag('Manşet &nbsp; / &nbsp; '+score(g))+'<h2>'+headline+'</h2><p>'+text+'</p>'+summary+
+      '<div class="pr-quarters">'+g.q.map((_,i)=>'<div><small>'+(i<4?(i+1)+'. Çeyrek':'Uzatma '+(i-3))+'</small><b>'+g.b.aq[i]+'–'+g.b.hq[i]+'</b></div>').join('')+'</div>'+
+      link(g,'Maç istatistikleri');
+  }
+  function ballArt(){
+    return `<svg viewBox="0 0 440 140" preserveAspectRatio="xMidYMid slice">
+    <defs><pattern id="pressDots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.05" fill="#241d19"/></pattern></defs>
+    <path fill="#ac3825" d="M0 0h440v140H0z"/><path fill="url(#pressDots)" d="M0 125L440 15v125H0z"/>
+    <path fill="#f6ebd5" d="M0 0h203l-24 12H0zM0 26l204-12L0 46zM0 67l190-34L0 88zM0 127l180-65L0 140z"/>
+    <path fill="#221f1b" d="M263 0h177v140H113z"/>
+    <g transform="translate(165 69) rotate(-29)" stroke="#231e19" stroke-width="5" fill="none">
+      <circle r="81" fill="#f4e6ca" stroke-width="8"/><path d="M-79 9Q-26 106 69 -42 A81 81 0 0 1 -79 9" fill="url(#pressDots)" stroke="none"/>
+      <path d="M0 -81Q-32 0 0 81M-81 0Q0 25 81 0M-50 -65C16 -24 -48 37 -50 64M48 -65C-14 -13 29 44 46 67"/>
+    </g></svg>`;
+  }
+  function profiles(e){
+    const {hero:p,surprise:s,quiet:q}=e;
+    if(!p)return tag('Oyuncular')+'<p>Oyuncu istatistikleri henüz arşivde yok.</p>';
+    const total=p.team===p.game.b.a?p.game.a:p.game.h;
+    const double=[p.pts,p.reb,p.ast,p.stl,p.blk].filter(n=>n>=10).length;
+    const special=double>=4?'Dört kategoride çift haneye ulaştı. ':double===3?'Triple-double yaptı. ':double===2?'Double-double yaptı. ':'';
+    const context=p.reb>=15?p.reb+' ribaundla pota altında öne çıktı.':p.ast>=10?p.ast+' asist yaptı'+(p.to?', '+p.to+' top kaybetti.':' ve top kaybetmedi.'):p.three>=4?p.three+' üçlükle '+p.three*3+' sayı üretti.':'Takımın toplam sayıları içindeki payı %'+Math.round(p.pts*100/total)+'.';
+    let html=tag('Gecenin kahramanı')+'<div class="pr-hero"><div><small>'+p.team+' &nbsp; / &nbsp; '+p.min+' dakika</small><h3>'+person(p)+'</h3></div>'+phead(p.id,p.name)+'</div>'+
+      '<div class="pr-stats">'+[[p.pts,'Sayı'],[p.reb,'Ribaund'],[p.ast,'Asist']].map(([n,k])=>'<div><b>'+n+'</b><small>'+k+'</small></div>').join('')+'</div>'+
+      '<p>'+special+context+' Saha içi isabet oranı %'+(p.attempts?Math.round(100*p.fg/p.attempts):0)+' ('+p.fg+'/'+p.attempts+').'+'</p>'+
+      link(p.game,score(p.game));
+    if(s)html+='<div class="pr-rule">'+tag('Kim beklerdi?')+'<p><b>'+person(s)+'</b> önceki '+s.games+' maçta '+decimalTR(s.avg)+' sayı ortalaması tutturdu. Bu kez '+s.pts+' sayıyla ortalamasını <b>'+decimalTR(s.diff)+' sayı</b> aştı.</p></div>';
+    else{
+      const pass=best(e.people.filter(x=>x!==p),x=>x.ast);
+      if(pass?.ast)html+='<div class="pr-rule">'+tag('Pas trafiği')+'<p><b>'+person(pass)+'</b> '+pass.min+' dakikada '+pass.ast+' asist yaptı'+(pass.to?', '+pass.to+' top kaybetti.':' ve hiç top kaybetmedi.')+'</p></div>';
+    }
+    if(q){
+      const extras=[[q.reb,'ribaund'],[q.ast,'asist'],[q.stl,'top çalma'],[q.blk,'blok']].filter(([n])=>n).map(([n,k])=>n+' '+k);
+      const last=extras.pop();
+      const details=extras.length?extras.join(', ')+' ve '+last:last;
+      if(details)html+='<div class="pr-rule">'+tag('Sessiz kahraman')+'<p><b>'+person(q)+'</b> '+q.pts+' sayı attı. '+TN[q.team]+' formasıyla '+details+' kaydetti.</p></div>';
+    }
+    return html;
+  }
+  function results(e){
+    const g=best(e.games,x=>Math.max(...x.q.map(Math.abs)));
+    const i=g.q.findIndex(v=>Math.abs(v)===Math.max(...g.q.map(Math.abs)));
+    const team=g.q[i]>0?g.win:g.lose;
+    const a=g.b.aq[i],b=g.b.hq[i];
+    const c=e.cold;
+    const low=c?'<div class="pr-rule">'+tag('Zor bir gece')+'<p><b>'+person(c)+'</b> ('+c.team+') '+c.attempts+' şutta '+c.fg+' isabet buldu. Önceki '+c.games+' maçta '+decimalTR(c.avg)+' sayı ortalamasıyla oynarken bu karşılaşmada '+c.pts+' sayıda kaldı.</p></div>':'';
+    const lead=e.lead;
+    let diff=0;
+    const margins=lead.q.map(v=>diff+=v);
+    const scale=Math.max(...margins.map(Math.abs));
+    const chart='<div class="pr-rule">'+tag('Manşet maçı · Çeyrek sonlarında fark')+
+      '<div class="pr-graph"><div>'+lead.lose+'</div><div>'+lead.win+'</div></div>'+
+      margins.map((m,j)=>'<div class="pr-track"><span>'+(j<4?(j+1)+'. Ç':'U'+(j-3))+'</span><div><i style="width:'+Math.abs(m)*50/scale+'%;'+(m<0?'right:50%;background:#292620':'left:50%')+'"></i></div><b>'+(m===0?'Eşit':(m<0?lead.lose:lead.win)+' +'+Math.abs(m))+'</b></div>').join('')+'</div>';
+    return tag('Skor defteri')+'<h3>Gecenin sonuçları</h3><div class="pr-results">'+
+      e.games.map(x=>'<button data-print-game="'+esc(x.id)+'"><span class="'+(x.a>x.h?'pr-w':'')+'">'+TN[x.b.a]+'</span><b>'+x.a+' – '+x.h+(x.ot?' <sup>U'+x.ot+'</sup>':'')+'</b><span class="'+(x.h>x.a?'pr-w':'')+'">'+TN[x.b.h]+'</span><i>↗</i></button>').join('')+
+      '</div><div class="pr-rule">'+tag('En büyük çeyrek farkı')+'<p>'+TN[team]+', '+TN[g.q[i]>0?g.lose:g.win]+' karşısında '+(i<4?(i+1)+'. çeyreği':(i-3)+'. uzatmayı')+' <b>'+Math.max(a,b)+'–'+Math.min(a,b)+'</b> kazandı. '+(team===g.lose?'Bu üstünlük galibiyete yetmedi.':'')+'</p></div>'+chart+low;
+  }
+  function notes(e,list,calendar){
+    const rows=[['Sayı','pts'],['Ribaund','reb'],['Asist','ast'],['Üçlük','three'],['Top çalma','stl'],['Blok','blk']];
+    const leaders=rows.map(([name,key])=>{
+      const top=best(e.people,p=>p[key]);
+      if(!top?.[key])return '';
+      const tied=e.people.filter(p=>p[key]===top[key]);
+      return '<div><small>'+name+'</small><span>'+person(top)+(tied.length>1?' <small>+'+(tied.length-1)+' kişi</small>':'')+'</span><b>'+top[key]+'</b></div>';
+    }).join('');
+    const teams=e.games.flatMap(g=>[g.win,g.lose]);
+    const recent=t=>(e.form.get(t)||[]).slice(-5);
+    const form=teams.filter(t=>recent(t).length===5).sort((a,b)=>sum(recent(b))-sum(recent(a)));
+    let html=tag('Rakamların dili')+'<h3>Gecenin enleri</h3><div class="pr-leaders">'+(leaders||'<p>Oyuncu verisi eksik.</p>')+'</div>';
+    if(form.length){
+      html+='<div class="pr-rule">'+tag('Son beş maç · Eskiden yeniye')+[...new Set([form[0],form.at(-1)])].map(t=>'<div class="pr-form"><b>'+TN[t]+'</b>'+recent(t).map(win=>'<span class="'+(win?'':'loss')+'">'+(win?'G':'M')+'</span>').join('')+'</div>').join('')+'</div>';
+    }
+    // No future scores or contemporary averages in archived editions.
+    const nextDate=addDays(e.date,1);
+    const next=list[e.index+1];
+    const fixtures=next?.date===nextDate?next.games.map(g=>[g.b.a,g.b.h]):calendar.filter(g=>g?.tip&&Number.isFinite(+g.tip)&&night(g.tip)===nextDate&&!/cancel|postpon|ppd/i.test(g.st.shortDetail||'')).map(g=>[g.a.ab,g.h.ab]);
+    const matchup=best(fixtures.filter(pair=>pair.every(t=>TN[t]&&recent(t).length===5)),([a,b])=>sum(recent(a))+sum(recent(b)));
+    if(matchup){
+      const [a,b]=matchup;
+      html+='<div class="pr-rule">'+tag('Bir sonraki gece')+'<p><b>'+TN[a]+' – '+TN[b]+'</b> &nbsp; Son beş maçta '+TN[a]+' '+sum(recent(a))+', '+TN[b]+' '+sum(recent(b))+' galibiyet aldı.</p></div>';
+    }
+    return html+'<details><summary>Veri ve seçim yöntemi</summary><p>ESPN maç arşivi. Tarih, NBA maç gününün ertesi sabahıdır. Saati eksik eski kayıtlarda Türkiye tarihi kullanılır. Gecenin kahramanı maç yıldızları arasından verimlilikle seçilir. Sayı, ribaund, asist, top çalma ve blok toplamından kaçan şutlar, kaçan serbest atışlar ve top kayıpları düşülür. Sürpriz performans için en az 10 önceki normal sezon maçı, 18 sayı ve ortalamanın en az 8 sayı üzerine çıkmak gerekir. Eşitlikte ilk isim ve diğer oyuncuların sayısı gösterilir.</p></details>';
+  }
+  function reader(){
+    return modal.open&&modal.querySelector('.press');
+  }
+  let state=null;
+  function paint(direction=0,focus=''){
+    const {list,calendar,limited,index}=state;
+    const e=state.issue||=edition(list,index);
+    e.serial=limited?'—':number(index+1);
+    const count=wide.matches?2:1;
+    const start=state.page=Math.floor(state.page/count)*count;
+    const old=reader()?.querySelector('.pr-spread');
+    const pages=[cover,profiles,results,notes];
+    let sheets='';
+    for(let j=start;j<start+count;j++){
+      sheets+='<section class="pr-sheet" aria-label="Sayfa '+(j+1)+'"><div class="pr-running"><span>NBA Takip &nbsp; ✦ &nbsp; '+(j===0?'Sabah baskısı':'Sabah Gazetesi')+'</span><span>'+(j===0?seasonName():label(e.date))+'</span></div>'+
+        pages[j](e,list,calendar)+'<div class="pr-folio"><span>Basketbol &nbsp; / &nbsp; '+number(index+1)+'</span><b>— &nbsp; '+(j+1)+' &nbsp; —</b><span>ESPN</span></div></section>';
+    }
+    const dates=list.map((issue,i)=>'<option value="'+i+'" '+(i===index?'selected':'')+'>'+label(issue.date)+'</option>').reverse().join('');
+    const arrow=(dir,text,disabled)=>'<button data-turn="'+dir+'" '+(disabled?'disabled':'')+'>'+text+'</button>';
+    modal.classList.remove('wide');
+    modal.innerHTML=`<div class="press" role="region" aria-label="Sabah Gazetesi">
+      <div class="pr-top"><label>Arşiv <select aria-label="Baskı tarihi">${dates}</select></label>
+      <button data-print-latest ${index===list.length-1?'disabled':''}>Son baskı</button>
+      <button data-mclose aria-label="Gazeteyi kapat">✕</button></div>
+      ${limited?'<div class="pr-hint">Arşive ulaşılamadı. Yalnızca son kayıt gösteriliyor. <button data-print-open>Tekrar dene</button></div>':''}
+      <div class="pr-scroll" tabindex="0"><div class="pr-spread">${sheets}</div></div>
+      <div class="pr-nav">${arrow(-1,'‹ &nbsp; Önceki',!start)}
+      <span aria-live="polite">${label(e.date)} &nbsp; · &nbsp; ${start+1}${count===2?'–'+(start+2):''} / 4</span>
+      ${arrow(1,'Sonraki &nbsp; ›',start+count>=4)}</div></div>`;
+    if(!modal.open)modal.showModal();
+    modal.scrollTop=0;
+    const spread=modal.querySelector('.pr-spread');
+    if(direction&&old&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const leaf=old.querySelectorAll('.pr-sheet:not(.pr-leaf)')[direction>0?count-1:0];
+      leaf.classList.add('pr-leaf',direction>0?'pr-forward':'pr-backward');
+      leaf.setAttribute('aria-hidden','true');leaf.inert=true;
+      // Avoid duplicate SVG pattern IDs during the turn.
+      const svg=leaf.querySelector('svg');
+      if(svg)svg.innerHTML=svg.innerHTML.replaceAll('pressDots','turnDots');
+      spread.append(leaf);
+      leaf.addEventListener('animationend',()=>leaf.remove(),{once:true});
+      setTimeout(()=>leaf.remove(),650);
+    }
+    const target=focus&&modal.querySelector(focus);
+    (target&&!target.disabled?target:modal.querySelector('.pr-scroll')).focus({preventScroll:true});
+  }
+  function turn(dir){
+    if(!state||!reader())return;
+    const next=state.page+dir*(wide.matches?2:1);
+    if(next<0||next>=4)return;
+    state.page=next;
+    paint(dir,'[data-turn="'+dir+'"]');
+  }
+  function select(index){
+    if(!state?.list[index])return;
+    state.page=0;state.index=index;state.issue=null;
+    paint(0,'select');
+  }
+  async function open(){
+    modalBackFn=null; activeTeamModalCode='';stopLiveModalPoll();
+    modal.classList.remove('wide');
+    modal.innerHTML='<div class="m-head"><h3>Sabah Gazetesi</h3><button class="m-close" data-mclose aria-label="Kapat">✕</button></div><p role="status">Baskılar hazırlanıyor…</p>';
+    if(!modal.open)modal.showModal();
+    const token=modal.firstElementChild;
+    try{
+      if(!DATA.u)await freshPromise;
+      const limited=!await ensurePart('boxes');
+      if(!modal.open||modal.firstElementChild!==token)return;
+      const live=[...(SLATES?.son?.games||[]),...(SLATES?.next?.games||[])];
+      const list=indexIssues(DATA,live);
+      if(list.length){
+        state={list,calendar:(DATA.fikstur||[]).map(parseEspnScoreboardEvent),limited,index:list.length-1,page:0};
+        paint();return;
+      }
+    }catch(ex){console.warn('Gazete',ex)}
+    if(modal.open&&modal.firstElementChild===token)modal.lastElementChild.innerHTML='Henüz tamamlanmış bir gecenin verilerine ulaşılamadı. <button data-print-open>Tekrar dene</button>';
+  }
+  document.addEventListener('click',ev=>{
+    const b=ev.target.closest('button');
+    if(!b)return;
+    if(b.hasAttribute('data-print-open')){open();return}
+    if(!reader()||!b.closest('.press')||!state)return;
+    if(b.hasAttribute('data-print-latest'))select(state.list.length-1);
+    if(b.dataset.turn)turn(+b.dataset.turn);
+    if(b.dataset.printGame||b.dataset.printPlayer){
+      const scroll=modal.querySelector('.pr-scroll').scrollTop;
+      const from=state;
+      const back=()=>{
+        modalBackFn=null;activeTeamModalCode='';state=from;paint();
+        modal.querySelector('.pr-scroll').scrollTop=scroll;
+      };
+      if(b.dataset.printGame)openGameBoxModal(b.dataset.printGame,'',null,'Gazeteye dön',back);
+      else{
+        const p=state.issue.people.find(x=>x.id===b.dataset.printPlayer);
+        if(p){modalBackFn=back;openPlayerModal(p.id,p.name,p.team,p.pos,'Gazeteye dön')}
+      }
+    }
+  });
+  modal.addEventListener('change',ev=>{if(ev.target.matches('.press select'))select(+ev.target.value)});
+  modal.addEventListener('keydown',ev=>{
+    if(!reader()||ev.target.matches('select')||ev.altKey||ev.metaKey||ev.ctrlKey)return;
+    if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();turn(ev.key==='ArrowLeft'?-1:1)}
+  });
+  let touch;
+  modal.addEventListener('touchstart',ev=>{touch=ev.target.closest('.pr-scroll')&&ev.touches.length===1?ev.touches[0]:null},{passive:true});
+  modal.addEventListener('touchend',ev=>{
+    if(!touch||!reader())return;
+    const dx=ev.changedTouches[0].clientX-touch.clientX,dy=ev.changedTouches[0].clientY-touch.clientY;
+    touch=null;
+    if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(dy))turn(dx<0?1:-1);
+  },{passive:true});
+  wide.addEventListener('change',()=>{if(reader())paint()});
+  modal.addEventListener('close',()=>{if(!modal.open)state=null});
+  return {open};
+})();
 
 let lastCheck = Date.now();
 let freshPromise = null;
