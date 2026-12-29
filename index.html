@@ -347,9 +347,12 @@ dialog#modal .htbl .badge-r{padding:2px 6px;font-size:11px}
 dialog#modal .htbl .g-arr{display:none}
 .nba-det .pf,.m-box .pf{font-size:12px}
 .nba-det .pf th,.nba-det .pf td,.m-box .pf th,.m-box .pf td{padding:6px 5px}
-.nba-det .pf th:first-child,.nba-det .pf td:first-child,.m-box .pf th:first-child,.m-box .pf td:first-child{max-width:136px;width:136px;padding-right:5px;vertical-align:middle}
+.nba-det .pf th:first-child,.nba-det .pf td:first-child,.m-box .pf th:first-child,.m-box .pf td:first-child{min-width:136px;max-width:136px;width:136px;padding-right:5px;vertical-align:middle}
 .nba-det .pl-btn,.m-box .pl-btn{display:flex;align-items:center;gap:5px;padding:2px 2px;margin:0;width:100%;max-width:130px;overflow:hidden}
-.nba-det .pl-btn>span,.m-box .pl-btn>span{display:inline-flex;align-items:center;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Portrait and player label are sibling spans. Only the label may grow. */
+:is(.nba-det,.m-box) .pf .pl-btn>span:not(.pimg){display:flex;align-items:center;flex-wrap:wrap;min-width:0;flex:1;row-gap:2px;line-height:1.2;white-space:normal}
+:is(.nba-det,.m-box) .pf .pl-btn>.pimg{flex:0 0 24px;width:24px;height:24px}
+:is(.nba-det,.m-box) .pf .pl-btn .nm-short{white-space:normal;overflow-wrap:break-word;min-width:0}
 .nba-det .nm-full,.nba-det .nm-short,.m-box .nm-full,.m-box .nm-short{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nba-det .pimg,.m-box .pimg{width:22px;height:22px;flex:none}
 .nba-det .pos-tag,.m-box .pos-tag{font-size:8.5px;padding:0 4px;margin-left:3px;flex:none}
@@ -1123,15 +1126,38 @@ function leadersHtml(ldr) {
 // Son maçların kutu skorlarından, her kategoride tek bir öne çıkan an.
 let nightIndex=0, nightKey='';
 const nightAttempts=new Map();
+function finalStar(g){
+  const id=g.id, box=gameBoxCache[id];
+  let det=recentBox(DATA,id)||DATA.boxes?.[id];
+  if(!det?.s){
+    if(box?.state!=='post'||!box.mvp?.row||box.awayCode!==g.a.ab||box.homeCode!==g.h.ab
+       ||box.awayTotal!==Number(g.a.score)||box.homeTotal!==Number(g.h.score))return '';
+    det={s:box.mvp.name,p:[box.mvp.row.join(',')]};
+  }
+  return `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(det)}<i class="star">★</i> <b>${esc(det.s)}</b></span>${mvpPillsHtml(det,true)}</div>`;
+}
+function updateFinalStars(){
+  for(const g of SLATES?.son?.games||[]){
+    if(g.st.state!=='post'||!g.id)continue;
+    const card=document.querySelector('[data-live-eid="'+CSS.escape(String(g.id))+'"].sb:not(.sb-live)');
+    if(!card||card.querySelector('.mvp-line'))continue;
+    const line=finalStar(g);
+    if(line)card.insertAdjacentHTML('beforeend',line);
+    else nightSummary(g.id);
+  }
+}
+setInterval(()=>{if(!document.hidden&&!isOffline())updateFinalStars()},60000);
 async function nightSummary(id){
-  if(!id||isOffline()||document.hidden||Date.now()-(nightAttempts.get(id)||0)<300000)return;
+  if(!id||isOffline()||document.hidden||Date.now()-(nightAttempts.get(id)||0)<60000)return;
   nightAttempts.set(id,Date.now());
   try{
     const json=await espnFetchJson('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event='+encodeURIComponent(id));
     if(!json)return;
     const box=parseEspnSummaryToBox(json);
-    if(box.state!=='post'||!box.players.every(rows=>rows.length))return;
+    if(String(json.header?.id)!==String(id)||box.state!=='post'||!box.mvp?.name||
+       !box.players.every((rows,i)=>rows.length&&rows.reduce((n,r)=>n+Number(r[2]),0)===(i?box.homeTotal:box.awayTotal)))return;
     gameBoxCache[id]=box;
+    updateFinalStars();
     const el=document.querySelector('.nightcard');
     if(el)el.outerHTML=nightCard(DATA);
   }catch{ /* Keep the final score while detailed stats are unavailable. */ }
@@ -1424,7 +1450,9 @@ function nbaView() {
       return `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(prevList[i])}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${mvpPillsHtml(dt, true)}</div>` : ''}</button>`;
     }
     if (g.st.state === 'post' && g.id) {
-      return `<div class="box sb" role="button" tabindex="0" data-live-eid="${esc(g.id)}" data-live-pair="${esc(g.a.ab + '@' + g.h.ab)}"><small>Maç sonu, istatistikler ›</small>${liveBoard(g)}</div>`;
+      const line=finalStar(g);
+      if(!line)nightSummary(g.id);
+      return `<div class="box sb" role="button" tabindex="0" data-live-eid="${esc(g.id)}" data-live-pair="${esc(g.a.ab + '@' + g.h.ab)}"><small>Maç sonu, istatistikler ›</small>${liveBoard(g)}${line}</div>`;
     }
     return fixCard(g);
   };
@@ -2402,7 +2430,7 @@ async function openLiveGameModal(eid, silent, pairKey) {
     recordScoreBump(resolvedEid, box.awayTotal, box.homeTotal);
     if(!modal.open||activeLiveModalEid!==resolvedEid)return;
     activeLiveBox = box;
-    if (box.state === 'post') gameBoxCache[resolvedEid] = box;
+    if (box.state === 'post') {gameBoxCache[resolvedEid] = box;updateFinalStars();}
     if (modal.open && activeLiveModalEid === resolvedEid) {
       renderGameBoxModal(box, '', false, '', resolvedEid);
       if (box.state === 'in' && !liveModalTimer) {
@@ -2796,7 +2824,7 @@ main.addEventListener('click', e => {
   if (liveEl) {
     const eid=liveEl.dataset.liveEid;
     const game=SLATES?.son.games.find(g=>g.id===eid);
-    if(eid&&game?.st.state==='post'&&(isOffline()||DATA.boxes?.[eid]||recentBox(DATA,eid)))openGameBoxModal(eid,'');
+    if(eid&&game?.st.state==='post'&&(isOffline()||gameBoxCache[eid]?.state==='post'||DATA.boxes?.[eid]||recentBox(DATA,eid)))openGameBoxModal(eid,'');
     else openLiveGameModal(eid || '', false, liveEl.dataset.livePair || '');
     return;
   }
@@ -3170,7 +3198,7 @@ setInterval(()=>{
 },60000);
 
 // Keep the small dashboard usable even when storage or a data provider is unavailable.
-const APP_VERSION='2.1.0';
+const APP_VERSION='2.1.1';
 const appRoot=new URL('./',document.baseURI).href;
 const snapshotCache='nba-data:'+appRoot;
 const partFiles={boxes:'nba-boxes.json'};
@@ -3265,7 +3293,8 @@ function applyDashboard(fresh) {
   const changed=seasonYear(fresh)!==seasonYear();
   for(const cache of [teamCache,rosterCache,playerCache,bioCache,gameBoxCache,jerseyCache])
     for(const key of Object.keys(cache))delete cache[key];
-  if(changed){SLATES=null;gm=null;haftaNo=0;slateDay='';nightAttempts.clear()}
+  nightAttempts.clear();
+  if(changed){SLATES=null;gm=null;haftaNo=0;slateDay=''}
   // Retain already opened archives only if this update references the same version.
   const next={...fresh};
   for(const key of Object.keys(partFiles)){
@@ -3394,7 +3423,7 @@ document.addEventListener('visibilitychange',()=>{
   if(mode==='oto')theme('oto');
   if(Date.now()-lastCheck>=600000||fileUnavailable)syncApp();
   else if(activeDay()!==slateDay||Date.now()-slateAt>=600000)loadSlates();
-  else pollScores();
+  else {pollScores();updateFinalStars();}
 });
 window.addEventListener('offline',()=>{
   fileUnavailable=true;
