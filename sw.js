@@ -1,7 +1,7 @@
 // Keep the app and verified data separate. An app upgrade must not clear the user's archives.
 const base = self.registration.scope;
 const shellPrefix = 'nba-shell:' + base + ':';
-const shell = shellPrefix + '2.4.0';
+const shell = shellPrefix + '2.4.1';
 const dataCache = 'nba-data:' + base;
 const local = name => new URL(name, base).href;
 const index = local('index.html');
