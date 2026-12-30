@@ -691,6 +691,188 @@ body:has(#modal[open]>.press){overflow:hidden}
 .pr-track div{position:relative;flex:1;height:11px;background:#8162331a}
 .pr-track div:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid #231e19}
 .pr-track i{position:absolute;top:0;bottom:0;background:var(--red)}
+/* Kart koleksiyonu */
+.pr-title:has(.kc-open){gap:8px 12px}
+.kc-open{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:14px;padding:7px 12px;background:var(--bg);line-height:1.35}
+.kc-open svg{color:var(--ac)}.kc-open:hover{border-color:var(--ac)}
+@media(max-width:600px){
+ .pr-title:has(.kc-open){gap:5px}
+ .pr-title:has(.kc-open) button{padding:8px;font-size:12px;gap:4px}
+ .pr-title:has(.kc-open) svg{width:16px}
+}
+@media(max-width:380px){.pr-title:has(.kc-open) .pr-open svg{display:none}.pr-title:has(.kc-open) button{padding:8px 6px}}
+body:has(#modal[open]>.kc){overflow:hidden}
+dialog#modal:has(>.kc){padding:0;border-radius:24px;width:min(1020px,96vw);max-width:96vw;max-height:95vh;max-height:95dvh;overflow:hidden;background:#101124;border-color:#ffffff26;color:#f7f7ff;color-scheme:dark}
+.kc{--c:#ad9eff;--edge:#ffffff1a;--sub:#b1b4cf;--surface:#ffffff08;font:500 15px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;max-height:95vh;max-height:95dvh}
+.kc [data-level="4"]{--c:#89faff;--s:#5987ff;--l:#dbfbff;--h:#035f86}
+.kc [data-level="3"]{--c:#ff819a;--s:#ff3d75;--l:#fff1db;--h:#981344}
+.kc [data-level="2"]{--c:#d2aaff;--s:#9357ff;--l:#ffecfc;--h:#6d31ac}
+.kc [data-level="1"]{--c:#ffdc7e;--s:#ff9e3d;--l:#fffcd3;--h:#ab5217}
+.kc [data-level="0"]{--c:#86b7ff;--s:#396dff;--l:#e5f3ff;--h:#2432a4}
+.kc button,.kc select,.kc input{font:inherit;color:inherit;cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.kc button:hover,.kc button:active{transform:none}
+.kc :focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.kc button:disabled{opacity:.35;cursor:default}
+.kc-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:0}
+.kc-scroll:focus-visible{outline:none}
+.kc-head,.kc-head>span,.kc-tabs,.kc-sub,.kc-date,.kc-strip,.kc-strip button,.kc-links,.kc-links button,.kc-save,.kc-over,.kc-result,.kc-impact,.kc-filter,.kc-serial,.kc-stamp,.kc-main{display:flex;align-items:center}
+.kc-head{padding:13px 26px;gap:18px;background:#17182f;border-bottom:1px solid var(--edge);flex:none}
+.kc-head>span{gap:10px;font-size:19px;letter-spacing:-.035em;margin-right:auto}
+.kc-head>span svg{color:#b69bff;width:25px;height:25px}
+.kc-tabs{border-radius:13px;padding:4px;background:#0e1022;font-size:13px;font-weight:700;gap:3px}
+.kc-tabs button{padding:9px 15px;border-radius:10px;color:#bfc0da;line-height:18px}
+.kc-tabs button[aria-pressed=true]{color:white;background:#3d3669;box-shadow:inset 0 0 0 1px #b497ff44}
+.kc-tabs b{font-size:12px;padding:2px 6px;border-radius:7px;background:#cfc5ff1a;margin-left:4px}
+.kc-close,.kc-prev,.kc-next{width:38px;height:38px;flex:none;border-radius:50%;border:1px solid var(--edge);background:var(--surface)}
+.kc-close:hover,.kc-prev:hover,.kc-next:hover,.kc-date button:hover,.kc-filter button:hover{background:#ffffff17}
+.kc-frame{display:flex;flex-direction:column;padding:0 clamp(18px,3vw,38px);background:radial-gradient(ellipse at 23% 46%,color-mix(in srgb,var(--h) 28%,transparent),transparent 55%),#101124}
+.kc-sub{justify-content:space-between;color:var(--sub);font-size:13px;font-weight:650;padding:15px 0}
+.kc-date{border:1px solid var(--edge);background:#ffffff06;color:#f3f3ff;border-radius:12px;overflow:hidden}
+.kc-date button{width:36px;min-height:35px;font-size:21px}
+.kc-date select,.kc-filter select{border:none;outline-offset:-2px;padding:5px;background:transparent;font-weight:650}
+.kc option{background:#1d1d36;color:#fff}
+.kc-strip{order:3;gap:9px;position:relative;overflow:auto;padding:0 0 16px;scrollbar-width:thin}
+.kc-strip button{padding:9px 7px;flex:1 0 135px;min-width:0;gap:8px;border-radius:13px;border:1px solid var(--edge);background:#1a1c32;text-align:left;position:relative}
+.kc-strip button[aria-pressed=true],.kc-strip button:hover{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,#16162d)}
+.kc-strip button>span+span{min-width:0;overflow:hidden}
+.kc-strip b,.kc-strip small{display:block;font-size:13px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.kc-strip small{color:var(--c);font-weight:650;margin-top:3px;font-size:12px}
+.kc-strip button>svg{position:absolute;top:2px;right:3px;width:12px;color:var(--c)}
+.kc-photo{position:relative;display:grid;place-items:center;color:var(--c)}
+.kc-photo img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0}
+.kc-photo.has-image img{opacity:1}.kc-photo.has-image :is(b,svg){visibility:hidden}
+.kc-strip .kc-photo{width:39px;height:39px;border-radius:50%;flex:none;overflow:hidden;background:color-mix(in srgb,var(--c) 16%,#101326)}
+.kc-strip .kc-photo img{object-fit:cover}
+.kc-stage{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,62px);align-items:center;margin-bottom:24px}
+.kc-holder{display:flex;align-items:center;justify-content:center;min-width:0;gap:10px}
+.kc-holder .kc-prev,.kc-holder .kc-next{font-size:24px;line-height:1}
+.kc button.kc-card,.kc button.kc-thumb{position:relative;display:block;aspect-ratio:7/10;padding:0;border:0;text-align:left;color:white;perspective:1100px;isolation:isolate}
+.kc-card{width:min(100%,338px,38vh);min-width:0;touch-action:pan-y pinch-zoom}
+.kc-sides,.kc-side,.kc-face{display:block;position:absolute;inset:0}
+.kc-sides{transform-style:preserve-3d;transition:transform .55s cubic-bezier(.25,.68,.18,1);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.kc-card[aria-pressed=true] .kc-sides{transform:rotateX(var(--rx,0deg)) rotateY(calc(180deg + var(--ry,0deg)))}
+.kc-side{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.kc-other{transform:rotateY(180deg)}
+.kc-face{container-type:inline-size;overflow:hidden;isolation:isolate;border-radius:6% / 4.2%;background:linear-gradient(130deg,var(--l),var(--s) 12%,var(--c) 23%,#fff 30%,var(--s) 46%,var(--l) 64%,var(--h) 79%,var(--c) 95%);box-shadow:0 14px 32px #03051566,0 0 24px color-mix(in srgb,var(--c) 10%,transparent);font-family:Arial,sans-serif}
+.kc-face:before,.kc-face:after{content:"";position:absolute;inset:1.55%;border-radius:5% / 3.5%;background:#080e21;z-index:-1}
+.kc-face:after{inset:2.6% 3.4%;background:none;border:1px solid color-mix(in srgb,var(--c) 65%,transparent);border-radius:3% / 2%;z-index:2;pointer-events:none;clip-path:polygon(0 0,22% 0,22% 3%,78% 3%,78% 0,100% 0,100% 100%,0 100%)}
+.kc-art{position:absolute;inset:1.9% 2.5% 2%;border-radius:4%;overflow:hidden;background:repeating-linear-gradient(117deg,#fff0 0 7px,#fff1 8px,#fff0 9px),radial-gradient(ellipse at 50% 44%,var(--l) -15%,var(--c) 12%,var(--h) 47%,#0b1227 77%)}
+.kc-art:before{content:"";position:absolute;inset:0;background:linear-gradient(123deg,transparent 10%,var(--s) 10% 14%,transparent 14% 65%,var(--c) 65% 67%,transparent 67%),radial-gradient(#ffffff60 1px,transparent 1.2px) 0 0 / 5px 5px;mask-image:linear-gradient(45deg,black,transparent 47%,black)}
+.kc-orbit{position:absolute;left:3%;top:15%;width:94%;aspect-ratio:1;border-radius:50%;border:1px solid #fff9;box-shadow:0 0 0 1.8cqw #fff3,0 0 0 2cqw #fffc,0 0 0 4cqw #0001,0 0 0 4.25cqw #fff5}
+.kc-print{position:absolute;top:7%;left:0;right:0;text-align:center;font:bold italic 36cqw/1 Arial,sans-serif;letter-spacing:-.06em;color:#ffffff17;-webkit-text-stroke:.32cqw #ffffff59}
+.kc-art .kc-photo{position:absolute;inset:13% -12% 26%}
+.kc-jersey{height:95%;width:100%;filter:drop-shadow(0 5px 14px #001a)}
+.kc-ink{position:absolute;inset:0;background:linear-gradient(180deg,#080c20a3,transparent 20% 41%,#090f200f 45%,#070d20c7 59%,#080e21 72%)}
+.kc-stamp,.kc-serial,.kc-sign,.kc-main{position:absolute;left:8%;right:8%}
+.kc-stamp,.kc-serial{font-size:3.8cqw;color:var(--l);letter-spacing:.11em;text-transform:uppercase;font-weight:800;gap:1.8cqw}
+.kc-stamp{top:5.6%;text-shadow:0 1px 3px #0009;line-height:1}
+.kc-stamp svg{width:7cqw;height:6cqw;color:var(--c)}
+.kc-stamp i{margin-left:auto;font-style:normal}
+.kc-sign{bottom:31.2%;text-transform:uppercase;font-weight:800;text-align:left;text-shadow:0 2px 9px #050821,0 2px 3px #080813}
+.kc-sign span{font-size:5.3cqw;letter-spacing:.07em;line-height:1.4}
+.kc-sign b{display:block;line-height:.99;letter-spacing:-.045em;font-weight:900;overflow-wrap:anywhere}
+.kc-main{bottom:12.8%;height:16%;gap:4cqw;padding-top:1.1cqw;border-top:1px solid #fff5}
+.kc-main strong{font:900 21cqw/1 Arial,sans-serif;letter-spacing:-.065em;color:var(--c)}
+.kc-main>span{font-size:6cqw;line-height:1;font-weight:900;text-transform:uppercase}
+.kc-main small{display:block;text-transform:none;font-weight:500;font-size:4cqw;color:#d8e2fe;margin-top:1.3cqw}
+.kc-serial{font-size:3.4cqw;bottom:5.4%;letter-spacing:.08em;color:#ccd5ea}
+.kc-serial i{height:2.7cqw;flex:1;background:repeating-linear-gradient(90deg,var(--c) 0 1px,transparent 1px 4px,var(--c) 4px 6px,transparent 6px 8px);opacity:.55}
+.kc-serial svg{width:5cqw;height:5cqw}
+.kc-glint{position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,transparent 14%,#efd5ff22 26%,#9cfff922 31%,transparent 37% 65%,#fff1 71%,transparent 80%);mix-blend-mode:screen}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .kc-card:hover .kc-glint,.kc-thumb:hover .kc-glint{background:radial-gradient(ellipse at var(--gx,50%) var(--gy,20%),#ffffffe0,transparent 35%),linear-gradient(125deg,#ff65c775,#fff59888,#64fcfb7d,#c9c1ff92,transparent);opacity:.37}
+ .kc-thumb:hover .kc-face{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+}
+.kc-back:before{background:radial-gradient(ellipse at 15% -20%,var(--h),transparent 50%),#090f24}
+.kc-bname,.kc-bline,.kc-numbers,.kc-btext{display:block;margin:0 8%;position:relative}
+.kc-bname{font-weight:850;font-size:7.2cqw;line-height:1.06;letter-spacing:-.04em;margin-top:19%}
+.kc-bline{font-size:4cqw;color:#d3dbfb;margin-top:2.5%}
+.kc-numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw;margin-top:5%}
+.kc-numbers span{background:#ffffff0c;padding:2.4cqw 0;border-radius:2.4cqw;font-size:3.7cqw;text-align:center;color:#d1d6ea}
+.kc-numbers b{display:block;font-size:7cqw;color:white;line-height:1.1}
+.kc-numbers .hi{box-shadow:inset 0 0 0 1px var(--c)}.kc-numbers .hi b{color:var(--c)}
+.kc-btext{font-size:4.1cqw;line-height:1.35;margin-top:4%;color:var(--l)}
+.kc-over{color:var(--c);text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:750;gap:8px}
+.kc-copy{min-width:0}
+.kc-copy h3{font-size:clamp(28px,3vw,43px);line-height:1.08;letter-spacing:-.045em;margin:12px 0;overflow-wrap:anywhere}
+.kc-result{font-size:13px;color:var(--sub);gap:6px;flex-wrap:wrap}
+.kc-result strong{font-size:12px;color:#ffdd8e;margin-left:5px}
+.kc-impact{flex-wrap:wrap;font-size:25px;letter-spacing:-.04em;color:var(--c);gap:6px 14px;margin:19px 0 4px}
+.kc-copy p{color:#dfe0f1;line-height:1.45;font-size:15px}
+.kc-compare{margin:16px 0 20px}
+.kc-bar{display:grid;grid-template-columns:1fr auto;gap:5px;font-size:13px;color:var(--sub);align-items:center;margin-bottom:9px}
+.kc-bar strong{color:white}
+.kc-bar div{grid-column:1/-1;height:7px;border-radius:20px;background:#ffffff14;overflow:hidden}
+.kc-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--s),var(--c))}
+.kc-bar+.kc-bar i{background:#8789af}
+.kc button.kc-save{background:var(--c);color:#101124;gap:9px;width:100%;font-size:15px;justify-content:center;min-height:45px;border-radius:13px;font-weight:750;margin-top:16px}
+.kc button.kc-save[aria-pressed=true]{background:#ffffff08;box-shadow:inset 0 0 0 1px var(--c);color:var(--c)}
+.kc-save:hover{filter:brightness(1.08)}
+.kc-links{justify-content:space-between;gap:6px;margin-top:6px;color:#cfcee7}
+.kc-links button{font-weight:600;font-size:13px;gap:4px;padding:9px 0}
+.kc-links button:hover,.kc-sub button:hover{color:var(--c)}
+.kc-rules{margin:0 4%;padding:12px 0 17px;border-top:1px solid var(--edge);color:var(--sub);font-size:13px}
+.kc-rules summary{cursor:pointer}
+.kc-rules p{margin:12px 0;line-height:1.6}
+.kc-limits>div{display:flex;align-items:baseline;gap:12px;margin:5px 0;font-size:12px}
+.kc-limits b{color:var(--c);min-width:62px}
+.kc-status:not(:empty){position:absolute;bottom:12px;left:50%;transform:translateX(-50%);padding:10px 16px;border:1px solid #d5d0ff49;box-shadow:0 4px 18px #0007;border-radius:16px;background:#2e2952;color:#fff;font-size:13px;font-weight:650;width:max-content;max-width:90%;pointer-events:none}
+.kc-library{padding:22px 4%;min-height:min(56vh,540px)}
+.kc-filter{gap:8px;flex-wrap:wrap}
+.kc-filter input,.kc-filter select,.kc-filter button{background:#1c1d36;border:1px solid var(--edge);border-radius:10px;font-size:14px;padding:10px 12px;min-width:0}
+.kc-filter input{flex:1 1 160px;cursor:text}
+.kc-library p,.kc-warn{font-size:13px;color:var(--sub);margin:14px 0 22px}
+.kc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(191px,1fr));gap:20px}
+.kc-empty{padding:65px 15px;grid-column:1/-1;text-align:center;color:var(--sub)}
+.kc-empty button,.kc-warn button{color:#c3b5ff;text-decoration:underline}
+.kc-warn{text-align:center}
+@media(max-width:760px){
+ dialog#modal:has(>.kc){width:min(97vw,560px);max-width:97vw;border-radius:18px}
+ .kc-head{flex-wrap:wrap;gap:7px;padding:9px 14px}
+ .kc-head>span{font-size:17px}
+ .kc-head>span svg{width:21px}
+ .kc-tabs{order:3;width:100%;padding:3px;font-size:12px}
+ .kc-tabs button{flex:1;padding:7px 3px}
+ .kc-close{width:34px;height:34px}
+ .kc-frame{padding:0 14px}
+ .kc-stage{display:flex;flex-direction:column;gap:14px;margin-bottom:10px}
+ .kc-holder,.kc-copy{width:100%}
+ .kc-holder{gap:6px}
+ .kc-holder .kc-prev,.kc-holder .kc-next{width:33px;height:39px;font-size:22px;border:0}
+ .kc-sub{padding:10px 0;font-size:12px}
+ .kc-date button{width:30px}
+ .kc-date select{padding:4px}
+ .kc-card{width:min(67vw,300px,36vh)}
+ .kc-copy{display:flex;flex-direction:column}
+ .kc-copy .kc-save{order:-3;margin:0}
+ .kc-links{order:-2;margin:4px 0 10px}
+ .kc-copy h3{font-size:26px;margin:6px 0}
+ .kc-over{font-size:11px}
+ .kc-impact{font-size:21px;margin-top:10px}
+ .kc-compare{margin-bottom:4px}
+ .kc-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;order:0;padding:0 0 10px}
+ .kc-strip button{display:flex;justify-content:center;padding:5px 1px;border-radius:10px}
+ .kc-strip button>span+span{display:none}
+ .kc-strip .kc-photo{width:32px;height:32px}
+ .kc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .kc-filter input{flex:1 1 100%}
+ .kc-filter select,.kc-filter button{font-size:12px;padding:9px 6px}
+ .kc-filter select{flex:1}
+ .kc-limits>div{margin:10px 0}
+}
+@media(max-width:365px){.kc-frame{padding:0 10px}.kc-links button{font-size:12px}.kc-sub{font-size:11px}.kc-date button{width:25px}.kc-holder{gap:3px}.kc-card{width:65vw}.kc-filter{gap:4px}}
+.kc-trend{margin:4% 8% 0;display:flex;align-items:flex-end;gap:2.8cqw;color:#c6cde8;font-size:3.6cqw;line-height:1.1}
+.kc-trend>span:first-child{width:25%;align-self:center}
+.kc-trend>span+span{display:grid;gap:1.3cqw;flex:1;text-align:center;font-weight:700}
+.kc-trend>span:last-child{color:var(--c)}
+.kc-trend i{display:block;background:currentColor;opacity:.55;min-height:1px;border-radius:.7cqw}
+.kc-trend>span:last-child i{opacity:1}
+.kc-btext{font-size:3.9cqw}
+.kc-main>span{font-size:5.7cqw}
+.kc-main small{font-size:3.9cqw}
+.kc-sign b{letter-spacing:-.047em}
+.kc button.kc-card:focus-visible,.kc button.kc-thumb:focus-visible{outline-offset:3px}
+
 </style>
 </head>
 <body>
@@ -1595,7 +1777,7 @@ function nbaView() {
     ? newsList.map(([t, x, src, url]) => `<article class="box news"><div class="news-top"><span class="news-badge">${esc(src)}</span></div><b>${esc(t)}</b><p>${esc(x)}</p>${String(url).startsWith('https://') ? `<a href="${esc(url)}" target="_blank" rel="noopener">Haberin devamını oku (${esc(src)}) ↗</a>` : ''}</article>`).join('')
     : '<p class="box">Haber bulunamadı.</p>';
 
-  return `<header><div class="hd-left"><div class="pr-title"><h1>🏀 NBA</h1><button type="button" class="pr-open" data-print-open><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V3H7v16a2 2 0 0 1-2 2M10 7h8m-8 4h8m-8 4h3m2 0h3"/></svg>Sabah Gazetesi</button></div><button type="button" class="pill" data-updates title="Bölümlerin güncelleme saatleri">Güncelleme: ${esc(n.when)}</button></div>${nightCard(n)}</header>`
+  return `<header><div class="hd-left"><div class="pr-title"><h1>🏀 NBA</h1><button type="button" class="pr-open" data-print-open><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V3H7v16a2 2 0 0 1-2 2M10 7h8m-8 4h8m-8 4h3m2 0h3"/></svg>Sabah Gazetesi</button><button type="button" class="kc-open" data-kc="open" aria-label="Kart koleksiyonu">${CardAlbum.stack}Kartlar</button></div><button type="button" class="pill" data-updates title="Bölümlerin güncelleme saatleri">Güncelleme: ${esc(n.when)}</button></div>${nightCard(n)}</header>`
     + (SLATES?.son?.games?.length
       ? sectionWrap('prev', 'Son maçlar', (() => { const lc = isOffline()||liveFetchFailed ? 0 : SLATES.son.games.filter(x => x.st.state === 'in').length; return SLATES.son.games.length + ' maç' + (lc ? ' · ' + lc + ' canlı' : ''); })(), `${!isOffline() && liveFetchFailed && SLATES.son.games.some(x => x.st.state === 'in' || (x.st.state === 'pre' && Date.now() >= x.tip.getTime())) ? '<p class="sub">Canlı skora ulaşılamadı. Son kayıt gösteriliyor.</p>' : ''}<div class="nb">${SLATES.son.games.map(sonCard).join('')}</div>`)
       : sectionWrap('prev', 'Son maçlar', prevList.length ? (prevList.length + ' maç') : '', `<div class="nb">${games}</div>`))
@@ -3360,7 +3542,7 @@ setInterval(()=>{
 },60000);
 
 // Keep the small dashboard usable even when storage or a data provider is unavailable.
-const APP_VERSION='2.2.0';
+const APP_VERSION='2.3.0';
 const appRoot=new URL('./',document.baseURI).href;
 const snapshotCache='nba-data:'+appRoot;
 const partFiles={boxes:'nba-boxes.json'};
@@ -3901,7 +4083,414 @@ const MorningPaper=(()=>{
   },{passive:true});
   wide.addEventListener('change',()=>{if(reader())paint()});
   modal.addEventListener('close',()=>{if(!modal.open)state=null});
-  return {open};
+  return {open,indexIssues,players};
+})();
+
+// Günlük performans kartları. Dates and validated player rows are shared with the paper.
+const CardAlbum=(()=>{
+  const levels=['Safir','Altın','Ametist','Yakut','Elmas'];
+  const stats={
+    pts:['Sayı','Skor makinesi',[25,32,38,44,50]],
+    reb:['Ribaund','Pota altının hâkimi',[10,13,16,18,20]],
+    ast:['Asist','Oyun kurucu',[8,10,12,14,16]],
+    stl:['Top çalma','Pas avcısı',[2,3,4,5,6]],
+    blk:['Blok','Çember savunucusu',[2,3,4,5,7]],
+    three:['Üçlük','Keskin nişancı',[4,6,7,8,9]],
+    extra:['Sayı','Beklentiyi aştı',[8,14,18,22,26]]
+  };
+  const keys=Object.keys(stats);
+  const dateText=d=>new Date(d+'T12:00:00Z').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const shortDate=d=>Number(d.slice(-2))+' '+AY_S[Number(d.slice(5,7))-1]+' '+d.slice(0,4);
+  const keyOf=c=>[c.year,c.game,c.pid].join('-');
+  const statKey=k=>k==='extra'?'pts':k;
+  const tier=(k,v)=>Math.max(0,stats[k][2].filter(c=>v>=c).length-1);
+  const fmt=n=>Number.isInteger(n)?String(n):decimalTR(n);
+  const icon=(paths,size=18)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
+  const stack=icon('<rect x="8" y="4" width="13" height="17" rx="2"/><path d="M5 18 2 5l12-3M11 15l3.5-6 3.5 6z"/>',20);
+  const mark=icon('<path d="M6 4h12v17l-6-4-6 4z"/>');
+  const ok=icon('<path d="m4 13 5 5L20 6"/>');
+  const flip=icon('<path d="M4 11a8 8 0 0 1 15-3m1-5v6h-6m6 4a8 8 0 0 1-15 3m-1 5v-6h6"/>',15);
+  const gem='<svg viewBox="0 0 32 28" width="21" height="19" fill="currentColor" aria-hidden="true"><path d="M1 9 8 1h16l7 8-15 18Z"/><path fill="#14182a" opacity=".65" d="m9 2 2 7H2zm3 7 4-7 4 7zm9 0 2-7 7 7zM2 10h9l4 14zm19 0h9L17 24z"/><path fill="white" d="M12 10h8l-4 14Z"/></svg>';
+  // Compare with previous appearances only. Diamond milestones are always retained.
+  function buildDeck(list,idx,limited,year){
+    const issue=list[idx];
+    const totals=new Map(),dist={};
+    for(const k of keys)dist[k]=new Map();
+    let games=0;
+    const pool=[];
+    for(let day=0;day<=idx;day++){
+      const batch=[];
+      for(const game of list[day].games){
+        const rows=MorningPaper.players(game);
+        if(!rows.length)continue;
+        games++;
+        for(const p of rows){
+          if(!/^\d+$/.test(p.id)||!Number.isFinite(p.eff))continue;
+          const historyKey=(game.b.stage||2)+'-'+p.id, h=totals.get(historyKey);
+          const avg=h?.n?h.pts/h.n:0;
+          if(beatsAverage(h?.n,avg,p.pts))p.extra=p.pts-avg;
+          for(const k of keys){
+            if(!Number.isFinite(p[k]))continue;
+            const counts=dist[k];counts.set(p[k],(counts.get(p[k])||0)+1);
+          }
+          if(day===idx)pool.push({p,h});
+          batch.push([historyKey,p]);
+        }
+      }
+      if(day!==idx)for(const [key,p] of batch){
+        const h=totals.get(key)||{n:0,recent:[]};
+        h.n++;
+        h.recent.push(p);
+        if(h.recent.length>5)h.recent.shift();
+        for(const k of keys.slice(0,-1))h[k]=(h[k]||0)+p[k];
+        totals.set(key,h);
+      }
+    }
+    const candidates=[];
+    for(const {p,h} of pool){
+      const choices=keys.filter(k=>p[k]>0).map(k=>{
+        const v=p[k],level=tier(k,v),thresholds=stats[k][2];
+        const progress=level===4?v/thresholds[4]:(v-thresholds[level])/(thresholds[level+1]-thresholds[level]);
+        return {k,level,weight:level*10+progress+(p.star ? 0.12 : 0)+Math.min(50,p.eff)/500};
+      }).sort((a,b)=>b.weight-a.weight);
+      if(choices.length)candidates.push({p,h,choices});
+    }
+    const deck=[],used=new Set();
+    while(candidates.length){
+      let pick,score=-Infinity;
+      for(const x of candidates)for(const choice of x.choices){
+        const value=choice.weight-(used.has(choice.k)&&choice.level<4?11:0);
+        if(value>score){score=value;pick={x,choice}}
+      }
+      if(!pick||deck.length>=5&&pick.choice.level!==4)break;
+      const {x,choice:{k,level}}=pick,{p,h}=x,g=p.game;
+      candidates.splice(candidates.indexOf(x),1);
+      used.add(k);
+      const value=p[statKey(k)];
+      const milestones=x.choices.filter(a=>a.level===4&&a.k!=='extra').map(a=>a.k);
+      const counts=dist[statKey(k)];
+      let times=0;
+      for(const [v,n] of counts)if(v>=value)times+=n;
+      const c={year,date:issue.date,game:g.id,pid:p.id,name:p.name,team:p.team,pos:p.pos||'',
+        a:g.b.a,b:g.b.h,as:g.a,bs:g.h,k,level,value,gp:h?.n||0,avg:h?h[statKey(k)]/h.n:0,
+        times,games,limited,recent:h?h.recent.map(x=>x[statKey(k)]):[],star:p.star,milestones,min:p.min,pts:p.pts,reb:p.reb,ast:p.ast,stl:p.stl,
+        blk:p.blk,three:p.three,to:p.to,fg:p.fg,attempts:p.attempts};
+      deck.push(c);
+    }
+    return deck;
+  }
+  // Individual snapshots keep the chosen cards available after schedule corrections and season changes.
+  const prefix='nba.card.v1:',memory=new Map();
+  function valid(c){
+    return c&&typeof c.game==='string'&&typeof c.pid==='string'&&Number.isInteger(c.year)&&typeof c.name==='string'&&c.name.length<=100&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)&&
+      /^\d{4}-\d{1,15}-\d{1,15}$/.test(keyOf(c))&&keys.includes(c.k)&&Number.isInteger(c.level)&&levels[c.level]&&
+      [c.a,c.b,c.team].every(t=>Object.hasOwn(TN,t))&&typeof c.pos==='string'&&Array.isArray(c.milestones)&&
+      Array.isArray(c.recent)&&c.recent.length<=5&&c.recent.every(v=>Number.isInteger(v)&&v>=0&&v<=200)&&c.milestones.every(k=>keys.includes(k))&&['value','gp','avg','times','games','min','pts','reb','ast','stl','blk','three','to','fg','attempts','as','bs'].every(k=>Number.isFinite(c[k])&&c[k]>=0);
+  }
+  function read(){
+    let album=new Map(memory);
+    try{
+      for(let i=0;i<localStorage.length;i++){
+        const id=localStorage.key(i);
+        if(!id?.startsWith(prefix))continue;
+        try{
+          const c=JSON.parse(localStorage.getItem(id));
+          if(valid(c)&&prefix+keyOf(c)===id)album.set(keyOf(c),c);
+        }catch{}
+      }
+    }catch{}
+    return album;
+  }
+  let view;
+  function toggle(c){
+    const id=keyOf(c),adding=!view.album.has(id);
+    try{
+      if(adding)localStorage.setItem(prefix+id,JSON.stringify(c));
+      else localStorage.removeItem(prefix+id);
+      memory.delete(id);
+    }catch{
+      if(!adding&&!memory.has(id)){notify('Tarayıcı bu kartı silmeye izin vermedi.');return}
+      if(adding)memory.set(id,c);else memory.delete(id);
+    }
+    if(adding)view.album.set(id,c);else view.album.delete(id);
+    if(view.mode==='single'&&!adding){view.mode='album';view.reverse=false}
+    paint(false);
+    notify(memory.has(id)?'Depolama kapalı. Kart bu oturumda saklanacak.':adding?'Albümüne eklendi.':'Albümden çıkarıldı.');
+  }
+  const style=c=>'data-level="'+c.level+'"';
+  function photo(c,small=false){
+    const src='https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/'+c.pid+'.png&w='+(small?'160&h=117':'350&h=254');
+    const initials=c.name.trim().split(/\s+/).map(s=>s[0]).slice(0,2).join('');
+    const fallback=small?'<b>'+esc(initials)+'</b>':`<svg viewBox="0 0 240 192" aria-hidden="true" class="kc-jersey">
+      <path d="M91 12 Q120 48 149 12L183 25Q165 72 207 87L196 190H44L33 87Q75 72 57 25Z" fill="currentColor" stroke="#fff" stroke-width="3"/>
+      <path d="M89 12Q120 60 151 12M60 24Q78 73 33 90M180 24Q162 73 207 90" stroke="#111a32" stroke-width="6" fill="none"/>
+      <path d="M40 94h160l-8 90H48Z" fill="#151a3830"/><g fill="#101728" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900"><text x="120" y="81" font-size="24">${c.team}</text><text x="120" y="146" font-size="61">${esc(initials)}</text></g></svg>`;
+    return `<span class="kc-photo" aria-hidden="true">${fallback}<img src="${src}" alt="" loading="lazy" decoding="async" onload="this.parentElement?.classList.add('has-image')" data-fallback="https://a.espncdn.com/i/headshots/nba/players/full/${c.pid}.png" onerror="retryPortrait(this)"></span>`;
+  }
+  const detailStats=[['pts','Sayı'],['reb','Ribaund'],['ast','Asist'],['stl','T. çalma'],['blk','Blok'],['three','Üçlük']];
+  const line=c=>c.a+' '+c.as+' – '+c.bs+' '+c.b;
+  const fact=c=>c.value+' '+stats[c.k][0].toLocaleLowerCase('tr-TR');
+  function rarityFact(c){
+    if(c.limited)return 'Bu maçın istatistikleri son kayıttan alındı.';
+    const limit=c.value+'+ '+stats[c.k][0].toLocaleLowerCase('tr-TR');
+    return c.games+' maçlık arşivde '+limit+(c.times===1?' ilk kez görüldü.':' '+c.times+' kez görüldü.');
+  }
+  function face(c,thumb=false){
+    const words=c.name.trim().split(/\s+/),first=words.shift(),last=words.join(' ');
+    return `<span class="kc-face" ${style(c)}>
+      <span class="kc-art"><span class="kc-print">${c.team}</span><span class="kc-orbit"></span>
+      ${photo(c)}<span class="kc-ink"></span></span>
+      <span class="kc-stamp">${gem}${levels[c.level]}<i>${c.team}</i></span>
+      <span class="kc-sign"><span>${esc(first)}</span><b style="font-size:${Math.min(13,144/Math.max(1,last.length))}cqw">${esc(last)}</b></span>
+      <span class="kc-main"><strong>${c.value}</strong><span>${stats[c.k][0]}<small>${stats[c.k][1]}</small></span></span>
+      <span class="kc-serial">${shortDate(c.date)}<i></i>${thumb?'':flip} ${c.year-1}/${String(c.year).slice(-2)}</span>
+      <span class="kc-glint"></span></span>`;
+  }
+  function trend(c){
+    if(!c.recent.length)return '';
+    const values=[...c.recent,c.value],max=Math.max(...values,1);
+    return '<span class="kc-trend"><span>'+stats[c.k][0]+' · Son '+values.length+' maç</span>'+
+      values.map(n=>'<span><i style="height:'+Math.round(10*n/max)+'cqw"></i>'+n+'</span>').join('')+'</span>';
+  }
+  function back(c){
+    return `<span class="kc-face kc-back" ${style(c)}><span class="kc-stamp">${gem}${levels[c.level]}<i>${c.team}</i></span>
+      <span class="kc-bname">${esc(c.name)}</span><span class="kc-bline">${line(c)} · ${c.min} dk</span>
+      <span class="kc-numbers">${detailStats.map(([k,name])=>'<span class="'+(c.milestones.includes(k)||k===statKey(c.k)?'hi':'')+'"><b>'+c[k]+'</b>'+name+'</span>').join('')}</span>
+      <span class="kc-bline">Şut ${c.fg}/${c.attempts} &nbsp; · &nbsp; Top kaybı ${c.to}</span>
+      ${trend(c)}
+      <span class="kc-btext">${c.star?'★ Maçın yıldızı &nbsp; · &nbsp; ':''}${c.k==='extra'?'Önceki '+c.gp+' maçın ortalamasından '+fmt(c.pts-c.avg)+' sayı fazla.':rarityFact(c)}</span>
+      <span class="kc-serial">${shortDate(c.date)}<i></i>${flip} Ön yüz</span></span>`;
+  }
+  function deck(){
+    const s=view;
+    if(!s.cache.has(s.night))s.cache.set(s.night,buildDeck(s.list,s.night,s.limited,s.year));
+    return s.cache.get(s.night);
+  }
+  function selected(){return view.mode==='single'?view.album.get(view.id):deck()[view.which]}
+  function selector(){
+    const s=view;
+    const options=s.list.map(({date},i)=>'<option value="'+i+'" '+(s.night===i?'selected':'')+'>'+dateText(date)+'</option>').reverse().join('');
+    return `<div class="kc-date"><button aria-label="Önceki gece" data-kc-day="-1" ${s.night<=0?'disabled':''}>‹</button>
+      <select aria-label="Kart tarihi" data-kc-date>${options}</select><button aria-label="Sonraki gece" data-kc-day="1" ${s.night===s.list.length-1?'disabled':''}>›</button></div>`;
+  }
+  function strip(cards){
+    return '<div class="kc-strip" aria-label="Gecenin kartları">'+cards.map((x,i)=>
+      `<button data-kc-index="${i}" ${style(x)} aria-pressed="${view.which===i}" aria-label="${esc(x.name)}, ${fact(x)}, ${levels[x.level]}">${photo(x,true)}<span><b>${esc(shortName(x.name))}</b><small>${fact(x)}</small></span>${view.album.has(keyOf(x))?ok:''}</button>`).join('')+'</div>';
+  }
+  function details(c){
+    const saved=view.album.has(keyOf(c)),val=c.value,avg=c.avg,max=Math.max(val,avg)||1;
+    const compare=(n,title)=>`<div class="kc-bar"><span>${title}</span><strong>${fmt(n)}</strong><div><i style="width:${n/max*100}%"></i></div></div>`;
+    const t=c.k==='extra'?'Önceki '+c.gp+' maçına göre '+fmt(c.pts-c.avg)+' sayı daha fazla attı.':rarityFact(c);
+    const more=c.milestones.filter(k=>k!==statKey(c.k)).map(k=>'<b>'+c[k]+' '+stats[k][0]+'</b>').join('');
+    const current=c.year===seasonYear();
+    return `<div class="kc-copy">
+      <div class="kc-over">${gem} ${levels[c.level]} &nbsp; / &nbsp; ${stats[c.k][1]}</div>
+      <h3>${esc(c.name)}</h3>
+      <div class="kc-result">${line(c)} <span>·</span> ${c.min} dk ${c.star?'<strong>★ Maçın yıldızı</strong>':''}</div>
+      <div class="kc-impact"><b>${fact(c)}</b>${more}</div>
+      <p>${t}</p>
+      ${c.gp?'<div class="kc-compare">'+compare(val,'Bu maç')+compare(avg,'Önceki '+c.gp+' maçın ortalaması')+'</div>':''}
+      <button class="kc-save" data-kc="save" aria-pressed="${saved}">${saved?ok:mark}${saved?'Albümde · Çıkar':'Albüme ekle'}</button>
+      <div class="kc-links"><button data-kc="flip">${flip} ${view.reverse?'Ön yüz':'Arka yüz'}</button>
+      ${current?'<button data-kc="game">Maç detayı ↗</button><button data-kc="player">Oyuncu ↗</button>':''}</div>
+    </div>`;
+  }
+  function viewer(single){
+    if(!single&&!view.list.length)return '<div class="kc-empty">Maç verileri henüz hazır değil. <button data-kc="open">Tekrar dene</button></div>';
+    const c=selected();
+    if(!c)return '<div class="kc-empty">Oyuncu istatistikleri henüz hazır değil.</div>';
+    const top=single?'<button data-kc="album">‹ Albümüme dön</button>':selector();
+    return `<div class="kc-frame" ${style(c)}>
+      <div class="kc-sub">${top}<span>${single?dateText(c.date):'Kart '+(view.which+1)+' / '+deck().length}</span></div>
+      ${single?'':strip(deck())}
+      <div class="kc-stage">
+        <div class="kc-holder">
+        ${single?'':'<button class="kc-prev" aria-label="Önceki kart" data-kc-move="-1">‹</button>'}
+        <button class="kc-card" data-kc="flip" aria-label="${esc(c.name)} · ${fact(c)} · Kartı çevir" aria-pressed="${view.reverse}">
+          <span class="kc-sides"><span class="kc-side" aria-hidden="${view.reverse}">${face(c)}</span><span class="kc-side kc-other" aria-hidden="${!view.reverse}">${back(c)}</span></span>
+        </button>
+        ${single?'':'<button class="kc-next" aria-label="Sonraki kart" data-kc-move="1">›</button>'}</div>
+        ${details(c)}</div></div>`;
+  }
+  function library(){
+    const s=view,all=[...s.album.values()];
+    return `<div class="kc-library"><div class="kc-filter">
+      <input data-kc-query type="search" placeholder="Oyuncu veya takım ara" aria-label="Albümde ara" value="${esc(s.query)}">
+      <select data-kc-tier aria-label="Kart seviyeleri"><option value="">Tüm seviyeler</option>${levels.map((n,i)=>'<option value="'+i+'" '+(s.level===String(i)?'selected':'')+'>'+n+' · '+all.filter(c=>c.level===i).length+'</option>').reverse().join('')}</select>
+      <button data-kc="export" ${all.length?'':'disabled'}>Yedekle</button><button data-kc="import">Yükle</button>
+      <input type="file" data-kc-file accept=".json" hidden>
+      </div><p>Kartlar bu tarayıcıda saklanır. Başka bir cihaza taşımak için yedeği orada yükle.</p>
+      <div class="kc-grid"></div></div>`;
+  }
+  function fill(){
+    const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
+    const cards=[...view.album.values()].filter(c=>
+      (view.level===''||view.level===String(c.level))&&clean(c.name+' '+c.team+' '+TN[c.team]).includes(clean(view.query.trim()))
+    ).sort((a,b)=>b.date.localeCompare(a.date)||b.level-a.level);
+    modal.querySelector('.kc-grid').innerHTML=cards.length?cards.map(c=>`<button class="kc-thumb" data-kc-card="${keyOf(c)}" aria-label="${esc(c.name)} · ${fact(c)} · ${shortDate(c.date)}">${face(c,true)}</button>`).join(''):
+      '<div class="kc-empty">'+(view.album.size?'Bu filtrelerle eşleşen kart yok.':'Albümün henüz boş. <button data-kc="daily">Gecenin kartlarını keşfet ↗</button>')+'</div>';
+  }
+  function notify(msg){
+    const box=modal.querySelector('.kc-status');
+    if(!box)return;
+    box.textContent=msg;
+    setTimeout(()=>{if(box.textContent===msg)box.textContent=''},3500);
+  }
+  function backup(){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({kind:'nba-card-v1',cards:[...view.album.values()]})],{type:'application/json'}));
+    a.download='NBA-Albumum.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  async function restore(file){
+    if(!file)return;
+    const s=view;
+    try{
+      if(file.size>5000000)throw Error();
+      const d=JSON.parse(await file.text());
+      if(!s||view!==s||!modal.querySelector('.kc-library'))return;
+      if(d?.kind!=='nba-card-v1'||!Array.isArray(d.cards)||!d.cards.every(valid))throw Error();
+      let n=0;
+      for(const c of d.cards){
+        const id=keyOf(c);
+        if(s.album.has(id))continue;
+        try{localStorage.setItem(prefix+id,JSON.stringify(c))}
+        catch{paint();notify('Depolama alanı yetersiz. '+n+' kart eklendi.');return}
+        s.album.set(id,c);n++;
+      }
+      s.query=s.level='';paint();notify(n+' yeni kart eklendi.');
+    }catch{notify('Albüm yedeği okunamadı.')}
+  }
+  function paint(reset=true){
+    const s=view,album=s.mode==='album',single=s.mode==='single';
+    const scroll=reset?0:modal.querySelector('.kc-scroll')?.scrollTop||0;
+    const active=document.activeElement?.dataset?.kc;
+    modal.classList.remove('wide');
+    modal.innerHTML=`<div class="kc" role="region" aria-label="Kart koleksiyonu">
+      <div class="kc-head"><span>${stack} <b>Kart koleksiyonu</b></span>
+        <div class="kc-tabs"><button data-kc="daily" aria-pressed="${!album&&!single}">Gecenin kartları</button>
+        <button data-kc="album" aria-pressed="${album||single}">Albümüm <b>${s.album.size}</b></button></div>
+        <button class="kc-close" data-mclose aria-label="Koleksiyonu kapat">✕</button></div>
+      <div class="kc-scroll" tabindex="0">${s.limited&&!album&&!single?'<div class="kc-warn">Arşiv yüklenemedi. Son kayıt gösteriliyor. <button data-kc="open">Tekrar dene</button></div>':''}
+        ${album?library():viewer(single)}
+        <details class="kc-rules"><summary>Kartlar nasıl seçiliyor?</summary>
+        <p>Her tamamlanan gecede farklı oyunculardan beş kart seçilir. Önce büyük performanslar, sonra farklı kategoriler öne çıkar. Beşten fazla oyuncu Elmas seviyesine ulaşırsa hepsi seçilir. Bir oyuncu aynı maçta birden fazla Elmas eşiğini geçerse tek kartta gösterilir.</p>
+        <div class="kc-limits">${levels.map((name,i)=>'<div '+style({level:i})+'><b>'+name+'</b><span>'+keys.map(k=>(k==='extra'?'Fark +':stats[k][0]+' ')+stats[k][2][i]).join(' · ')+'</span></div>').reverse().join('')}</div>
+        <p>Fark, en az 10 önceki maçta oluşan sayı ortalamasının üzerindeki katkıdır. Bu kategori için en az 18 sayı gerekir. Ortalama karşılaştırması aynı sezon ve aşamadaki önceki maçlardan hesaplanır. Sıklık, seçili gece dâhil arşivdeki bireysel performansları sayar. Saat bilgisi yoksa arşivdeki Türkiye tarihi kullanılır.</p></details>
+      </div><div role="status" class="kc-status"></div></div>`;
+    if(album)fill();
+    if(!modal.open)modal.showModal();
+    modal.scrollTop=0;
+    const pane=modal.querySelector('.kc-scroll');
+    pane.scrollTop=scroll;
+    const rail=modal.querySelector('.kc-strip'),pick=rail?.querySelector('[aria-pressed=true]');
+    if(pick)rail.scrollLeft=pick.offsetLeft-(rail.clientWidth-pick.clientWidth)/2;
+    const focus=active&&!reset?modal.querySelector('[data-kc="'+active+'"]'):null;
+    (focus||pane).focus({preventScroll:true});
+  }
+  async function open(){
+    stopLiveModalPoll();activeTeamModalCode='';modalBackFn=null;
+    modal.classList.remove('wide');
+    modal.innerHTML='<div class="m-head"><h3>Kart koleksiyonu</h3><button class="m-close" data-mclose aria-label="Kapat">✕</button></div><p role="status">Kartlar hazırlanıyor…</p>';
+    if(!modal.open)modal.showModal();
+    const token=modal.firstElementChild;
+    try{
+      if(!DATA.u)await freshPromise;
+      const limited=!await ensurePart('boxes');
+      if(!modal.open||modal.firstElementChild!==token)return;
+      const list=MorningPaper.indexIssues(DATA,[...(SLATES?.son?.games||[]),...(SLATES?.next?.games||[])]);
+      view={year:seasonYear(),limited,list,night:list.length-1,which:0,reverse:false,cache:new Map(),album:read(),mode:'daily',query:'',level:''};
+      paint();
+    }catch(ex){
+      console.warn('Koleksiyon',ex);
+      if(modal.open&&modal.firstElementChild===token)modal.lastElementChild.innerHTML='Kart verilerine ulaşılamadı. <button data-kc="open">Tekrar dene</button>';
+    }
+  }
+  function changeNight(i){
+    if(!view.list[i])return;
+    view.night=i;view.which=0;view.reverse=false;paint();
+  }
+  function move(i){
+    const n=deck().length;
+    if(!n)return;
+    view.which=(i+n)%n;view.reverse=false;paint();
+  }
+  function enter(mode){
+    view.mode=mode;view.reverse=false;paint();
+  }
+  function navigate(c,where){
+    const s=view,top=modal.querySelector('.kc-scroll').scrollTop;
+    const back=()=>{
+      activeTeamModalCode='';modalBackFn=null;view=s;paint();
+      modal.querySelector('.kc-scroll').scrollTop=top;
+    };
+    if(where==='game')openGameBoxModal(c.game,'',null,'Karta dön',back);
+    else{modalBackFn=back;openPlayerModal(c.pid,c.name,c.team,c.pos,'Karta dön')}
+  }
+  function turn(){
+    const card=modal.querySelector('.kc-card');
+    if(!card)return;
+    view.reverse=!view.reverse;
+    card.setAttribute('aria-pressed',view.reverse);
+    card.querySelectorAll('.kc-side').forEach((el,i)=>el.setAttribute('aria-hidden',Boolean(i)!==view.reverse));
+    modal.querySelector('.kc-links [data-kc="flip"]').innerHTML=flip+(view.reverse?' Ön yüz':' Arka yüz');
+  }
+  let swipe=null,swipedUntil=0;
+  document.addEventListener('click',ev=>{
+    const b=ev.target.closest('button');
+    if(!b)return;
+    const d=b.dataset;
+    if(d.kc==='open'){open();return}
+    if(!view||!b.closest('.kc'))return;
+    if(d.kcDay)return changeNight(view.night+Number(d.kcDay));
+    if(d.kcMove)return move(view.which+Number(d.kcMove));
+    if(d.kcIndex!==undefined)return move(Number(d.kcIndex));
+    if(d.kcCard){view.id=d.kcCard;enter('single');return}
+    switch(d.kc){
+      case 'flip':if(Date.now()>swipedUntil)turn();break;
+      case 'daily':case 'album':enter(d.kc);break;
+      case 'game':case 'player':navigate(selected(),d.kc);break;
+      case 'save':toggle(selected());break;
+      case 'export':backup();break;
+      case 'import':modal.querySelector('[data-kc-file]').click();break;
+    }
+  });
+  modal.addEventListener('input',ev=>{
+    if(view&&ev.target.matches('[data-kc-query]')){view.query=ev.target.value;fill()}
+  });
+  modal.addEventListener('change',ev=>{
+    if(!view)return;
+    if(ev.target.matches('[data-kc-date]'))changeNight(+ev.target.value);
+    if(ev.target.matches('[data-kc-tier]')){view.level=ev.target.value;fill()}
+    if(ev.target.matches('[data-kc-file]')){restore(ev.target.files[0]);ev.target.value=''}
+  });
+  modal.addEventListener('keydown',ev=>{
+    if(!view||view.mode!=='daily'||!ev.target.closest('.kc')||ev.target.matches('input,select')||ev.altKey||ev.metaKey||ev.ctrlKey)return;
+    if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();move(view.which+(ev.key==='ArrowRight'?1:-1))}
+  });
+  modal.addEventListener('touchstart',ev=>{
+    swipe=ev.target.closest('.kc-card')&&view?.mode==='daily'&&ev.touches.length===1?ev.touches[0]:null;
+  },{passive:true});
+  modal.addEventListener('touchend',ev=>{
+    if(!swipe||!ev.target.closest('.kc-card'))return;
+    const dx=ev.changedTouches[0].clientX-swipe.clientX,dy=ev.changedTouches[0].clientY-swipe.clientY;
+    swipe=null;
+    if(Math.abs(dx)>45&&Math.abs(dx)>1.5*Math.abs(dy)){swipedUntil=Date.now()+350;move(view.which+(dx<0?1:-1))}
+  },{passive:true});
+  const motion=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
+  modal.addEventListener('pointermove',ev=>{
+    if(!motion.matches)return;
+    const el=ev.target.closest('.kc-card,.kc-thumb');
+    if(!el)return;
+    const r=el.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width,y=(ev.clientY-r.top)/r.height;
+    el.style.setProperty('--rx',(0.5-y)*12+'deg');el.style.setProperty('--ry',(x-0.5)*15+'deg');
+    el.style.setProperty('--gx',x*100+'%');el.style.setProperty('--gy',y*100+'%');
+  });
+  modal.addEventListener('pointerout',ev=>{
+    const el=ev.target.closest?.('.kc-card,.kc-thumb');
+    if(el&&!el.contains(ev.relatedTarget))el.removeAttribute('style');
+  });
+  modal.addEventListener('close',()=>{if(!modal.open)view=null});
+  return {open,stack};
 })();
 
 let lastCheck = Date.now();
