@@ -873,6 +873,38 @@ dialog#modal:has(>.kc){padding:0;border-radius:24px;width:min(1020px,96vw);max-w
 .kc-sign b{letter-spacing:-.047em}
 .kc button.kc-card:focus-visible,.kc button.kc-thumb:focus-visible{outline-offset:3px}
 
+.pr-triples{border-block:3px double var(--black);padding:10px 0 5px;margin:0 0 12px}
+.pr-triple{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0}
+.pr-triple+.pr-triple{border-top:1px dotted #49381760}
+.pr-triple small{display:block;margin-top:2px;color:#605247;letter-spacing:.02em}
+.pr-triple>div:first-child{line-height:1.1}
+.pr-figures{display:flex;gap:9px}
+.pr-figures span{text-align:center;font:700 10px Arial,sans-serif;display:grid;color:#544b3f}
+.pr-figures b{font:bold 24px Georgia,serif;color:var(--red)}
+.pr-triple button[data-print-td]{padding:10px 2px;color:var(--red);font:700 12px Arial,sans-serif}
+.pr-triple button[data-print-td]:hover{text-decoration:underline}
+.pr-triples+.pr-rule{border-top:none;padding-top:0}
+.kc-special .kc-sign{bottom:35.5%}
+.kc-special .kc-art:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,#08101f36 42%,#080e21 69%)}
+.kc-td{position:absolute;left:8%;right:8%;bottom:12.2%;height:21%;font-weight:800}
+.kc-td>b{display:block;text-align:center;background:linear-gradient(100deg,var(--c),#f9ffea 45%,var(--c));color:#111529;text-transform:uppercase;letter-spacing:.13em;line-height:1.5;font-size:4.2cqw;border-radius:.8cqw}
+.kc-td>span{display:flex;margin-top:2.3cqw}
+.kc-td>span>span{flex:1;text-align:center;font-size:3.8cqw;color:#d6dcf3}
+.kc-td>span>span+span{border-left:1px solid #ffffff30}
+.kc-td>span b{display:block;font-size:12cqw;line-height:1.04;color:var(--c);letter-spacing:-.04em}
+.kc button.kc-paperback{font-size:13px;font-weight:650;align-self:flex-start;padding:12px 0 0;color:var(--c)}
+.kc-strip [data-special] small{font-weight:750}
+@media(max-width:760px){
+ .kc-strip:has(button:nth-child(6)){display:flex;overflow:auto;scrollbar-width:thin}
+ .kc-strip:has(button:nth-child(6)) button{flex:0 0 16%}
+ .kc-strip [data-special]:after{content:'TD';position:absolute;right:0;bottom:1px;background:#121323;color:var(--c);padding:1px 3px;border-radius:4px;font:800 9px Arial,sans-serif}
+}
+@media(max-width:440px){
+ .pr-triple{gap:6px}.pr-figures{gap:6px}.pr-figures b{font-size:20px}.pr-figures span{font-size:9px}
+ .pr-triple:has(.pr-figures span:nth-child(4)){grid-template-columns:1fr auto}
+ .pr-triple:has(.pr-figures span:nth-child(4)) .pr-figures{grid-row:2;grid-column:1/3;justify-content:space-around}
+}
+
 </style>
 </head>
 <body>
@@ -2115,7 +2147,7 @@ function boxFromSaved(b) {
 }
 
 function findSavedBox(eid, code, gameRow) {
-  const recent=recentBox(DATA,eid);
+  const recent=EditionSource.saved(eid)||recentBox(DATA,eid);
   if(recent)return boxFromSaved(recent);
   const boxes = DATA.boxes;
   if (!boxes) return null;
@@ -2356,6 +2388,8 @@ function parseEspnSummaryToBox(d) {
   }).filter(x => x.text);
 
   return {
+    sourceID:String(header.id||''),sourceTip:comp.date||header.date,sourceYear:Number(header.season?.year),
+    stage:Number(header.season?.type),confirmedFinal:stType.state==='post'&&stType.completed!==false,
     awayCode, homeCode, awayQ, homeQ, awayTotal, homeTotal, dateLbl,
     state, liveStatus, winProb, plays,
     teamStats: [readTeamLine(tAway), readTeamLine(tHome)],
@@ -3394,6 +3428,7 @@ async function readSlates() {
     ];
     const results = isOffline()?[]:await Promise.all(urls.map(u => espnFetchJson(u)));
     const valid = results.filter(x => x && Array.isArray(x.events));
+    EditionSource.track(valid);
     liveFetchFailed = valid.length === 0;
 
     // Canlı ESPN olaylarını birleştir; eksik günleri DATA.fikstur ile tamamla
@@ -3460,6 +3495,7 @@ async function refreshLiveSlates() {
     const res = await Promise.all(urls.map(u => espnFetchJson(u)));
     if(snapshot!==SLATES||document.hidden)return;
     const valid = res.filter(x => x && Array.isArray(x.events));
+    EditionSource.track(valid);
     const wasUnavailable=liveFetchFailed;
     liveFetchFailed = !valid.some(d=>d.events.length);
     if (liveFetchFailed){
@@ -3542,7 +3578,7 @@ setInterval(()=>{
 },60000);
 
 // Keep the small dashboard usable even when storage or a data provider is unavailable.
-const APP_VERSION='2.3.0';
+const APP_VERSION='2.4.0';
 const appRoot=new URL('./',document.baseURI).href;
 const snapshotCache='nba-data:'+appRoot;
 const partFiles={boxes:'nba-boxes.json'};
@@ -3748,6 +3784,167 @@ window.addEventListener('popstate', () => {
 
 
 // Sabah Gazetesi. Rebuild each issue from that night and earlier box scores only.
+// Supplement the two editions only. Never change the versioned GitHub archive.
+const EditionSource=(()=>{
+  const day=tip=>addDays(dayIn(new Date(tip),'America/New_York'),1);
+  const total=q=>q.reduce((n,v)=>n+Number(v),0);
+  const skipped=g=>/postpon|cancel|ertelen|iptal|\bppd\b/i.test([g.st.name,g.st.shortDetail,g.st.description].join(' '));
+  const good=g=>g?.id&&/^\d+$/.test(g.id)&&Number.isFinite(+g.tip)&&TN[g.a.ab]&&TN[g.h.ab];
+  const extra=new Map(),boards=new Map();
+  let pending;
+  function track(results){
+    for(const result of results){
+      for(const ev of result?.events||[]){
+        const g=parseEspnScoreboardEvent(ev);
+        if(!good(g)||Math.abs(Date.now()-g.tip)>3*86400000)continue;
+        const old=boards.get(g.id);
+        if(old?.g.st.state==='post'&&g.st.state!=='post')continue;
+        boards.set(g.id,{g,at:Date.now()});
+      }
+    }
+    for(const [id,b] of boards)if(Date.now()-b.at>3*86400000)boards.delete(id);
+  }
+  function matches(g,b){
+    if(!b||g.st.state!=='post'||b.a!==g.a.ab||b.h!==g.h.ab||
+       !Array.isArray(b.aq)||!Array.isArray(b.hq)||b.aq.length<4||b.aq.length!==b.hq.length||
+       ![...b.aq,...b.hq].every(v=>Number.isInteger(v)&&v>=0)||!b.s||b.p?.length!==2)return false;
+    const a=total(b.aq),h=total(b.hq);
+    if(a===h||a<=0||h<=0||a!==+g.a.score||h!==+g.h.score)return false;
+    return [0,1].every(i=>{
+      if(typeof b.p[i]!=='string')return false;
+      const rows=b.p[i].split(';').filter(Boolean).map(s=>s.split(','));
+      return rows.length>=5&&rows.every(r=>r.length>=13&&r[0]&&/^\d+$/.test(r[12])&&
+        r.slice(2,8).every(v=>/^\d+$/.test(v)))&&total(rows.map(r=>r[2]))===(i?h:a);
+    });
+  }
+  function pack(g,box,year){
+    if(!box?.confirmedFinal||box.sourceID!==g.id||box.state!=='post'||!box.sourceTip||
+       (box.sourceYear&&box.sourceYear!==year)||day(box.sourceTip)!==day(g.tip)||
+       box.awayTotal!==+g.a.score||box.homeTotal!==+g.h.score)return null;
+    const b={id:g.id,tip:g.tip.toISOString(),stage:box.stage||2,d:fmtShortDate(g.tip),
+      a:box.awayCode,h:box.homeCode,aq:box.awayQ,hq:box.homeQ,s:box.mvp?.name,starInfo:box.starInfo,
+      p:box.players.map(rows=>rows.map(r=>r.map(v=>String(v).replace(/[,;]/g,' ')).join(',')).join(';')),
+      t:box.teamStats.map(r=>r.join(',')),dnp:box.dnp};
+    return matches(g,b)?b:null;
+  }
+  // Use a separate, short-lived cache. Official box scores supersede it.
+  const cacheKey=()=>new URL('edition-finals-v1.json',appRoot).href;
+  function saved(id){
+    const row=extra.get(String(id));
+    return row?.year===seasonYear()?row.box:null;
+  }
+  async function restore(year){
+    try{
+      const r=await (await caches.open(snapshotCache)).match(cacheKey());
+      if(!r)return;
+      for(const row of await r.json()){
+        const b=row.box;
+        if(row.year!==year||!b?.tip||Math.abs(Date.parse(b.tip)-Date.now())>3*86400000||extra.has(b.id))continue;
+        const g={id:b.id,tip:new Date(b.tip),st:{state:'post'},a:{ab:b.a,score:row.away},h:{ab:b.h,score:row.home}};
+        if(good(g)&&matches(g,b))extra.set(g.id,row);
+      }
+    }catch{}
+  }
+  async function save(){
+    try{
+      const store=await caches.open(snapshotCache);
+      if(extra.size)await store.put(cacheKey(),new Response(JSON.stringify([...extra.values()])));
+      else await store.delete(cacheKey());
+    }catch{}
+  }
+  const deadline=(promise,ms)=>Promise.race([promise,new Promise(resolve=>setTimeout(()=>resolve(null),ms))]);
+  async function fill(g,year){
+    try{
+      let box=gameBoxCache[g.id],b=pack(g,box,year);
+      if(!b){
+        const raw=await espnFetchJson('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event='+g.id);
+        if(!raw||seasonYear()!==year)return;
+        box=parseEspnSummaryToBox(raw);
+        b=pack(g,box,year);
+      }
+      if(!b||seasonYear()!==year)return;
+      gameBoxCache[g.id]=box;
+      extra.set(g.id,{year,box:b,away:+g.a.score,home:+g.h.score});
+    }catch{ /* An incomplete summary leaves its night pending. */ }
+  }
+  async function collect(){
+    if(!DATA.u)await freshPromise;
+    const year=seasonYear(),today=dayIn(new Date(),'Europe/Istanbul');
+    const date=addDays(today,-1).replace(/-/g,'');
+    const recent=[...boards.values()].some(x=>day(x.g.tip)===today&&Date.now()-x.at<45000);
+    const board=(!isOffline()&&!recent)?deadline(espnFetchJson('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='+date),4200):null;
+    const [,result]=await Promise.all([ensurePart('boxes'),board,restore(year)]);
+    if(result)track([result]);
+    const data=DATA,calendar=new Map();
+    const put=g=>{
+      if(!good(g))return;
+      const prev=calendar.get(g.id);
+      if(prev?.st.state==='post'&&g.st.state!=='post')return;
+      calendar.set(g.id,g);
+    };
+    for(const row of data.fikstur||[])put(parseEspnScoreboardEvent(row));
+    for(const g of [...(SLATES?.son?.games||[]),...(SLATES?.next?.games||[]),...[...boards.values()].map(x=>x.g)])put(g);
+    const official=id=>recentBox(data,id)||data.boxes?.[id];
+    for(const [id,row] of extra){
+      const b=row.box,known=calendar.get(id);
+      if(year!==row.year||Math.abs(Date.parse(b.tip)-Date.now())>3*86400000||
+         (known?.st.state==='post'&&!matches(known,b))||official(id)&&data.boxes?.[id]&&known&&matches(known,official(id))){
+        extra.delete(id);continue;
+      }
+      // A live score is stronger than an old scheduled fixture, even offline.
+      if(!known||known.st.state!=='post'){
+        if(known&&(known.a.ab!==b.a||known.h.ab!==b.h||day(known.tip)!==day(b.tip)))continue;
+        put({id,tip:new Date(b.tip),st:{state:'post'},a:{ab:b.a,score:row.away},h:{ab:b.h,score:row.home}});
+      }
+    }
+    const nights=new Map();
+    for(const g of calendar.values()){
+      const d=day(g.tip);
+      if(d>today||d<addDays(today,-2)||skipped(g))continue;
+      if(!nights.has(d))nights.set(d,[]);
+      nights.get(d).push(g);
+    }
+    const waiting=new Set(),overlay=new Map();
+    const ready=g=>matches(g,official(g.id))||matches(g,saved(g.id));
+    const work=[];
+    for(const [d,games] of nights){
+      if(!games.every(g=>g.st.state==='post'))continue;
+      for(const g of games)if(!ready(g))work.push(g);
+    }
+    if(work.length&&!isOffline()){
+      const worker=async()=>{while(work.length&&seasonYear()===year)await fill(work.shift(),year)};
+      await deadline(Promise.all(Array.from({length:Math.min(3,work.length)},worker)),7000);
+    }
+    if(data!==DATA||year!==seasonYear())return null;
+    let notice='';
+    for(const [date,games] of [...nights].sort(([a],[b])=>a.localeCompare(b))){
+      const done=games.filter(g=>g.st.state==='post').length;
+      const count=games.filter(ready).length;
+      if(done<games.length||count<games.length){
+        waiting.add(date);
+        if(date===today&&games.some(g=>g.tip<=Date.now())){
+          notice=(done<games.length?done+'/'+games.length+' maç tamamlandı.':count+'/'+games.length+' maçın istatistikleri hazır.')+' Son tam gece gösteriliyor.';
+        }
+      }else for(const g of games){
+        if(!matches(g,official(g.id)))overlay.set(g.id,saved(g.id));
+      }
+    }
+    const list=MorningPaper.indexIssues(data,[...calendar.values()],overlay).filter(x=>!waiting.has(x.date));
+    await save();
+    return {list,limited:!data.boxes,notice,year};
+  }
+  function load(){
+    if(!pending)pending=collect().then(result=>result||collect()).finally(()=>{pending=null});
+    return pending;
+  }
+  return {load,track,saved};
+})();
+
+// A triple-double can include steals and blocks. Made threes and turnovers never qualify.
+const tdStats=[['pts','Sayı'],['reb','Ribaund'],['ast','Asist'],['stl','T. çalma'],['blk','Blok']];
+const doubleFields=p=>tdStats.filter(([key])=>p[key]>=10);
+const multiName=p=>['','','','Triple-double','Quadruple-double','Quintuple-double'][doubleFields(p).length];
+const multiLine=p=>doubleFields(p).map(([key,label])=>p[key]+' '+label.toLocaleLowerCase('tr-TR')).join(' · ');
 const MorningPaper=(()=>{
   const wide=matchMedia('(min-width: 900px)');
   const sum=a=>a.reduce((s,v)=>s+Number(v),0);
@@ -3760,7 +3957,7 @@ const MorningPaper=(()=>{
     if(!month||!(+n>0&&+n<=31))return '';
     return [year-(month>=9),String(month).padStart(2,'0'),n.padStart(2,'0')].join('-');
   }
-  function indexIssues(data,live=[]){
+  function indexIssues(data,live=[],overlay=new Map()){
     const calendar=new Map(), records=new Map(Object.entries(data.boxes||{}));
     for(const g of [...(data.fikstur||[]).map(parseEspnScoreboardEvent),...live]){
       if(!g?.id||!Number.isFinite(+g.tip))continue;
@@ -3772,6 +3969,7 @@ const MorningPaper=(()=>{
       const box=recentBox(data,det?.id);
       if(box?.p)records.set(String(det.id),box);
     }
+    for(const [id,b] of overlay)records.set(id,b);
     const groups=new Map(), valid=new Set(), blocked=new Set();
     const year=seasonYear(data);
     for(const [id,b] of records){
@@ -3821,7 +4019,7 @@ const MorningPaper=(()=>{
   }
   function edition(list,index){
     const {games,date}=list[index],people=games.flatMap(players);
-    const history=new Map(),form=new Map();
+    const history=new Map(),form=new Map(),counts=new Map();
     for(const issue of list.slice(0,index+1)){
       for(const g of issue.games){
         for(const t of [g.win,g.lose]){
@@ -3829,9 +4027,11 @@ const MorningPaper=(()=>{
           form.get(t).push(g.win===t);
         }
         if(issue.date===date)continue;
-        if((g.b.stage||2)!==2)continue;
         for(const p of players(g)){
           if(!p.id)continue;
+          const group=(g.b.stage||2)+'-'+p.id;
+          if(multiName(p))counts.set(group,(counts.get(group)||0)+1);
+          if((g.b.stage||2)!==2)continue;
           if(!history.has(p.id))history.set(p.id,[]);
           history.get(p.id).push(p.pts);
         }
@@ -3839,6 +4039,7 @@ const MorningPaper=(()=>{
     }
     for(const p of people){
       const prev=history.get(p.id)||[];
+      p.multiNo=(counts.get((p.game.b.stage||2)+'-'+p.id)||0)+1;
       p.games=prev.length;
       p.avg=prev.length?sum(prev)/prev.length:0;
       p.diff=p.pts-p.avg;
@@ -3902,17 +4103,29 @@ const MorningPaper=(()=>{
       <path d="M0 -81Q-32 0 0 81M-81 0Q0 25 81 0M-50 -65C16 -24 -48 37 -50 64M48 -65C-14 -13 29 44 46 67"/>
     </g></svg>`;
   }
+  function tripleReport(e){
+    const rows=e.people.filter(multiName).sort((a,b)=>b.pts-a.pts||b.eff-a.eff);
+    if(!rows.length)return '';
+    return '<div class="pr-triples">'+tag('Triple-double · '+rows.length+' oyuncu')+rows.map(p=>{
+      const fields=doubleFields(p);
+      const id=esc(p.game.id+'-'+p.id);
+      return `<div class="pr-triple"><div><b>${person(p)}</b><small>${esc(p.team)} · ${fields.length>3?multiName(p)+' · ':''}${e.serial==='—'?p.min+' dk':'Arşivde '+p.multiNo+'. kez'}</small></div>
+        <div class="pr-figures">${fields.map(([key,label])=>'<span><b>'+p[key]+'</b>'+label+'</span>').join('')}</div>
+        <button data-print-td="${id}" aria-label="${esc(p.name)} kartını aç">Kart ↗</button></div>`;
+    }).join('')+'</div>';
+  }
   function profiles(e){
     const {hero:p,surprise:s,quiet:q}=e;
     if(!p)return tag('Oyuncular')+'<p>Oyuncu istatistikleri henüz arşivde yok.</p>';
     const total=p.team===p.game.b.a?p.game.a:p.game.h;
-    const double=[p.pts,p.reb,p.ast,p.stl,p.blk].filter(n=>n>=10).length;
-    const special=double>=4?'Dört kategoride çift haneye ulaştı. ':double===3?'Triple-double yaptı. ':double===2?'Double-double yaptı. ':'';
+    const double=doubleFields(p).length;
+    const special=double>=3?multiName(p)+' yaptı. ':double===2?'Double-double yaptı. ':'';
     const context=p.reb>=15?p.reb+' ribaundla pota altında öne çıktı.':p.ast>=10?p.ast+' asist yaptı'+(p.to?', '+p.to+' top kaybetti.':' ve top kaybetmedi.'):p.three>=4?p.three+' üçlükle '+p.three*3+' sayı üretti.':'Takımın toplam sayıları içindeki payı %'+Math.round(p.pts*100/total)+'.';
     let html=tag('Gecenin kahramanı')+'<div class="pr-hero"><div><small>'+p.team+' &nbsp; / &nbsp; '+p.min+' dakika</small><h3>'+person(p)+'</h3></div>'+phead(p.id,p.name)+'</div>'+
       '<div class="pr-stats">'+[[p.pts,'Sayı'],[p.reb,'Ribaund'],[p.ast,'Asist']].map(([n,k])=>'<div><b>'+n+'</b><small>'+k+'</small></div>').join('')+'</div>'+
       '<p>'+special+context+' Saha içi isabet oranı %'+(p.attempts?Math.round(100*p.fg/p.attempts):0)+' ('+p.fg+'/'+p.attempts+').'+'</p>'+
       link(p.game,score(p.game));
+    html+=tripleReport(e);
     if(s)html+='<div class="pr-rule">'+tag('Kim beklerdi?')+'<p><b>'+person(s)+'</b> önceki '+s.games+' maçta '+decimalTR(s.avg)+' sayı ortalaması tutturdu. Bu kez '+s.pts+' sayıyla ortalamasını <b>'+decimalTR(s.diff)+' sayı</b> aştı.</p></div>';
     else{
       const pass=best(e.people.filter(x=>x!==p),x=>x.ast);
@@ -3995,6 +4208,7 @@ const MorningPaper=(()=>{
       <button data-print-latest ${index===list.length-1?'disabled':''}>Son baskı</button>
       <button data-mclose aria-label="Gazeteyi kapat">✕</button></div>
       ${limited?'<div class="pr-hint">Arşive ulaşılamadı. Yalnızca son kayıt gösteriliyor. <button data-print-open>Tekrar dene</button></div>':''}
+      ${state.notice?'<div class="pr-hint" role="status">'+esc(state.notice)+' <button data-print-open>Yenile</button></div>':''}
       <div class="pr-scroll" tabindex="0"><div class="pr-spread">${sheets}</div></div>
       <div class="pr-nav">${arrow(-1,'‹ &nbsp; Önceki',!start)}
       <span aria-live="polite">${label(e.date)} &nbsp; · &nbsp; ${start+1}${count===2?'–'+(start+2):''} / 4</span>
@@ -4035,13 +4249,10 @@ const MorningPaper=(()=>{
     if(!modal.open)modal.showModal();
     const token=modal.firstElementChild;
     try{
-      if(!DATA.u)await freshPromise;
-      const limited=!await ensurePart('boxes');
+      const {list,limited,notice}=await EditionSource.load();
       if(!modal.open||modal.firstElementChild!==token)return;
-      const live=[...(SLATES?.son?.games||[]),...(SLATES?.next?.games||[])];
-      const list=indexIssues(DATA,live);
       if(list.length){
-        state={list,calendar:(DATA.fikstur||[]).map(parseEspnScoreboardEvent),limited,index:list.length-1,page:0};
+        state={list,notice,calendar:(DATA.fikstur||[]).map(parseEspnScoreboardEvent),limited,index:list.length-1,page:0};
         paint();return;
       }
     }catch(ex){console.warn('Gazete',ex)}
@@ -4054,6 +4265,13 @@ const MorningPaper=(()=>{
     if(!reader()||!b.closest('.press')||!state)return;
     if(b.hasAttribute('data-print-latest'))select(state.list.length-1);
     if(b.dataset.turn)turn(+b.dataset.turn);
+    if(b.dataset.printTd){
+      const top=modal.querySelector('.pr-scroll').scrollTop,issue=state;
+      CardAlbum.fromPaper(issue,b.dataset.printTd,()=>{
+        modalBackFn=null;state=issue;paint();modal.querySelector('.pr-scroll').scrollTop=top;
+      });
+      return;
+    }
     if(b.dataset.printGame||b.dataset.printPlayer){
       const scroll=modal.querySelector('.pr-scroll').scrollTop;
       const from=state;
@@ -4083,7 +4301,21 @@ const MorningPaper=(()=>{
   },{passive:true});
   wide.addEventListener('change',()=>{if(reader())paint()});
   modal.addEventListener('close',()=>{if(!modal.open)state=null});
-  return {open,indexIssues,players};
+  async function refresh(){
+    const prev=state;
+    if(!reader()||!prev?.notice||prev.index!==prev.list.length-1)return;
+    const next=await EditionSource.load();
+    if(!reader()||prev!==state||prev.index!==prev.list.length-1||next?.year!==seasonYear())return;
+    if(next.list.at(-1)?.date>prev.list.at(-1)?.date){
+      state={...prev,...next,index:next.list.length-1,page:0,issue:null};
+      paint();
+    }else if(next.notice&&next.notice!==state.notice){
+      state.notice=next.notice;
+      const hint=modal.querySelector('.pr-hint[role="status"]');
+      if(hint)hint.firstChild.textContent=next.notice+' ';
+    }
+  }
+  return {open,indexIssues,players,refresh};
 })();
 
 // Günlük performans kartları. Dates and validated player rows are shared with the paper.
@@ -4140,6 +4372,7 @@ const CardAlbum=(()=>{
       if(day!==idx)for(const [key,p] of batch){
         const h=totals.get(key)||{n:0,recent:[]};
         h.n++;
+        if(multiName(p))h.td=(h.td||0)+1;
         h.recent.push(p);
         if(h.recent.length>5)h.recent.shift();
         for(const k of keys.slice(0,-1))h[k]=(h[k]||0)+p[k];
@@ -4162,7 +4395,12 @@ const CardAlbum=(()=>{
         const value=choice.weight-(used.has(choice.k)&&choice.level<4?11:0);
         if(value>score){score=value;pick={x,choice}}
       }
-      if(!pick||deck.length>=5&&pick.choice.level!==4)break;
+      if(!pick)break;
+      if(deck.length>=5&&pick.choice.level!==4){
+        const bonus=candidates.filter(x=>multiName(x.p)).sort((a,b)=>b.p.pts-a.p.pts||b.p.eff-a.p.eff)[0];
+        if(!bonus)break;
+        pick={x:bonus,choice:bonus.choices[0]};
+      }
       const {x,choice:{k,level}}=pick,{p,h}=x,g=p.game;
       candidates.splice(candidates.indexOf(x),1);
       used.add(k);
@@ -4175,9 +4413,15 @@ const CardAlbum=(()=>{
         a:g.b.a,b:g.b.h,as:g.a,bs:g.h,k,level,value,gp:h?.n||0,avg:h?h[statKey(k)]/h.n:0,
         times,games,limited,recent:h?h.recent.map(x=>x[statKey(k)]):[],star:p.star,milestones,min:p.min,pts:p.pts,reb:p.reb,ast:p.ast,stl:p.stl,
         blk:p.blk,three:p.three,to:p.to,fg:p.fg,attempts:p.attempts};
-      deck.push(c);
+      if(multiName(c)&&!limited)c.tdNo=(h?.td||0)+1;
+      deck.push(upgrade(c));
     }
-    return deck;
+    return deck.sort((a,b)=>b.level-a.level||Number(!!multiName(b))-Number(!!multiName(a))||
+      (multiName(a)&&multiName(b)?b.pts-a.pts:0));
+  }
+  function upgrade(c){
+    if(multiName(c))c.level=Math.max(c.level,c.pts>=30||doubleFields(c).length>3?4:3);
+    return c;
   }
   // Individual snapshots keep the chosen cards available after schedule corrections and season changes.
   const prefix='nba.card.v1:',memory=new Map();
@@ -4195,7 +4439,7 @@ const CardAlbum=(()=>{
         if(!id?.startsWith(prefix))continue;
         try{
           const c=JSON.parse(localStorage.getItem(id));
-          if(valid(c)&&prefix+keyOf(c)===id)album.set(keyOf(c),c);
+          if(valid(c)&&prefix+keyOf(c)===id)album.set(keyOf(c),upgrade(c));
         }catch{}
       }
     }catch{}
@@ -4229,20 +4473,30 @@ const CardAlbum=(()=>{
   }
   const detailStats=[['pts','Sayı'],['reb','Ribaund'],['ast','Asist'],['stl','T. çalma'],['blk','Blok'],['three','Üçlük']];
   const line=c=>c.a+' '+c.as+' – '+c.bs+' '+c.b;
-  const fact=c=>c.value+' '+stats[c.k][0].toLocaleLowerCase('tr-TR');
+  const fact=c=>multiName(c)||c.value+' '+stats[c.k][0].toLocaleLowerCase('tr-TR');
   function rarityFact(c){
     if(c.limited)return 'Bu maçın istatistikleri son kayıttan alındı.';
     const limit=c.value+'+ '+stats[c.k][0].toLocaleLowerCase('tr-TR');
     return c.games+' maçlık arşivde '+limit+(c.times===1?' ilk kez görüldü.':' '+c.times+' kez görüldü.');
   }
+  function tdFront(c){
+    const fields=doubleFields(c);
+    return `<span class="kc-td"><b>${multiName(c)}</b>
+      <span>${fields.map(([key,label])=>'<span><b>'+c[key]+'</b>'+label+'</span>').join('')}</span></span>`;
+  }
+  function tdStory(c){
+    const n=c.tdNo;
+    const occurrence=Number.isInteger(n)&&n>0&&n<200&&doubleFields(c).length===3?'Bu maçla birlikte arşivdeki triple-double sayısı '+n+' oldu.':'En az üç kategoride çift haneye ulaştı.';
+    return (c.stl+c.blk>=4?c.stl+' top çalma ve '+c.blk+' blok da yaptı. ':'')+occurrence;
+  }
   function face(c,thumb=false){
     const words=c.name.trim().split(/\s+/),first=words.shift(),last=words.join(' ');
-    return `<span class="kc-face" ${style(c)}>
+    return `<span class="kc-face ${multiName(c)?'kc-special':''}" ${style(c)}>
       <span class="kc-art"><span class="kc-print">${c.team}</span><span class="kc-orbit"></span>
       ${photo(c)}<span class="kc-ink"></span></span>
       <span class="kc-stamp">${gem}${levels[c.level]}<i>${c.team}</i></span>
       <span class="kc-sign"><span>${esc(first)}</span><b style="font-size:${Math.min(13,144/Math.max(1,last.length))}cqw">${esc(last)}</b></span>
-      <span class="kc-main"><strong>${c.value}</strong><span>${stats[c.k][0]}<small>${stats[c.k][1]}</small></span></span>
+      ${multiName(c)?tdFront(c):`<span class="kc-main"><strong>${c.value}</strong><span>${stats[c.k][0]}<small>${stats[c.k][1]}</small></span></span>`}
       <span class="kc-serial">${shortDate(c.date)}<i></i>${thumb?'':flip} ${c.year-1}/${String(c.year).slice(-2)}</span>
       <span class="kc-glint"></span></span>`;
   }
@@ -4255,10 +4509,10 @@ const CardAlbum=(()=>{
   function back(c){
     return `<span class="kc-face kc-back" ${style(c)}><span class="kc-stamp">${gem}${levels[c.level]}<i>${c.team}</i></span>
       <span class="kc-bname">${esc(c.name)}</span><span class="kc-bline">${line(c)} · ${c.min} dk</span>
-      <span class="kc-numbers">${detailStats.map(([k,name])=>'<span class="'+(c.milestones.includes(k)||k===statKey(c.k)?'hi':'')+'"><b>'+c[k]+'</b>'+name+'</span>').join('')}</span>
+      <span class="kc-numbers">${detailStats.map(([k,name])=>'<span class="'+((multiName(c)?doubleFields(c).some(([key])=>key===k):c.milestones.includes(k)||k===statKey(c.k))?'hi':'')+'"><b>'+c[k]+'</b>'+name+'</span>').join('')}</span>
       <span class="kc-bline">Şut ${c.fg}/${c.attempts} &nbsp; · &nbsp; Top kaybı ${c.to}</span>
       ${trend(c)}
-      <span class="kc-btext">${c.star?'★ Maçın yıldızı &nbsp; · &nbsp; ':''}${c.k==='extra'?'Önceki '+c.gp+' maçın ortalamasından '+fmt(c.pts-c.avg)+' sayı fazla.':rarityFact(c)}</span>
+      <span class="kc-btext">${c.star?'★ Maçın yıldızı &nbsp; · &nbsp; ':''}${multiName(c)?multiName(c)+' · '+multiLine(c):c.k==='extra'?'Önceki '+c.gp+' maçın ortalamasından '+fmt(c.pts-c.avg)+' sayı fazla.':rarityFact(c)}</span>
       <span class="kc-serial">${shortDate(c.date)}<i></i>${flip} Ön yüz</span></span>`;
   }
   function deck(){
@@ -4275,21 +4529,21 @@ const CardAlbum=(()=>{
   }
   function strip(cards){
     return '<div class="kc-strip" aria-label="Gecenin kartları">'+cards.map((x,i)=>
-      `<button data-kc-index="${i}" ${style(x)} aria-pressed="${view.which===i}" aria-label="${esc(x.name)}, ${fact(x)}, ${levels[x.level]}">${photo(x,true)}<span><b>${esc(shortName(x.name))}</b><small>${fact(x)}</small></span>${view.album.has(keyOf(x))?ok:''}</button>`).join('')+'</div>';
+      `<button data-kc-index="${i}" ${multiName(x)?'data-special':''} ${style(x)} aria-pressed="${view.which===i}" aria-label="${esc(x.name)}, ${fact(x)}, ${levels[x.level]}">${photo(x,true)}<span><b>${esc(shortName(x.name))}</b><small>${fact(x)}</small></span>${view.album.has(keyOf(x))?ok:''}</button>`).join('')+'</div>';
   }
   function details(c){
     const saved=view.album.has(keyOf(c)),val=c.value,avg=c.avg,max=Math.max(val,avg)||1;
     const compare=(n,title)=>`<div class="kc-bar"><span>${title}</span><strong>${fmt(n)}</strong><div><i style="width:${n/max*100}%"></i></div></div>`;
-    const t=c.k==='extra'?'Önceki '+c.gp+' maçına göre '+fmt(c.pts-c.avg)+' sayı daha fazla attı.':rarityFact(c);
+    const t=multiName(c)?tdStory(c):c.k==='extra'?'Önceki '+c.gp+' maçına göre '+fmt(c.pts-c.avg)+' sayı daha fazla attı.':rarityFact(c);
     const more=c.milestones.filter(k=>k!==statKey(c.k)).map(k=>'<b>'+c[k]+' '+stats[k][0]+'</b>').join('');
     const current=c.year===seasonYear();
     return `<div class="kc-copy">
-      <div class="kc-over">${gem} ${levels[c.level]} &nbsp; / &nbsp; ${stats[c.k][1]}</div>
+      <div class="kc-over">${gem} ${levels[c.level]} &nbsp; / &nbsp; <span lang="${multiName(c)?'en':'tr'}">${multiName(c)||stats[c.k][1]}</span></div>
       <h3>${esc(c.name)}</h3>
       <div class="kc-result">${line(c)} <span>·</span> ${c.min} dk ${c.star?'<strong>★ Maçın yıldızı</strong>':''}</div>
-      <div class="kc-impact"><b>${fact(c)}</b>${more}</div>
+      <div class="kc-impact">${multiName(c)?doubleFields(c).map(([k,label])=>'<b>'+c[k]+' '+label+'</b>').join(''):'<b>'+fact(c)+'</b>'+more}</div>
       <p>${t}</p>
-      ${c.gp?'<div class="kc-compare">'+compare(val,'Bu maç')+compare(avg,'Önceki '+c.gp+' maçın ortalaması')+'</div>':''}
+      ${c.gp?'<div class="kc-compare">'+compare(val,multiName(c)?stats[statKey(c.k)][0]+' · Bu maç':'Bu maç')+compare(avg,'Önceki '+c.gp+' maçın ortalaması')+'</div>':''}
       <button class="kc-save" data-kc="save" aria-pressed="${saved}">${saved?ok:mark}${saved?'Albümde · Çıkar':'Albüme ekle'}</button>
       <div class="kc-links"><button data-kc="flip">${flip} ${view.reverse?'Ön yüz':'Arka yüz'}</button>
       ${current?'<button data-kc="game">Maç detayı ↗</button><button data-kc="player">Oyuncu ↗</button>':''}</div>
@@ -4301,6 +4555,7 @@ const CardAlbum=(()=>{
     if(!c)return '<div class="kc-empty">Oyuncu istatistikleri henüz hazır değil.</div>';
     const top=single?'<button data-kc="album">‹ Albümüme dön</button>':selector();
     return `<div class="kc-frame" ${style(c)}>
+      ${view.paperBack?'<button class="kc-paperback" data-kc="paper">‹ Gazeteye dön</button>':''}
       <div class="kc-sub">${top}<span>${single?dateText(c.date):'Kart '+(view.which+1)+' / '+deck().length}</span></div>
       ${single?'':strip(deck())}
       <div class="kc-stage">
@@ -4316,7 +4571,7 @@ const CardAlbum=(()=>{
     const s=view,all=[...s.album.values()];
     return `<div class="kc-library"><div class="kc-filter">
       <input data-kc-query type="search" placeholder="Oyuncu veya takım ara" aria-label="Albümde ara" value="${esc(s.query)}">
-      <select data-kc-tier aria-label="Kart seviyeleri"><option value="">Tüm seviyeler</option>${levels.map((n,i)=>'<option value="'+i+'" '+(s.level===String(i)?'selected':'')+'>'+n+' · '+all.filter(c=>c.level===i).length+'</option>').reverse().join('')}</select>
+      <select data-kc-tier aria-label="Kart seviyeleri"><option value="">Tüm seviyeler</option><option value="td" ${s.level==='td'?'selected':''}>Triple-double · ${all.filter(multiName).length}</option>${levels.map((n,i)=>'<option value="'+i+'" '+(s.level===String(i)?'selected':'')+'>'+n+' · '+all.filter(c=>c.level===i).length+'</option>').reverse().join('')}</select>
       <button data-kc="export" ${all.length?'':'disabled'}>Yedekle</button><button data-kc="import">Yükle</button>
       <input type="file" data-kc-file accept=".json" hidden>
       </div><p>Kartlar bu tarayıcıda saklanır. Başka bir cihaza taşımak için yedeği orada yükle.</p>
@@ -4325,7 +4580,7 @@ const CardAlbum=(()=>{
   function fill(){
     const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
     const cards=[...view.album.values()].filter(c=>
-      (view.level===''||view.level===String(c.level))&&clean(c.name+' '+c.team+' '+TN[c.team]).includes(clean(view.query.trim()))
+      (view.level===''||view.level===String(c.level)||(view.level==='td'&&multiName(c)))&&clean(c.name+' '+c.team+' '+TN[c.team]).includes(clean(view.query.trim()))
     ).sort((a,b)=>b.date.localeCompare(a.date)||b.level-a.level);
     modal.querySelector('.kc-grid').innerHTML=cards.length?cards.map(c=>`<button class="kc-thumb" data-kc-card="${keyOf(c)}" aria-label="${esc(c.name)} · ${fact(c)} · ${shortDate(c.date)}">${face(c,true)}</button>`).join(''):
       '<div class="kc-empty">'+(view.album.size?'Bu filtrelerle eşleşen kart yok.':'Albümün henüz boş. <button data-kc="daily">Gecenin kartlarını keşfet ↗</button>')+'</div>';
@@ -4355,7 +4610,7 @@ const CardAlbum=(()=>{
         if(s.album.has(id))continue;
         try{localStorage.setItem(prefix+id,JSON.stringify(c))}
         catch{paint();notify('Depolama alanı yetersiz. '+n+' kart eklendi.');return}
-        s.album.set(id,c);n++;
+        s.album.set(id,upgrade(c));n++;
       }
       s.query=s.level='';paint();notify(n+' yeni kart eklendi.');
     }catch{notify('Albüm yedeği okunamadı.')}
@@ -4371,9 +4626,10 @@ const CardAlbum=(()=>{
         <button data-kc="album" aria-pressed="${album||single}">Albümüm <b>${s.album.size}</b></button></div>
         <button class="kc-close" data-mclose aria-label="Koleksiyonu kapat">✕</button></div>
       <div class="kc-scroll" tabindex="0">${s.limited&&!album&&!single?'<div class="kc-warn">Arşiv yüklenemedi. Son kayıt gösteriliyor. <button data-kc="open">Tekrar dene</button></div>':''}
+        ${s.notice&&!album&&!single?'<div class="kc-warn" role="status">'+esc(s.notice)+' <button data-kc="open">Yenile</button></div>':''}
         ${album?library():viewer(single)}
         <details class="kc-rules"><summary>Kartlar nasıl seçiliyor?</summary>
-        <p>Her tamamlanan gecede farklı oyunculardan beş kart seçilir. Önce büyük performanslar, sonra farklı kategoriler öne çıkar. Beşten fazla oyuncu Elmas seviyesine ulaşırsa hepsi seçilir. Bir oyuncu aynı maçta birden fazla Elmas eşiğini geçerse tek kartta gösterilir.</p>
+        <p>Gecenin beş kartına giremeyen triple-double performansları ayrıca eklenir. Sayı, ribaund, asist, top çalma ve bloktan en az üçü 10 veya üzerindeyse kart en az Yakut olur. 30+ sayılı triple-double ve dört veya daha fazla kategoride çift hane Elmas alır. Her oyuncu maç başına tek kart alır. Önce büyük performanslar, sonra farklı kategoriler öne çıkar. Beşten fazla oyuncu Elmas seviyesine ulaşırsa hepsi seçilir. Bir oyuncu aynı maçta birden fazla Elmas eşiğini geçerse tek kartta gösterilir.</p>
         <div class="kc-limits">${levels.map((name,i)=>'<div '+style({level:i})+'><b>'+name+'</b><span>'+keys.map(k=>(k==='extra'?'Fark +':stats[k][0]+' ')+stats[k][2][i]).join(' · ')+'</span></div>').reverse().join('')}</div>
         <p>Fark, en az 10 önceki maçta oluşan sayı ortalamasının üzerindeki katkıdır. Bu kategori için en az 18 sayı gerekir. Ortalama karşılaştırması aynı sezon ve aşamadaki önceki maçlardan hesaplanır. Sıklık, seçili gece dâhil arşivdeki bireysel performansları sayar. Saat bilgisi yoksa arşivdeki Türkiye tarihi kullanılır.</p></details>
       </div><div role="status" class="kc-status"></div></div>`;
@@ -4394,16 +4650,23 @@ const CardAlbum=(()=>{
     if(!modal.open)modal.showModal();
     const token=modal.firstElementChild;
     try{
-      if(!DATA.u)await freshPromise;
-      const limited=!await ensurePart('boxes');
+      const {list,limited,notice}=await EditionSource.load();
       if(!modal.open||modal.firstElementChild!==token)return;
-      const list=MorningPaper.indexIssues(DATA,[...(SLATES?.son?.games||[]),...(SLATES?.next?.games||[])]);
-      view={year:seasonYear(),limited,list,night:list.length-1,which:0,reverse:false,cache:new Map(),album:read(),mode:'daily',query:'',level:''};
+      view={year:seasonYear(),limited,list,notice,night:list.length-1,which:0,reverse:false,cache:new Map(),album:read(),mode:'daily',query:'',level:''};
       paint();
     }catch(ex){
       console.warn('Koleksiyon',ex);
       if(modal.open&&modal.firstElementChild===token)modal.lastElementChild.innerHTML='Kart verilerine ulaşılamadı. <button data-kc="open">Tekrar dene</button>';
     }
+  }
+  function fromPaper(issue,id,back){
+    const {list,index:night,limited,notice}=issue;
+    const cards=buildDeck(list,night,limited,seasonYear());
+    const which=cards.findIndex(c=>c.game+'-'+c.pid===id);
+    if(which<0)return;
+    view={list,night,limited,notice,year:seasonYear(),which,reverse:false,cache:new Map([[night,cards]]),
+          album:read(),mode:'daily',query:'',level:'',paperBack:back};
+    modalBackFn=back;paint();
   }
   function changeNight(i){
     if(!view.list[i])return;
@@ -4420,7 +4683,7 @@ const CardAlbum=(()=>{
   function navigate(c,where){
     const s=view,top=modal.querySelector('.kc-scroll').scrollTop;
     const back=()=>{
-      activeTeamModalCode='';modalBackFn=null;view=s;paint();
+      activeTeamModalCode='';modalBackFn=s.paperBack||null;view=s;paint();
       modal.querySelector('.kc-scroll').scrollTop=top;
     };
     if(where==='game')openGameBoxModal(c.game,'',null,'Karta dön',back);
@@ -4447,6 +4710,7 @@ const CardAlbum=(()=>{
     if(d.kcCard){view.id=d.kcCard;enter('single');return}
     switch(d.kc){
       case 'flip':if(Date.now()>swipedUntil)turn();break;
+      case 'paper':view.paperBack?.();break;
       case 'daily':case 'album':enter(d.kc);break;
       case 'game':case 'player':navigate(selected(),d.kc);break;
       case 'save':toggle(selected());break;
@@ -4490,8 +4754,32 @@ const CardAlbum=(()=>{
     if(el&&!el.contains(ev.relatedTarget))el.removeAttribute('style');
   });
   modal.addEventListener('close',()=>{if(!modal.open)view=null});
-  return {open,stack};
+  async function refresh(){
+    const prev=view;
+    const latest=()=>modal.open&&modal.querySelector('.kc')&&prev&&view===prev&&prev.mode==='daily'&&prev.night===prev.list.length-1;
+    if(!latest()||!prev.notice)return;
+    const next=await EditionSource.load();
+    if(!latest()||next?.year!==seasonYear())return;
+    if(next.list.length&&(!prev.list.length||next.list.at(-1).date>prev.list.at(-1).date)){
+      view={...prev,...next,night:next.list.length-1,which:0,reverse:false,cache:new Map()};
+      paint();
+    }else if(next.notice&&next.notice!==view.notice){
+      view.notice=next.notice;
+      const hint=modal.querySelector('.kc-warn[role="status"]');
+      if(hint)hint.firstChild.textContent=next.notice+' ';
+    }
+  }
+  return {open,stack,refresh,fromPaper};
 })();
+
+function checkEditions(){
+  if(!modal.open||document.hidden||isOffline())return;
+  const current=modal.querySelector('.press')?MorningPaper:CardAlbum;
+  current.refresh().catch(()=>{ /* Keep the last complete night visible. */ });
+}
+setInterval(checkEditions,60000);
+window.addEventListener('online',checkEditions);
+document.addEventListener('visibilitychange',checkEditions);
 
 let lastCheck = Date.now();
 let freshPromise = null;
