@@ -868,6 +868,13 @@ dialog#modal:has(>.kc){padding:0;border-radius:24px;width:min(1020px,96vw);max-w
 .pr-triple button[data-print-td]{padding:10px 2px;color:var(--red);font:700 12px Arial,sans-serif}
 .pr-triple button[data-print-td]:hover{text-decoration:underline}
 .pr-triples+.pr-rule{border-top:none;padding-top:0}
+.kc-event{--accent:#91edff;box-shadow:inset 0 0 0 2px var(--accent),inset 0 0 32px color-mix(in srgb,var(--accent) 35%,transparent)}
+.kc-horn{--accent:#ffc166}
+.kc-wall{--accent:#d0adff}
+.kc-event .kc-stamp,.kc-event .kc-main strong{color:var(--accent)}
+.kc-event .kc-main strong{font-size:16cqw}
+.kc-event .kc-main>span{font-size:5.3cqw}
+.kc-event .kc-art:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(125deg,transparent 0 7%,color-mix(in srgb,var(--accent) 25%,transparent) 7% 7.6%)}
 .kc-special .kc-sign{bottom:35.5%}
 .kc-special .kc-art:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,#08101f36 42%,#080e21 69%)}
 .kc-td{position:absolute;left:8%;right:8%;bottom:12.2%;height:21%;font-weight:800}
@@ -881,6 +888,7 @@ dialog#modal:has(>.kc){padding:0;border-radius:24px;width:min(1020px,96vw);max-w
 @media(max-width:760px){
  .kc-strip:has(button:nth-child(6)){display:flex;overflow:auto;scrollbar-width:thin}
  .kc-strip:has(button:nth-child(6)) button{flex:0 0 16%}
+ .kc-strip [data-special][data-event]:after{content:'◆'}
  .kc-strip [data-special]:after{content:'TD';position:absolute;right:0;bottom:1px;background:#121323;color:var(--c);padding:1px 3px;border-radius:4px;font:800 9px Arial,sans-serif}
 }
 @media(max-width:440px){
@@ -3455,7 +3463,7 @@ setInterval(()=>{
 },60000);
 
 // Keep the small dashboard usable even when storage or a data provider is unavailable.
-const APP_VERSION='2.4.1';
+const APP_VERSION='2.5.0';
 const appRoot=new URL('./',document.baseURI).href;
 const snapshotCache='nba-data:'+appRoot;
 const partFiles={boxes:'nba-boxes.json'};
@@ -3808,6 +3816,7 @@ const EditionSource=(()=>{
     }
     const list=MorningPaper.indexIssues(data,[...calendar.values()],overlay).filter(x=>!waiting.has(x.date));
     await save();
+    await Moments.prepare(list.at(-1));
     return {list,limited:!data.boxes,notice,year};
   }
   function load(){
@@ -3822,6 +3831,141 @@ const tdStats=[['pts','Sayı'],['reb','Ribaund'],['ast','Asist'],['stl','T. çal
 const doubleFields=p=>tdStats.filter(([key])=>p[key]>=10);
 const multiName=p=>['','','','Triple-double','Quadruple-double','Quintuple-double'][doubleFields(p).length];
 const multiLine=p=>doubleFields(p).map(([key,label])=>p[key]+' '+label.toLocaleLowerCase('tr-TR')).join(' · ');
+// One report per final score. Times are tenths of a second, including overtime.
+const Moments=(()=>{
+  const labels={ice:'Ice Cold',horn:'Buzzer Beater',wall:'Last Stand'};
+  const time=t=>String(t/10).replace('.',',');
+  const shot=n=>n===3?'üçlük':'iki sayılık basket';
+  function compact(raw){
+    const rows=[];
+    for(const p of raw.plays||[]){
+      const q=+p.period.number,v=p.scoringPlay?+p.scoreValue:0;
+      if(!v&&!(q>=4&&p.shootingPlay))continue;
+      const clock=p.clock.displayValue.split(':');
+      const t=Math.round(10*clock.pop())+600*Number(clock[0]||0);
+      if(!v&&t>100)continue;
+      const ids=(p.participants||[]).map(x=>String(x.athlete?.id||''));
+      rows.push([q,t,+p.awayScore,+p.homeScore,v,ids[0]||'',+p.pointsAttempted||0,p.text?.includes(' blocks ')?ids[1]||'':'']);
+    }
+    return rows;
+  }
+  function analyse(g,rows){
+    if(!Array.isArray(rows)||!rows.length)return;
+    const roster=new Map();
+    for(const [i,s] of g.b.p.entries())for(const row of s.split(';')){
+      const r=row.split(',');
+      if(/^\d+$/.test(r[12]))roster.set(r[12],{id:r[12],name:r[0],team:i?g.b.h:g.b.a,pts:+r[2],blk:+r[6]});
+    }
+    const last=g.q.length,sign=g.a>g.h?1:-1;
+    const tally=new Map(),late=new Map(),aq=g.q.map(()=>0),hq=g.q.map(()=>0);
+    let a=0,h=0,period=0,prev=0,gap=0,run=0,side='',best=0,team='',goal,miss,block;
+    for(const [q,t,x,y,v,id,n,bid] of rows){
+      if(![q,t,x,y,v,n].every(Number.isInteger)||q<1||q>last||q<period||t<0||t>(q>4?3000:7200)||q===period&&t>prev||
+         x<a||y<h||x-a+y-h!==v||v<0||v>3||(x>a&&y>h))return;
+      period=q;prev=t;
+      const before=sign*(a-h),after=sign*(x-y),p=roster.get(id);
+      const who=x>a?g.b.a:g.b.h;
+      aq[q-1]+=x-a;hq[q-1]+=y-h;a=x;h=y;
+      gap=Math.max(gap,-after);
+      if(q===last&&t<=100){
+        if(v||n===1){block=null;miss=null}
+        else if(!p||p.team===g.lose){
+          block=null;miss=null;
+          if(p&&after>0&&after<=n&&[2,3].includes(n)){
+            miss={p,t,n};
+            const defender=roster.get(bid);
+            if(defender?.team===g.win&&defender.blk>0)block={p:defender,t,n,type:'wall'};
+          }
+        }
+        if(after<=0)goal=null;
+        if(before<=0&&after>0&&p?.team===g.win&&v===n&&v>=2)
+          goal={p,t,n,type:t===0?'horn':'ice',w:Math.max(a,h),l:Math.min(a,h)};
+        else if(v&&goal?.type==='horn')goal=null;
+      }
+      if(!v)continue;
+      if(p&&p.team!==who)return;
+      if(p)tally.set(id,(tally.get(id)||0)+v);
+      run=side===who?run+v:v;side=who;
+      if(run>best){best=run;team=who}
+      if(p&&q>=4&&t<=3000&&Math.abs(before)<=5)late.set(id,(late.get(id)||0)+v);
+    }
+    if(a!==g.a||h!==g.h||aq.some((v,i)=>v!==g.b.aq[i]||hq[i]!==g.b.hq[i]))return;
+    const verified=p=>p&&(tally.get(p.id)||0)===p.pts;
+    if(goal&&!verified(goal.p))goal=null;
+    const clutch=[...late].filter(([id,v])=>v>=5&&verified(roster.get(id))).sort((a,b)=>b[1]-a[1])[0];
+    return {gap,best,team,goal,miss,block,clutch:clutch&&{p:roster.get(clutch[0]),v:clutch[1]}};
+  }
+  const cache=new Map(),pending=new Map();
+  async function load(g){
+    const key=[g.id,g.a,g.h,g.b.a,g.b.h,...g.q].join('-');
+    if(cache.has(key))return cache.get(key);
+    if(!pending.has(key))pending.set(key,(async()=>{
+      try{
+        let report=analyse(g,g.b.flow);
+        if(!report&&!isOffline()&&/^\d+$/.test(g.id)){
+          const raw=await espnFetchJson('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event='+g.id);
+          if(String(raw?.header?.id)===g.id&&raw.header.competitions[0].status.type.state==='post')
+            report=analyse(g,compact(raw));
+        }
+        if(report)cache.set(key,report);
+        return report;
+      }catch{return null}
+    })().finally(()=>pending.delete(key)));
+    return pending.get(key);
+  }
+  async function prepare(issue){
+    if(!issue)return;
+    const queue=issue.games.filter(g=>!g.report),start=Date.now();
+    async function worker(){
+      while(queue.length&&Date.now()-start<4000){
+        const g=queue.shift(),r=await load(g);
+        if(r&&Date.now()-start<4300)g.report=r;
+      }
+    }
+    await Promise.race([Promise.all(Array.from({length:Math.min(queue.length,3)},worker)),new Promise(r=>setTimeout(r,4300))]);
+  }
+  function weight(g){
+    const r=g.report;
+    return r?(r.goal?.type==='horn'?900:r.goal?600:r.block?400:r.gap>=15?200:0)+r.gap+(r.block?50:0):0;
+  }
+  const when=t=>t?'Bitime '+time(t)+' saniye kala':'Süre dolarken';
+  function describe(m){
+    return when(m.t)+(m.type==='wall'?' skoru koruyan blok.':' galibiyeti getiren '+shot(m.n)+'.');
+  }
+  function story(g){
+    const r=g.report;
+    if(!r||(!r.goal&&!r.block&&r.gap<15))return;
+    const {goal:f,block:b,miss:m,gap}=r,w=TN[g.win],l=TN[g.lose];
+    const headline=f?(gap>=15?w+' '+gap+' sayı geriden geldi, son sözü '+esc(f.p.name)+' söyledi':esc(f.p.name)+(f.t?' son sözü söyledi':' sirenle maçı kazandırdı')):b?esc(b.p.name)+' galibiyeti blokla korudu':w+' '+gap+' sayı geriden geldi';
+    const parts=[];
+    if(gap>=15&&g.third<0){
+      const [a,b]=g.a>g.h?[g.b.aq,g.b.hq]:[g.b.hq,g.b.aq];
+      parts.push('Son çeyreğe '+(-g.third)+' sayı geride giren '+w+', bu bölümü '+a[3]+'–'+b[3]+' kazandı.');
+    }
+    if(g.ot)parts.push('Maç '+g.ot+'. uzatmaya gitti.');
+    if(f)parts.push(when(f.t)+' '+(f.w-f.n<f.l?'<b>'+(f.w-f.n)+'–'+f.l+'</b> geride olan ':'')+w+', '+esc(f.p.name)+' imzalı '+(f.n===3?'üçlükle':'basketle')+' <b>'+f.w+'–'+f.l+'</b> öne geçti.');
+    if(b)parts.push(when(b.t)+' '+esc(b.p.name)+', '+esc(m.p.name)+' tarafından kullanılan şutu blokladı.');
+    else if(f&&m)parts.push(esc(m.p.name)+(m.t?', bitime '+time(m.t)+' saniye kala ':', süre dolarken ')+(m.n===3?'üçlüğü':'şutu')+' kaçırdı.');
+    if(!f||f.w!==Math.max(g.a,g.h)||f.l!==Math.min(g.a,g.h))parts.push(w+', '+l+' karşısında '+Math.max(g.a,g.h)+'–'+Math.min(g.a,g.h)+' kazandı.');
+    return {headline,text:parts.join(' ')};
+  }
+  const events=g=>[g.report?.goal,g.report?.block].filter(Boolean);
+  const links=g=>events(g).map(m=>'<button class="pr-link" data-print-td="'+esc(g.id+'-'+m.p.id)+'">'+labels[m.type]+' kartı ↗</button>').join(' ');
+  function section(e){
+    const lines=[];
+    for(const g of e.games){
+      const r=g.report;if(!r)continue;
+      if(g!==e.lead&&(r.goal||r.block))lines.push('<b>'+g.win+' · '+g.lose+'</b> '+story(g).text+' '+links(g));
+      if(r.gap>=15)lines.push('<b>'+(r.gap>=20?'Yıkıcı mağlubiyet':'Büyük geri dönüş')+'</b> · '+TN[g.lose]+', '+TN[g.win]+' karşısında '+r.gap+' sayılık üstünlüğünü kaybetti.');
+      if(r.best>=15)lines.push('<b>'+r.best+'–0 seri</b> · '+TN[r.team]+', '+TN[r.team===g.win?g.lose:g.win]+' karşısında üst üste '+r.best+' sayı buldu.');
+    }
+    const c=e.games.map(g=>g.report?.clutch).filter(Boolean).sort((a,b)=>b.v-a.v)[0];
+    if(c)lines.push('<b>Kritik anlar</b> · '+esc(c.p.name)+' ('+c.p.team+'), son çeyreğin son beş dakikasında ve varsa uzatmalarda fark en fazla beş sayıyken '+c.v+' sayı attı.');
+    return lines.length?'<div class="pr-rule"><h3>Gecenin kırılma anları</h3>'+lines.map(s=>'<p>'+s+'</p>').join('')+'</div>':'';
+  }
+  return {prepare,weight,story,links,section,events,labels,time,describe,analyse,compact};
+})();
+
 const MorningPaper=(()=>{
   const wide=matchMedia('(min-width: 900px)');
   const sum=a=>a.reduce((s,v)=>s+Number(v),0);
@@ -3921,7 +4065,7 @@ const MorningPaper=(()=>{
       p.avg=prev.length?sum(prev)/prev.length:0;
       p.diff=p.pts-p.avg;
     }
-    const lead=best(games,g=>g.ot*16+Math.max(0,-g.third)*2+Math.max(0,12-g.margin)+Math.max(0,g.margin-22)*0.6);
+    const lead=best(games,g=>Moments.weight(g)+g.ot*16+Math.max(0,-g.third)*2+Math.max(0,12-g.margin)+Math.max(0,g.margin-22)*0.6);
     const stars=people.filter(p=>p.star&&Number.isFinite(p.eff));
     const hero=best(stars.length?stars:people.filter(p=>Number.isFinite(p.eff)),p=>p.eff);
     const surprise=best(people.filter(p=>beatsAverage(p.games,p.avg,p.pts)),p=>p.diff);
@@ -3959,9 +4103,9 @@ const MorningPaper=(()=>{
   const score=g=>esc(g.b.a)+' '+g.a+' – '+g.h+' '+esc(g.b.h);
   const line=p=>p.pts+' sayı, '+p.reb+' ribaund ve '+p.ast+' asist';
   function cover(e){
-    const g=e.lead,{headline,text}=story(g);
+    const g=e.lead,highlight=Moments.story(g),{headline,text}=highlight||story(g);
     const bestScorer=best(e.people.filter(p=>p.game===g),p=>p.pts);
-    const summary=bestScorer?'<p>'+person(bestScorer)+' ('+bestScorer.team+') '+bestScorer.min+' dakika sahada kaldı. Maçı '+line(bestScorer)+'le tamamladı.</p>':'';
+    const summary=highlight?Moments.links(g):bestScorer?'<p>'+person(bestScorer)+' ('+bestScorer.team+') '+bestScorer.min+' dakika sahada kaldı. Maçı '+line(bestScorer)+'le tamamladı.</p>':'';
     return '<div class="pr-mast">Sabah Gazetesi</div>'+
       '<div class="pr-dateline"><span>'+label(e.date)+'</span><span>'+e.games.length+' maç</span><span>Sayı '+e.serial+'</span></div>'+
       '<div class="pr-art" aria-hidden="true">'+ballArt()+'<div><b>'+g.b.a+' <strong>'+g.a+'</strong></b><b>'+g.b.h+' <strong>'+g.h+'</strong></b></div></div>'+
@@ -4032,7 +4176,7 @@ const MorningPaper=(()=>{
       margins.map((m,j)=>'<div class="pr-track"><span>'+(j<4?(j+1)+'. Ç':'U'+(j-3))+'</span><div><i style="width:'+Math.abs(m)*50/scale+'%;'+(m<0?'right:50%;background:#292620':'left:50%')+'"></i></div><b>'+(m===0?'Eşit':(m<0?lead.lose:lead.win)+' +'+Math.abs(m))+'</b></div>').join('')+'</div>';
     return tag('Skor defteri')+'<h3>Gecenin sonuçları</h3><div class="pr-results">'+
       e.games.map(x=>'<button data-print-game="'+esc(x.id)+'"><span class="'+(x.a>x.h?'pr-w':'')+'">'+TN[x.b.a]+'</span><b>'+x.a+' – '+x.h+(x.ot?' <sup>U'+x.ot+'</sup>':'')+'</b><span class="'+(x.h>x.a?'pr-w':'')+'">'+TN[x.b.h]+'</span><i>↗</i></button>').join('')+
-      '</div><div class="pr-rule">'+tag('En büyük çeyrek farkı')+'<p>'+TN[team]+', '+TN[g.q[i]>0?g.lose:g.win]+' karşısında '+(i<4?(i+1)+'. çeyreği':(i-3)+'. uzatmayı')+' <b>'+Math.max(a,b)+'–'+Math.min(a,b)+'</b> kazandı. '+(team===g.lose?'Bu üstünlük galibiyete yetmedi.':'')+'</p></div>'+chart+low;
+      '</div><div class="pr-rule">'+tag('En büyük çeyrek farkı')+'<p>'+TN[team]+', '+TN[g.q[i]>0?g.lose:g.win]+' karşısında '+(i<4?(i+1)+'. çeyreği':(i-3)+'. uzatmayı')+' <b>'+Math.max(a,b)+'–'+Math.min(a,b)+'</b> kazandı. '+(team===g.lose?'Bu üstünlük galibiyete yetmedi.':'')+'</p></div>'+Moments.section(e)+chart+low;
   }
   function notes(e,list,calendar){
     const rows=[['Sayı','pts'],['Ribaund','reb'],['Asist','ast'],['Üçlük','three'],['Top çalma','stl'],['Blok','blk']];
@@ -4114,8 +4258,12 @@ const MorningPaper=(()=>{
     state.page=next;
     paint(dir,'[data-turn="'+dir+'"]');
   }
-  function select(index){
+  let switching=0;
+  async function select(index){
     if(!state?.list[index])return;
+    const token=++switching,old=state;
+    await Moments.prepare(state.list[index]);
+    if(old!==state||token!==switching||!reader())return;
     state.page=0;state.index=index;state.issue=null;
     paint(0,'select');
   }
@@ -4242,7 +4390,10 @@ const CardAlbum=(()=>{
             if(!Number.isFinite(p[k]))continue;
             const counts=dist[k];counts.set(p[k],(counts.get(p[k])||0)+1);
           }
-          if(day===idx)pool.push({p,h});
+          if(day===idx){
+            p.moments=Moments.events(p.game).filter(m=>m.p.id===p.id).map(({type,t,n})=>({type,t,n}));
+            pool.push({p,h});
+          }
           batch.push([historyKey,p]);
         }
       }
@@ -4274,11 +4425,12 @@ const CardAlbum=(()=>{
       }
       if(!pick)break;
       if(deck.length>=5&&pick.choice.level!==4){
-        const bonus=candidates.filter(x=>multiName(x.p)).sort((a,b)=>b.p.pts-a.p.pts||b.p.eff-a.p.eff)[0];
+        const bonus=candidates.filter(x=>multiName(x.p)||x.p.moments.length).sort((a,b)=>b.p.pts-a.p.pts||b.p.eff-a.p.eff)[0];
         if(!bonus)break;
         pick={x:bonus,choice:bonus.choices[0]};
       }
-      const {x,choice:{k,level}}=pick,{p,h}=x,g=p.game;
+      const {x,choice:{level}}=pick,{p,h}=x,g=p.game;
+      const k=p.moments.length?(p.moments[0].type==='wall'?'blk':'pts'):pick.choice.k;
       candidates.splice(candidates.indexOf(x),1);
       used.add(k);
       const value=p[statKey(k)];
@@ -4291,19 +4443,21 @@ const CardAlbum=(()=>{
         times,games,limited,recent:h?h.recent.map(x=>x[statKey(k)]):[],star:p.star,milestones,min:p.min,pts:p.pts,reb:p.reb,ast:p.ast,stl:p.stl,
         blk:p.blk,three:p.three,to:p.to,fg:p.fg,attempts:p.attempts};
       if(multiName(c)&&!limited)c.tdNo=(h?.td||0)+1;
+      if(p.moments.length)c.moments=p.moments;
       deck.push(upgrade(c));
     }
-    return deck.sort((a,b)=>b.level-a.level||Number(!!multiName(b))-Number(!!multiName(a))||
+    return deck.sort((a,b)=>Number(!!b.moments)-Number(!!a.moments)||b.level-a.level||Number(!!multiName(b))-Number(!!multiName(a))||
       (multiName(a)&&multiName(b)?b.pts-a.pts:0));
   }
   function upgrade(c){
+    if(c.moments)c.level=4;
     if(multiName(c))c.level=Math.max(c.level,c.pts>=30||doubleFields(c).length>3?4:3);
     return c;
   }
   // Individual snapshots keep the chosen cards available after schedule corrections and season changes.
   const prefix='nba.card.v1:',memory=new Map();
   function valid(c){
-    return c&&typeof c.game==='string'&&typeof c.pid==='string'&&Number.isInteger(c.year)&&typeof c.name==='string'&&c.name.length<=100&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)&&
+    return c&&(!c.moments||(Array.isArray(c.moments)&&c.moments.length>0&&c.moments.length<=2&&c.moments.every(m=>m&&typeof m.type==='string'&&Object.hasOwn(Moments.labels,m.type)&&[2,3].includes(m.n)&&Number.isInteger(m.t)&&m.t>=0&&m.t<=100)))&&typeof c.game==='string'&&typeof c.pid==='string'&&Number.isInteger(c.year)&&typeof c.name==='string'&&c.name.length<=100&&/^\d{4}-\d{2}-\d{2}$/.test(c.date)&&
       /^\d{4}-\d{1,15}-\d{1,15}$/.test(keyOf(c))&&keys.includes(c.k)&&Number.isInteger(c.level)&&levels[c.level]&&
       [c.a,c.b,c.team].every(t=>Object.hasOwn(TN,t))&&typeof c.pos==='string'&&Array.isArray(c.milestones)&&
       Array.isArray(c.recent)&&c.recent.length<=5&&c.recent.every(v=>Number.isInteger(v)&&v>=0&&v<=200)&&c.milestones.every(k=>keys.includes(k))&&['value','gp','avg','times','games','min','pts','reb','ast','stl','blk','three','to','fg','attempts','as','bs'].every(k=>Number.isFinite(c[k])&&c[k]>=0);
@@ -4350,7 +4504,8 @@ const CardAlbum=(()=>{
   }
   const detailStats=[['pts','Sayı'],['reb','Ribaund'],['ast','Asist'],['stl','T. çalma'],['blk','Blok'],['three','Üçlük']];
   const line=c=>c.a+' '+c.as+' – '+c.bs+' '+c.b;
-  const fact=c=>multiName(c)||c.value+' '+stats[c.k][0].toLocaleLowerCase('tr-TR');
+  const special=c=>c.moments?.map(m=>Moments.labels[m.type]).join(' · ');
+  const fact=c=>special(c)||multiName(c)||c.value+' '+stats[c.k][0].toLocaleLowerCase('tr-TR');
   function rarityFact(c){
     if(c.limited)return 'Bu maçın istatistikleri son kayıttan alındı.';
     const limit=c.value+'+ '+stats[c.k][0].toLocaleLowerCase('tr-TR');
@@ -4368,12 +4523,13 @@ const CardAlbum=(()=>{
   }
   function face(c,thumb=false){
     const words=c.name.trim().split(/\s+/),first=words.shift(),last=words.join(' ');
-    return `<span class="kc-face ${multiName(c)?'kc-special':''}" ${style(c)}>
+    const m=c.moments?.[0];
+    return `<span class="kc-face ${m?'kc-event kc-'+m.type:''} ${multiName(c)?'kc-special':''}" ${style(c)}>
       <span class="kc-art"><span class="kc-print">${c.team}</span><span class="kc-orbit"></span>
       ${photo(c)}<span class="kc-ink"></span></span>
-      <span class="kc-stamp">${gem}${levels[c.level]}<i>${c.team}</i></span>
+      <span class="kc-stamp">${gem}${special(c)||levels[c.level]}<i>${c.team}</i></span>
       <span class="kc-sign"><span>${esc(first)}</span><b style="font-size:${Math.min(13,144/Math.max(1,last.length))}cqw">${esc(last)}</b></span>
-      ${multiName(c)?tdFront(c):`<span class="kc-main"><strong>${c.value}</strong><span>${stats[c.k][0]}<small>${stats[c.k][1]}</small></span></span>`}
+      ${multiName(c)?tdFront(c):m?`<span class="kc-main"><strong>${m.t?Moments.time(m.t):'0,0'}</strong><span>${Moments.labels[m.type]}<small>${m.type==='wall'?'sn · Kritik blok':m.n===3?'sn · Üçlük':'sn · İkilik'}</small></span></span>`:`<span class="kc-main"><strong>${c.value}</strong><span>${stats[c.k][0]}<small>${stats[c.k][1]}</small></span></span>`}
       <span class="kc-serial">${shortDate(c.date)}<i></i>${thumb?'':flip} ${c.year-1}/${String(c.year).slice(-2)}</span>
       <span class="kc-glint"></span></span>`;
   }
@@ -4384,12 +4540,12 @@ const CardAlbum=(()=>{
       values.map(n=>'<span><i style="height:'+Math.round(10*n/max)+'cqw"></i>'+n+'</span>').join('')+'</span>';
   }
   function back(c){
-    return `<span class="kc-face kc-back" ${style(c)}><span class="kc-stamp">${gem}${levels[c.level]}<i>${c.team}</i></span>
+    return `<span class="kc-face kc-back" ${style(c)}><span class="kc-stamp">${gem}${special(c)||levels[c.level]}<i>${c.team}</i></span>
       <span class="kc-bname">${esc(c.name)}</span><span class="kc-bline">${line(c)} · ${c.min} dk</span>
       <span class="kc-numbers">${detailStats.map(([k,name])=>'<span class="'+((multiName(c)?doubleFields(c).some(([key])=>key===k):c.milestones.includes(k)||k===statKey(c.k))?'hi':'')+'"><b>'+c[k]+'</b>'+name+'</span>').join('')}</span>
       <span class="kc-bline">Şut ${c.fg}/${c.attempts} &nbsp; · &nbsp; Top kaybı ${c.to}</span>
       ${trend(c)}
-      <span class="kc-btext">${c.star?'★ Maçın yıldızı &nbsp; · &nbsp; ':''}${multiName(c)?multiName(c)+' · '+multiLine(c):c.k==='extra'?'Önceki '+c.gp+' maçın ortalamasından '+fmt(c.pts-c.avg)+' sayı fazla.':rarityFact(c)}</span>
+      <span class="kc-btext">${c.star?'★ Maçın yıldızı &nbsp; · &nbsp; ':''}${c.moments?c.moments.map(Moments.describe).join(' '):multiName(c)?multiName(c)+' · '+multiLine(c):c.k==='extra'?'Önceki '+c.gp+' maçın ortalamasından '+fmt(c.pts-c.avg)+' sayı fazla.':rarityFact(c)}</span>
       <span class="kc-serial">${shortDate(c.date)}<i></i>${flip} Ön yüz</span></span>`;
   }
   function deck(){
@@ -4406,21 +4562,21 @@ const CardAlbum=(()=>{
   }
   function strip(cards){
     return '<div class="kc-strip" aria-label="Gecenin kartları">'+cards.map((x,i)=>
-      `<button data-kc-index="${i}" ${multiName(x)?'data-special':''} ${style(x)} aria-pressed="${view.which===i}" aria-label="${esc(x.name)}, ${fact(x)}, ${levels[x.level]}">${photo(x,true)}<span><b>${esc(shortName(x.name))}</b><small>${fact(x)}</small></span>${view.album.has(keyOf(x))?ok:''}</button>`).join('')+'</div>';
+      `<button data-kc-index="${i}" ${multiName(x)?'data-special':x.moments?'data-special data-event':''} ${style(x)} aria-pressed="${view.which===i}" aria-label="${esc(x.name)}, ${fact(x)}, ${levels[x.level]}">${photo(x,true)}<span><b>${esc(shortName(x.name))}</b><small>${fact(x)}</small></span>${view.album.has(keyOf(x))?ok:''}</button>`).join('')+'</div>';
   }
   function details(c){
     const saved=view.album.has(keyOf(c)),val=c.value,avg=c.avg,max=Math.max(val,avg)||1;
     const compare=(n,title)=>`<div class="kc-bar"><span>${title}</span><strong>${fmt(n)}</strong><div><i style="width:${n/max*100}%"></i></div></div>`;
-    const t=multiName(c)?tdStory(c):c.k==='extra'?'Önceki '+c.gp+' maçına göre '+fmt(c.pts-c.avg)+' sayı daha fazla attı.':rarityFact(c);
+    const t=c.moments?c.moments.map(Moments.describe).join(' ')+(multiName(c)?' '+tdStory(c):''):multiName(c)?tdStory(c):c.k==='extra'?'Önceki '+c.gp+' maçına göre '+fmt(c.pts-c.avg)+' sayı daha fazla attı.':rarityFact(c);
     const more=c.milestones.filter(k=>k!==statKey(c.k)).map(k=>'<b>'+c[k]+' '+stats[k][0]+'</b>').join('');
     const current=c.year===seasonYear();
     return `<div class="kc-copy">
-      <div class="kc-over">${gem} ${levels[c.level]} &nbsp; / &nbsp; <span lang="${multiName(c)?'en':'tr'}">${multiName(c)||stats[c.k][1]}</span></div>
+      <div class="kc-over">${gem} ${levels[c.level]} &nbsp; / &nbsp; <span lang="${multiName(c)?'en':'tr'}">${special(c)||multiName(c)||stats[c.k][1]}</span></div>
       <h3>${esc(c.name)}</h3>
       <div class="kc-result">${line(c)} <span>·</span> ${c.min} dk ${c.star?'<strong>★ Maçın yıldızı</strong>':''}</div>
       <div class="kc-impact">${multiName(c)?doubleFields(c).map(([k,label])=>'<b>'+c[k]+' '+label+'</b>').join(''):'<b>'+fact(c)+'</b>'+more}</div>
       <p>${t}</p>
-      ${c.gp?'<div class="kc-compare">'+compare(val,multiName(c)?stats[statKey(c.k)][0]+' · Bu maç':'Bu maç')+compare(avg,'Önceki '+c.gp+' maçın ortalaması')+'</div>':''}
+      ${c.gp?'<div class="kc-compare">'+compare(val,(c.moments||multiName(c))?stats[statKey(c.k)][0]+' · Bu maç':'Bu maç')+compare(avg,'Önceki '+c.gp+' maçın ortalaması')+'</div>':''}
       <button class="kc-save" data-kc="save" aria-pressed="${saved}">${saved?ok:mark}${saved?'Albümde · Çıkar':'Albüme ekle'}</button>
       <div class="kc-links"><button data-kc="flip">${flip} ${view.reverse?'Ön yüz':'Arka yüz'}</button>
       ${current?'<button data-kc="game">Maç detayı ↗</button><button data-kc="player">Oyuncu ↗</button>':''}</div>
@@ -4506,6 +4662,7 @@ const CardAlbum=(()=>{
         ${s.notice&&!album&&!single?'<div class="kc-warn" role="status">'+esc(s.notice)+' <button data-kc="open">Yenile</button></div>':''}
         ${album?library():viewer(single)}
         <details class="kc-rules"><summary>Kartlar nasıl seçiliyor?</summary>
+        <p>Son 10 saniyede takımını kalıcı olarak öne geçiren saha içi basketi Ice Cold, süre dolarken gelen galibiyet basketi Buzzer Beater, rakibin son eşitlik veya galibiyet şutunu durduran blok Last Stand kartı kazandırır. Maç akışı doğrulandığında bu kartlar ilk beş dışında da Elmas olarak eklenir.</p>
         <p>Gecenin beş kartına giremeyen triple-double performansları ayrıca eklenir. Sayı, ribaund, asist, top çalma ve bloktan en az üçü 10 veya üzerindeyse kart en az Yakut olur. 30+ sayılı triple-double ve dört veya daha fazla kategoride çift hane Elmas alır. Her oyuncu maç başına tek kart alır. Önce büyük performanslar, sonra farklı kategoriler öne çıkar. Beşten fazla oyuncu Elmas seviyesine ulaşırsa hepsi seçilir. Bir oyuncu aynı maçta birden fazla Elmas eşiğini geçerse tek kartta gösterilir.</p>
         <div class="kc-limits">${levels.map((name,i)=>'<div '+style({level:i})+'><b>'+name+'</b><span>'+keys.map(k=>(k==='extra'?'Fark +':stats[k][0]+' ')+stats[k][2][i]).join(' · ')+'</span></div>').reverse().join('')}</div>
         <p>Fark, en az 10 önceki maçta oluşan sayı ortalamasının üzerindeki katkıdır. Bu kategori için en az 18 sayı gerekir. Ortalama karşılaştırması aynı sezon ve aşamadaki önceki maçlardan hesaplanır. Sıklık, seçili gece dâhil arşivdeki bireysel performansları sayar. Saat bilgisi yoksa arşivdeki Türkiye tarihi kullanılır.</p></details>
@@ -4545,8 +4702,13 @@ const CardAlbum=(()=>{
           album:read(),mode:'daily',query:'',level:'',paperBack:back};
     modalBackFn=back;paint();
   }
-  function changeNight(i){
+  let switching=0;
+  async function changeNight(i){
     if(!view.list[i])return;
+    const token=++switching,old=view;
+    await Moments.prepare(view.list[i]);
+    if(old!==view||token!==switching||!modal.open||!modal.querySelector('.kc-date'))return;
+    view.cache.delete(i);
     view.night=i;view.which=0;view.reverse=false;paint();
   }
   function move(i){

@@ -976,6 +976,28 @@ def extract_players(player_block, bio_map=None, depth_by_id=None, depth_by_name=
     return ";".join(r[2] for r in rows), best_name, best_gmsc, dnp_rows
 
 
+def game_flow(summary):
+    """Compact scoring log plus late attempts, in feed order. Optional for old boxes."""
+    rows = []
+    try:
+        for play in summary.get("plays") or []:
+            q = int(play["period"]["number"])
+            points = int(play.get("scoreValue") or 0) if play.get("scoringPlay") else 0
+            if not points and not (q >= 4 and play.get("shootingPlay")):
+                continue
+            clock = play["clock"]["displayValue"].split(":")
+            ticks = round(10 * float(clock[-1])) + (600 * int(clock[0]) if len(clock) == 2 else 0)
+            if not points and ticks > 100:
+                continue
+            ids = [str((x.get("athlete") or {}).get("id") or "") for x in play.get("participants") or []]
+            blocker = ids[1] if len(ids) > 1 and " blocks " in play.get("text", "") else ""
+            rows.append([q, ticks, int(play["awayScore"]), int(play["homeScore"]), points,
+                         ids[0] if ids else "", int(play.get("pointsAttempted") or 0), blocker])
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        return []
+    return rows
+
+
 def parse_summary_injuries(summary, away_code, home_code, bio_map=None):
     """Extract game-specific injured players from ESPN summary['injuries'] by team."""
     by_team = {away_code: [], home_code: []}
@@ -1050,7 +1072,15 @@ def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_
             if (prior and "dnp" in prior and "stage" in prior and prior.get("starInfo") and prior.get("tip") == ev["date"]
                     and prior.get("aq") == away_q and prior.get("hq") == home_q
                     and matches_final(prior, (away_code, home_code, sum(away_q), sum(home_q)))):
-                det_list.append({k: prior[k] for k in ("id","tip","stage","s","starInfo","t","p","dnp")})
+                # Upgrade previously saved finals once, without replacing a verified box or star.
+                if "flow" not in prior:
+                    try:
+                        feed = fetch_json(f"{base}/summary", params={"event": ev["id"]}, retries=1)
+                        if str(feed["header"]["id"]) == str(ev["id"]):
+                            prior = dict(prior, flow=game_flow(feed))
+                    except Exception as exc:
+                        print(f"Optional play log unavailable for {ev['id']}: {exc}")
+                det_list.append({k: prior[k] for k in ("id","tip","stage","s","starInfo","t","p","dnp","flow") if k in prior})
                 continue
 
             try:
@@ -1149,6 +1179,7 @@ def fetch_prev_games(now_tr: datetime, bio_map=None, depth_by_id=None, depth_by_
                         "stage": event_stage(ev), **star,
                         "t": [ts_away, ts_home],
                         "p": [pl_away, pl_home],
+                        "flow": game_flow(summary),
                         "dnp": [dnp_a, dnp_h],
                     })
                 else:
@@ -1558,6 +1589,7 @@ def fetch_single_box(eid, bio_map=None, depth_by_id=None, depth_by_name=None):
         **star,
         "t": [ts_away, ts_home],
         "p": [pl_away, pl_home],
+        "flow": game_flow(summary),
         "dnp": [dnp_a, dnp_h],
     }
 
