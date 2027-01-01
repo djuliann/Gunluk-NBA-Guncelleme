@@ -564,6 +564,17 @@ header{flex-direction:column;align-items:stretch}
 .g-side.home .game-team-btn{flex-direction:row-reverse}
 @media(max-width:700px){.g-side .game-team-btn{gap:3px}.g-hero .g-side{gap:4px}}
 @media(max-width:350px){.g-hero{padding-inline:6px;gap:4px}.g-side .tlg{width:24px;height:24px}.g-score{font-size:22px}}
+.yt-game{position:relative;min-width:0}
+.yt-game>.sb{container-type:inline-size}
+.yt-game>.sb>small:first-child{display:block;line-height:21px;padding-right:75px}
+.yt-recap{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;color:var(--ink);text-decoration:none;font-weight:700;font-size:13px;line-height:1.25}
+.yt-recap:hover{text-decoration:underline;text-underline-offset:3px}
+.yt-game>.yt-recap{position:absolute;right:8px;top:5px;padding:0 10px;isolation:isolate}
+.yt-game>.yt-recap:before{content:"";position:absolute;inset:6px 0;z-index:-1;background:var(--card);border:1px solid var(--line);border-radius:99px}
+.yt-game>.yt-recap:hover:before{border-color:var(--ac)}
+.sb>.yt-recap{margin-top:8px;border-top:1px solid var(--line);width:100%;color:var(--ac)}
+@media(max-width:600px){.yt-game>.yt-recap{top:3px;right:6px}}
+
 /* Parke */
 .pr-title,.pr-open{display:flex;align-items:center;gap:16px}
 .pr-open{gap:9px;font:1000 italic 16px/1 system-ui;letter-spacing:-.07em;color:var(--ac);padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--ac) 8%,transparent)}
@@ -1319,7 +1330,7 @@ function showUpdates(){
     ['shooting','Şut istatistikleri',27],['standings','Puan durumu',27],
     ['rosters','Kadrolar ve oyuncular',27],['history','Takım geçmişi',27],
     ['boxes','Maç ayrıntıları',27],['tv','Türkiye yayınları',27],
-    ['news','Haberler',6],['comparisonPlayers','Geçen sezon · Oyuncular',null],['comparisonTeams','Geçen sezon · Takımlar',null]
+    ['highlights','YouTube maç özetleri',1.5],['news','Haberler',6],['comparisonPlayers','Geçen sezon · Oyuncular',null],['comparisonTeams','Geçen sezon · Takımlar',null]
   ];
   const when=t=>t?new Date(t).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
   const rows=labels.map(([key,label,hours])=>{
@@ -1342,6 +1353,22 @@ function showUpdates(){
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-updates]'))showUpdates()});
 let currentLiveCard=null;
+
+// The video is a sibling of the statistics button so each has its own touch target.
+function highlightLink(eid,away,home,compact=false){
+  const item=DATA.highlights?.[eid];
+  if(!Array.isArray(item)||item[1]!==away||item[2]!==home||
+     typeof item[0]!=='string'||!/^[A-Za-z0-9_-]{11}$/.test(item[0]))return '';
+  const label=esc(away+' – '+home+' maç özetini GAMETIME HIGHLIGHTS kanalında izle');
+  return `<a class="yt-recap" href="https://www.youtube.com/watch?v=${item[0]}" target="_blank" rel="noopener noreferrer" title="${label}" aria-label="${label}">
+    <svg viewBox="0 0 24 17" width="19" height="14" aria-hidden="true"><rect width="24" height="17" rx="5" fill="#ed1535"/><path fill="white" d="M10 4.5v8l7-4z"/></svg>
+    ${compact?'Özet':'Özeti izle · GAMETIME HIGHLIGHTS'}
+  </a>`;
+}
+function withHighlight(card,id,away,home){
+  const link=highlightLink(id,away,home,true);
+  return link?`<div class="yt-game">${card}${link}</div>`:card;
+}
 
 function nbaView() {
   const n = DATA;
@@ -1427,7 +1454,7 @@ function nbaView() {
     };
     const t0 = team(0);
     const t1 = team(1);
-    return `<div class="nba-det"><button class="pill" data-gm="">‹ Tüm maçlar</button><div class="box sb" style="margin:14px 0">${board(g,true)}<div class="mvp-bar"><button class="pl-btn" data-pid="${esc(mvpPhoto)}" data-pname="${esc(d.s)}" data-pteam="${esc(mvpTeam)}" data-ppos="${esc(mvpPos)}">${phead(mvpPhoto,d.s)}<small>${star} Maçın oyuncusu: <b>${esc(d.s)}</b>${posTag(mvpPos)} ›</small></button>${mvpPillsHtml(d, false)}</div>${explainStar(d.starInfo)}</div><p class="sub">Sezon başından beri istatistikler için oyuncu veya takım adına dokun.</p><h2>Takım karşılaştırması</h2><table class="cmp"><tr><th>${tmShortBtn(g[0])}</th><th></th><th>${tmShortBtn(g[1])}</th></tr>${cmp}</table>${t0}${t1}</div>`;
+    return `<div class="nba-det"><button class="pill" data-gm="">‹ Tüm maçlar</button><div class="box sb" style="margin:14px 0">${board(g,true)}<div class="mvp-bar"><button class="pl-btn" data-pid="${esc(mvpPhoto)}" data-pname="${esc(d.s)}" data-pteam="${esc(mvpTeam)}" data-ppos="${esc(mvpPos)}">${phead(mvpPhoto,d.s)}<small>${star} Maçın oyuncusu: <b>${esc(d.s)}</b>${posTag(mvpPos)} ›</small></button>${mvpPillsHtml(d, false)}</div>${explainStar(d.starInfo)}${highlightLink(d.id,g[0],g[1])}</div><p class="sub">Sezon başından beri istatistikler için oyuncu veya takım adına dokun.</p><h2>Takım karşılaştırması</h2><table class="cmp"><tr><th>${tmShortBtn(g[0])}</th><th></th><th>${tmShortBtn(g[1])}</th></tr>${cmp}</table>${t0}${t1}</div>`;
   }
 
   const prevList = n.prev || [];
@@ -1435,7 +1462,7 @@ function nbaView() {
     ? prevList.filter(x => Array.isArray(x) && x.length >= 4).map((x, i) => {
         const dt = n.det && n.det[i];
         const pills = dt ? mvpPillsHtml(dt, true) : '';
-        return `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${pills}</div>` : ''}</button>`;
+        return withHighlight(`<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${pills}</div>` : ''}</button>`,dt?.id,x[0],x[1]);
       }).join('')
     : n.u ? '<p class="box">Henüz tamamlanmış maç yok.</p>' : '<p class="box">Veriler yükleniyor…</p>';
   const tmLiveBtn = a => {
@@ -1483,12 +1510,12 @@ function nbaView() {
     const i = g.st.state === 'post' ? prevList.findIndex(p => p[0] === g.a.ab && p[1] === g.h.ab && String(p[2]) === String(g.a.q) && String(p[3]) === String(g.h.q)) : -1;
     if (i >= 0) {
       const dt = n.det && n.det[i];
-      return `<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(prevList[i])}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${mvpPillsHtml(dt, true)}</div>` : ''}</button>`;
+      return withHighlight(`<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(prevList[i])}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${mvpPillsHtml(dt, true)}</div>` : ''}</button>`,g.id,g.a.ab,g.h.ab);
     }
     if (g.st.state === 'post' && g.id) {
       const line=finalStar(g);
       if(!line)nightSummary(g.id);
-      return `<div class="box sb" role="button" tabindex="0" data-live-eid="${esc(g.id)}" data-live-pair="${esc(g.a.ab + '@' + g.h.ab)}"><small>Maç sonu, istatistikler ›</small>${liveBoard(g)}${line}</div>`;
+      return withHighlight(`<div class="box sb" role="button" tabindex="0" data-live-eid="${esc(g.id)}" data-live-pair="${esc(g.a.ab + '@' + g.h.ab)}"><small>Maç sonu, istatistikler ›</small>${liveBoard(g)}${line}</div>`,g.id,g.a.ab,g.h.ab);
     }
     return fixCard(g);
   };
@@ -1831,7 +1858,7 @@ function boxFromSaved(b) {
     });
   });
   return {
-    awayCode: b.a,
+    sourceID:b.id, awayCode: b.a,
     homeCode: b.h,
     awayQ: b.aq || [],
     homeQ: b.hq || [],
@@ -1892,7 +1919,7 @@ function buildBoxFromLocalDet(prevIdx) {
     });
   });
   return {
-    awayCode, homeCode, awayQ, homeQ,
+    sourceID:d.id, awayCode, homeCode, awayQ, homeQ,
     dateLbl: d.tip ? fmtShortDate(d.tip) : DATA.when || '',
     teamStats: [String(d.t && d.t[0] || '').split(','), String(d.t && d.t[1] || '').split(',')],
     players: [p0, p1],
@@ -2175,7 +2202,7 @@ function renderGameBoxModal(box, backTeamCode, loading, err, liveEid, customBack
   const prevScroll = (liveEid && activeLiveModalEid === liveEid) ? modal.scrollTop : 0;
 
   if (!useLiveCenter) {
-    modal.innerHTML = `<div class="m-head"><div class="m-title"><h3>${esc(titleTxt)}</h3><small>${esc(box.dateLbl ? (box.dateLbl + ' · Maç Özeti & Box Score') : 'Maç Özeti & Box Score')}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backBtn}<div class="m-box"><div class="box sb">${boardHtml}${mvpHtml}</div><h4>Takım karşılaştırması</h4><table class="cmp"><tr><th>${gameTeamBtn(box.awayCode,`<span class="tm">${tlogo(box.awayCode)}<b>${esc(box.awayCode)}</b></span>`)}</th><th></th><th>${gameTeamBtn(box.homeCode,`<span class="tm">${tlogo(box.homeCode)}<b>${esc(box.homeCode)}</b></span>`)}</th></tr>${cmpRows}</table>${renderTeamTable(0, box.awayCode)}${renderTeamTable(1, box.homeCode)}</div>`;
+    modal.innerHTML = `<div class="m-head"><div class="m-title"><h3>${esc(titleTxt)}</h3><small>${esc(box.dateLbl ? (box.dateLbl + ' · Maç Özeti & Box Score') : 'Maç Özeti & Box Score')}</small></div><button class="m-close" data-mclose aria-label="Kapat">✕</button></div>${backBtn}<div class="m-box"><div class="box sb">${boardHtml}${mvpHtml}${highlightLink(box.sourceID,box.awayCode,box.homeCode)}</div><h4>Takım karşılaştırması</h4><table class="cmp"><tr><th>${gameTeamBtn(box.awayCode,`<span class="tm">${tlogo(box.awayCode)}<b>${esc(box.awayCode)}</b></span>`)}</th><th></th><th>${gameTeamBtn(box.homeCode,`<span class="tm">${tlogo(box.homeCode)}<b>${esc(box.homeCode)}</b></span>`)}</th></tr>${cmpRows}</table>${renderTeamTable(0, box.awayCode)}${renderTeamTable(1, box.homeCode)}</div>`;
     modal.scrollTop = prevScroll;
     return;
   }
@@ -2228,7 +2255,7 @@ function renderGameBoxModal(box, backTeamCode, loading, err, liveEid, customBack
     const scHtml = scoringPlays.length
       ? `<h4>Son Sayılar</h4><div class="pbp-list" style="max-height:240px">${scoringPlays.map(pl => `<div class="pbp-row sc">${pl.tcode ? tlogo(pl.tcode) : ''}<span class="pbp-tm">${esc(pl.tm)}</span><span class="pbp-tx">${esc(pl.text)}</span>${pl.pts ? `<span class="pbp-pts">+${pl.pts}</span>` : ''}${pl.sc ? `<span class="pbp-sc">${esc(pl.sc)}</span>` : ''}</div>`).join('')}</div>`
       : '';
-    tabBody = `<div class="box sb" style="margin-bottom:12px">${boardHtml}${isLive ? '' : mvpHtml}</div>${wpHtml}${leadersBlock}${scHtml}`;
+    tabBody = `<div class="box sb" style="margin-bottom:12px">${boardHtml}${isLive ? '' : mvpHtml+highlightLink(box.sourceID,box.awayCode,box.homeCode)}</div>${wpHtml}${leadersBlock}${scHtml}`;
   } else if (tab === 'pbp') {
     const allP = box.plays || [];
     const pers = Array.from(new Set(allP.map(x => x.per).filter(Boolean))).sort((a, b) => b - a);
@@ -3273,7 +3300,7 @@ setInterval(()=>{
 },60000);
 
 // Keep the small dashboard usable even when storage or a data provider is unavailable.
-const APP_VERSION='2.6.0';
+const APP_VERSION='2.7.0';
 const appRoot=new URL('./',document.baseURI).href;
 const snapshotCache='nba-data:'+appRoot;
 const partFiles={boxes:'nba-boxes.json'};
