@@ -2,9 +2,8 @@ name: Gunluk NBA Guncelleme
 
 on:
   schedule:
-    - cron: '30 3-7 * * *'   # TR 06:30-10:30 arasi, saat basi bir kez
-    - cron: '30 0-2,8-23 * * *'
-    - cron: '0 * * * *'
+    # Saat başları GitHub'da yoğun olduğu için ara dakikalar seçildi.
+    - cron: '17,47 * * * *'
   workflow_dispatch:
 
 concurrency:
@@ -31,7 +30,7 @@ jobs:
 
       - name: NBA verilerini guncelle
         env:
-          NBA_UPDATE_MODE: ${{ github.event_name == 'workflow_dispatch' && 'manual' || github.event.schedule == '30 3-7 * * *' && 'full' || 'partial' }}
+          NBA_UPDATE_MODE: ${{ github.event_name == 'workflow_dispatch' && 'manual' || 'partial' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python update_nba.py
 
@@ -41,4 +40,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add nba-data.json nba-boxes.json nba-history.json
           if [ -d seasons ]; then git add -- seasons/*.json; fi
-          git diff --staged --quiet || (git commit -m "NBA guncelleme $(date -u +%Y-%m-%d)" && git push)
+          git diff --staged --quiet || (git commit -m "NBA guncelleme $(date -u +%Y-%m-%d)" && git pull --rebase && git push)
