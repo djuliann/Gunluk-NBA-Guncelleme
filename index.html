@@ -115,6 +115,12 @@ h2{margin:32px 0 14px;font-size:23px}
 .sb .q{color:var(--mute);font-size:13px}
 .sb tr:not(.win){opacity:.65}
 .sb .win th{color:var(--ac);font-size:21px}
+/* Uzun takım adları ve uzatma sütunları skor tablosunu karttan taşırmasın. */
+.nb .sb td:first-child{width:100%;max-width:0}
+.nb .sb td:first-child :is(.tm,.tbtn,.tm-txt,.tm-main){min-width:0;max-width:100%}
+.nb .sb .tm-main small{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nb .sb table:has(.qhd th:nth-child(7)) :is(td,th){padding-inline:2px}
+.nb .sb table:has(.qhd th:nth-child(7)) :is(.tm-main small,.tlg){display:none}
 .pf{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
 .pf th,.pf td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}
 .pf th:first-child,.pf td:first-child{text-align:left;position:sticky;left:0;background:var(--solid);z-index:1}
