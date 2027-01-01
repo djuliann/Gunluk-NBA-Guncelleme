@@ -3318,6 +3318,7 @@ def refresh_highlights(data, now):
     for key, video in uploads.items():
         if start <= key[0] <= today.isoformat():
             recent["/".join(key)] = video
+    # All matching uploads are playable. Only recommendations are capped.
     selected = dict(data.get("highlights", {}))
     nights = {}
     for eid, box in data["boxes"].items():
@@ -3329,14 +3330,14 @@ def refresh_highlights(data, now):
         a, h = box["a"], box["h"]
         key = "/".join([day, *sorted((a, h))])
         video = recent.get(key)
-        selected.pop(str(eid), None)
         if video and VIDEO_ID.fullmatch(video):
+            selected[str(eid)] = [video, a, h, False]
             rank = highlight_rank(box)
             if rank:
-                nights.setdefault(day, []).append((rank, str(eid), video, a, h))
+                nights.setdefault(day, []).append((rank, str(eid)))
     for games in nights.values():
-        for _, eid, video, a, h in sorted(games, reverse=True)[:3]:
-            selected[eid] = [video, a, h]
+        for _, eid in sorted(games, reverse=True)[:3]:
+            selected[eid][3] = True
     data["highlights"] = selected
     state["gametime"] = recent
     return True

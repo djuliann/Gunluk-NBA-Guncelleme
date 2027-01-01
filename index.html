@@ -564,17 +564,20 @@ header{flex-direction:column;align-items:stretch}
 .g-side.home .game-team-btn{flex-direction:row-reverse}
 @media(max-width:700px){.g-side .game-team-btn{gap:3px}.g-hero .g-side{gap:4px}}
 @media(max-width:350px){.g-hero{padding-inline:6px;gap:4px}.g-side .tlg{width:24px;height:24px}.g-score{font-size:22px}}
-.yt-game{position:relative;min-width:0}
-.yt-game>.sb{container-type:inline-size}
-.yt-game>.sb>small:first-child{display:block;line-height:21px;padding-right:75px}
-.yt-recap{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;color:var(--ink);text-decoration:none;font-weight:700;font-size:13px;line-height:1.25}
-.yt-recap:hover{text-decoration:underline;text-underline-offset:3px}
-.yt-game>.yt-recap{position:absolute;right:8px;top:5px;padding:0 10px;isolation:isolate}
-.yt-game>.yt-recap:before{content:"";position:absolute;inset:6px 0;z-index:-1;background:var(--card);border:1px solid var(--line);border-radius:99px}
-.yt-game>.yt-recap:hover:before{border-color:var(--ac)}
-.sb>.yt-recap{margin-top:8px;border-top:1px solid var(--line);width:100%;color:var(--ac)}
-@media(max-width:600px){.yt-game>.yt-recap{top:3px;right:6px}}
-
+.yt-game{min-width:0;background:var(--bg);border-radius:20px;padding-bottom:12px;container-type:inline-size}
+.yt-game>.sb{container-type:inline-size;background:transparent;padding-bottom:12px}
+.yt-recap{display:flex;align-items:center;gap:9px;padding:8px 12px;min-height:44px;line-height:1.2;border:1px solid var(--line);border-radius:13px;background:var(--card);background-image:linear-gradient(100deg,#ff274116,transparent 62%);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;transition:border-color .2s,background-color .2s}
+.yt-game>.yt-recap{margin:0 14px}
+.yt-recap svg{flex:none}
+.yt-recap span{margin-right:auto}
+.yt-recap b{display:flex;align-items:center;gap:3px;color:var(--ac);font-size:11px;letter-spacing:.01em;padding:4px 7px;border-radius:20px;background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.yt-arrow{color:var(--mute);transition:transform .2s}
+.sb>.yt-recap{margin-top:12px}
+.sb>.yt-recap small{display:block;margin-top:3px;font:700 9px/1.2 system-ui;letter-spacing:.065em;color:var(--mute)}
+.yt-recap:active{background-color:var(--bg)}
+@media(hover:hover){.yt-recap:hover{border-color:#f63856aa}.yt-recap:hover .yt-arrow{transform:translate(1px,-1px)}}
+@container(max-width:285px){.yt-game>.yt-recap{margin-inline:9px;gap:6px;padding-inline:9px;font-size:13px}.yt-recap b{padding-inline:5px}}
+@media(max-width:380px){.sb>.yt-recap{gap:5px;padding-inline:8px}.sb>.yt-recap small{font-size:8px}.sb>.yt-recap b{padding-inline:4px;font-size:10px}}
 /* Parke */
 .pr-title,.pr-open{display:flex;align-items:center;gap:16px}
 .pr-open{gap:9px;font:1000 italic 16px/1 system-ui;letter-spacing:-.07em;color:var(--ac);padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--ac) 8%,transparent)}
@@ -1354,19 +1357,31 @@ function showUpdates(){
 document.addEventListener('click',e=>{if(e.target.closest('[data-updates]'))showUpdates()});
 let currentLiveCard=null;
 
-// The video is a sibling of the statistics button so each has its own touch target.
-function highlightLink(eid,away,home,compact=false){
+// Keep the recap outside the score button. On older snapshots the uploader's
+// videos are still in the date/team cache even if they were not ranked.
+function highlightLink(eid,away,home,compact=false,tip=null){
   const item=DATA.highlights?.[eid];
-  if(!Array.isArray(item)||item[1]!==away||item[2]!==home||
-     typeof item[0]!=='string'||!/^[A-Za-z0-9_-]{11}$/.test(item[0]))return '';
-  const label=esc(away+' – '+home+' maç özetini GAMETIME HIGHLIGHTS kanalında izle');
-  return `<a class="yt-recap" href="https://www.youtube.com/watch?v=${item[0]}" target="_blank" rel="noopener noreferrer" title="${label}" aria-label="${label}">
-    <svg viewBox="0 0 24 17" width="19" height="14" aria-hidden="true"><rect width="24" height="17" rx="5" fill="#ed1535"/><path fill="white" d="M10 4.5v8l7-4z"/></svg>
-    ${compact?'Özet':'Özeti izle · GAMETIME HIGHLIGHTS'}
+  const matched=Array.isArray(item)&&item[1]===away&&item[2]===home;
+  let video=matched?item[0]:null;
+  if(!video&&DATA.refreshState?.gametime){
+    const start=tip||DATA.det?.find(x=>x?.id===eid)?.tip||DATA.boxes?.[eid]?.tip;
+    if(start&&Number.isFinite(+new Date(start))){
+      const day=dayIn(new Date(start),'America/New_York');
+      video=DATA.refreshState.gametime[[day,...[away,home].sort()].join('/')];
+    }
+  }
+  if(typeof video!=='string'||!/^[A-Za-z0-9_-]{11}$/.test(video))return '';
+  const pick=matched&&(item.length===3||item[3]===true);
+  const label=esc(away+' – '+home+' maç özetini YouTube’da izle · GAMETIME HIGHLIGHTS'+(pick?' · Önerilen':''));
+  return `<a class="yt-recap${pick?' yt-pick':''}" href="https://www.youtube.com/watch?v=${video}" target="_blank" rel="noopener noreferrer" title="${label}" aria-label="${label}">
+    <svg aria-hidden="true" width="24" height="18" viewBox="0 0 24 18"><path fill="#ff173c" d="M12 1C2 1 1.6 1.7 1 3.7.3 6 .3 12 1 14.3 1.6 16.3 2 17 12 17s10.4-.7 11-2.7c.7-2.3.7-8.3 0-10.6C22.4 1.7 22 1 12 1Z"/><path fill="white" d="M10 5.5v7L16 9Z"/></svg>
+    <span>Özeti izle${compact?'':'<small>GAMETIME HIGHLIGHTS</small>'}</span>
+    ${pick?'<b><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M7 0 1 8h4l-1 6 7-9H7z"/></svg>Önerilen</b>':''}
+    <svg class="yt-arrow" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" fill="none"><path d="M3 13 13 3M4 3h9v9"/></svg>
   </a>`;
 }
-function withHighlight(card,id,away,home){
-  const link=highlightLink(id,away,home,true);
+function withHighlight(card,id,away,home,tip){
+  const link=highlightLink(id,away,home,true,tip);
   return link?`<div class="yt-game">${card}${link}</div>`:card;
 }
 
@@ -1462,7 +1477,7 @@ function nbaView() {
     ? prevList.filter(x => Array.isArray(x) && x.length >= 4).map((x, i) => {
         const dt = n.det && n.det[i];
         const pills = dt ? mvpPillsHtml(dt, true) : '';
-        return withHighlight(`<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${pills}</div>` : ''}</button>`,dt?.id,x[0],x[1]);
+        return withHighlight(`<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(x)}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${pills}</div>` : ''}</button>`,dt?.id,x[0],x[1],dt?.tip);
       }).join('')
     : n.u ? '<p class="box">Henüz tamamlanmış maç yok.</p>' : '<p class="box">Veriler yükleniyor…</p>';
   const tmLiveBtn = a => {
@@ -1510,12 +1525,12 @@ function nbaView() {
     const i = g.st.state === 'post' ? prevList.findIndex(p => p[0] === g.a.ab && p[1] === g.h.ab && String(p[2]) === String(g.a.q) && String(p[3]) === String(g.h.q)) : -1;
     if (i >= 0) {
       const dt = n.det && n.det[i];
-      return withHighlight(`<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(prevList[i])}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${mvpPillsHtml(dt, true)}</div>` : ''}</button>`,g.id,g.a.ab,g.h.ab);
+      return withHighlight(`<button class="box sb" data-gm="${i}"><small>Maç sonu, istatistikler ›</small>${board(prevList[i])}${dt && dt.s ? `<div class="mvp-line"><span class="mvp-who">${mvpPhoto(dt)}${star} <b>${esc(dt.s)}</b></span>${mvpPillsHtml(dt, true)}</div>` : ''}</button>`,g.id,g.a.ab,g.h.ab,g.tip);
     }
     if (g.st.state === 'post' && g.id) {
       const line=finalStar(g);
       if(!line)nightSummary(g.id);
-      return withHighlight(`<div class="box sb" role="button" tabindex="0" data-live-eid="${esc(g.id)}" data-live-pair="${esc(g.a.ab + '@' + g.h.ab)}"><small>Maç sonu, istatistikler ›</small>${liveBoard(g)}${line}</div>`,g.id,g.a.ab,g.h.ab);
+      return withHighlight(`<div class="box sb" role="button" tabindex="0" data-live-eid="${esc(g.id)}" data-live-pair="${esc(g.a.ab + '@' + g.h.ab)}"><small>Maç sonu, istatistikler ›</small>${liveBoard(g)}${line}</div>`,g.id,g.a.ab,g.h.ab,g.tip);
     }
     return fixCard(g);
   };
@@ -3300,7 +3315,7 @@ setInterval(()=>{
 },60000);
 
 // Keep the small dashboard usable even when storage or a data provider is unavailable.
-const APP_VERSION='2.7.0';
+const APP_VERSION='2.7.1';
 const appRoot=new URL('./',document.baseURI).href;
 const snapshotCache='nba-data:'+appRoot;
 const partFiles={boxes:'nba-boxes.json'};
