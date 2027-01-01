@@ -2282,16 +2282,42 @@ def fetch_article_snippet(url: str, headline: str = "") -> str:
     return ""
 
 
+# Gereksiz haberler: maç özeti videosu, yayın bilgisi, bahis, fantasy
+NEWS_SKIP_RE = re.compile(
+    r"highlights?\b|(where|how)( and when)? to (watch|stream)|live ?stream|tv channel|"
+    r"(start|tip[- ]?off) time|what channel|^\s*watch\b|\bodds\b|betting|best bets?|"
+    r"prop bets?|parlay|promo code|bonus code|draftkings|fanduel|betmgm|"
+    r"predictions?\b|\b(expert|best|against the spread) picks?\b|fantasy|box score|"
+    r"\bpreview\b|/video/", re.I)
+
+# Önemli gelişmeler: sayı büyüdükçe haber öne çıkar
+NEWS_WEIGHTS = (
+    (3, re.compile(r"\btrad(e|es|ed|ing)\b|injur|surgery|\btorn\b|fractur|out for|miss(es)? (the )?(season|weeks|months)|suspend|suspension|\bfired\b", re.I)),
+    (2, re.compile(r"\bsign(s|ed|ing)?\b|extension|contract|waive[ds]?|\bhired?\b|retire|sources|\bfined\b", re.I)),
+    (1, re.compile(r"record|career[- ]high|all-star|\bmvp\b|triple-double|rookie|return", re.I)),
+)
+
+
+def news_wanted(headline: str, link: str) -> bool:
+    return not NEWS_SKIP_RE.search(f"{headline} {link}")
+
+
+def news_score(item) -> int:
+    return sum(w for w, rx in NEWS_WEIGHTS if rx.search(item["title"]))
+
+
 def fetch_espn_news(limit: int = 4):
     url = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news"
     items = []
     try:
-        data = fetch_json(url, params={"limit": 12})
+        data = fetch_json(url, params={"limit": 40})
         for art in data.get("articles") or []:
             headline = strip_html(art.get("headline") or "")
             desc = strip_html(art.get("description") or "")
             link = (((art.get("links") or {}).get("web") or {}).get("href") or "").strip()
             if not headline or not link.startswith("https://"):
+                continue
+            if not news_wanted(headline, link):
                 continue
             if len(desc) < 45:
                 extra = fetch_article_snippet(link, headline)
@@ -2337,6 +2363,8 @@ def fetch_yahoo_news(limit: int = 4):
             desc = strip_html(item.findtext("description") or "")
             link = (item.findtext("link") or "").strip()
             if not headline or not link.startswith("https://"):
+                continue
+            if not news_wanted(headline, link):
                 continue
             if desc.lower().startswith(headline.lower()):
                 desc = desc[len(headline):].lstrip(" .:-–—")
@@ -2482,8 +2510,8 @@ def translate_news_fallback(items):
 
 def fetch_news(fallback_news):
     try:
-        espn_items = fetch_espn_news(limit=4)
-        yahoo_items = fetch_yahoo_news(limit=4)
+        espn_items = sorted(fetch_espn_news(limit=12), key=news_score, reverse=True)
+        yahoo_items = sorted(fetch_yahoo_news(limit=12), key=news_score, reverse=True)
         print(f"News fetched: {len(espn_items)} ESPN, {len(yahoo_items)} Yahoo Sports")
         raw_items = interleave_news(espn_items, yahoo_items, total_limit=8)
         if not raw_items:
