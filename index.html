@@ -703,7 +703,7 @@ body:has(#modal[open]>.press){overflow:hidden}
 .pk-head{grid-template-columns:1fr auto 1fr;border-bottom:1px solid var(--ink)}
 
 /* Portrait */
-.pk-frame{position:relative;background:color-mix(in srgb,var(--tone) 9%,#f6ecd8);color:var(--tone);height:min(64cqw,360px,calc(var(--h,600px) * .46));overflow:hidden}
+.pk-frame{position:relative;background:color-mix(in srgb,var(--tone) 9%,#f6ecd8);color:var(--tone);height:min(64cqw,360px,calc(var(--h,600px) * .36));overflow:hidden}
 .pk-frame strong{position:absolute;left:14px;top:8px;font:italic 900 clamp(52px,18cqw,96px)/1 var(--head);letter-spacing:-.06em}
 .pk-frame strong small{display:block;font:800 11px/1 var(--label);letter-spacing:.24em;text-transform:uppercase;margin-left:4px}
 .pr-stats{display:flex;background:var(--deep);color:#f6ecd8;text-align:center;margin-bottom:18px;padding:12px 0}
@@ -814,6 +814,13 @@ body:has(#modal[open]>.press){overflow:hidden}
  .pr-sheet .pk-rank{padding:2px 0}
  .pr-sheet .pk-end{font-size:30px;margin:12px 0}
 }
+.pk-many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px}
+.pk-many>article,.pk-few>article{break-inside:avoid;margin:0;padding:7px 0}
+.pr-sheet .pk-many h3{font-size:14px;line-height:1.2;margin:4px 0 0}
+.pr-sheet .pk-few h3{margin:6px 0}
+.pr-sheet .pk-many button.pk-mini{gap:3px;padding-inline:0;font-size:10.5px;white-space:nowrap}
+.pr-sheet .pk-many .pk-mini span{padding:5px}
+.pr-sheet .pk-many .pk-mini b{font-size:13px}
 </style>
 </head>
 <body>
@@ -4183,9 +4190,9 @@ const MorningPaper=(()=>{
   function cover(e){
     const g=e.lead,p=e.cover;
     const lines=[];
-    if(e.hero&&e.hero!==p)lines.push([4,'Portre',esc(e.hero.name)+': '+e.hero.pts+' sayı']);
-    if(e.games.length>1)lines.push([5,'Öteki sahalar',(e.games.length-1)+' maç, '+(e.games.length-1)+' kısa hikâye']);
-    lines.push([6,'Rakamlar','Gecenin '+e.people.reduce((s,x)=>s+x.pts,0).toLocaleString('tr-TR')+' sayısı']);
+    if(e.hero&&e.hero!==p)lines.push([3,'Portre',esc(e.hero.name)+': '+e.hero.pts+' sayı']);
+    if(e.games.length>1)lines.push([4,'Öteki sahalar',(e.games.length-1)+' maçın sonucu']);
+    lines.push([5,'Rakamlar','Gecenin '+e.people.reduce((s,x)=>s+x.pts,0).toLocaleString('tr-TR')+' sayısı']);
     return `<div class="pk-cover">
       <div class="pk-issue"><span>Gecenin basketbol dergisi</span><span>Sayı ${e.serial}</span></div>
       <div class="pk-mast">Parke<i>.</i></div>
@@ -4193,30 +4200,17 @@ const MorningPaper=(()=>{
       <div class="pk-stage">${court}<div class="pk-disc" aria-hidden="true"></div>
         ${p&&/^\d+$/.test(p.id)?portraitArt(p):''}</div>
       <div class="pk-theme"><small>Dosya</small><strong>${e.theme.word}</strong></div>
-      <button class="pk-coverline pk-main" data-print-page="2"><b>${headlineOf(g)}</b><span>${team(g.b.a)} ${g.a} – ${g.h} ${team(g.b.h)}${p?' · '+esc(p.name):''}</span></button>
+      <button class="pk-coverline pk-main" data-print-page="1"><b>${headlineOf(g)}</b><span>${team(g.b.a)} ${g.a} – ${g.h} ${team(g.b.h)}${p?' · '+esc(p.name):''}</span></button>
       <div class="pk-lines">${lines.map(([n,k,t])=>'<button class="pk-coverline" data-print-page="'+n+'"><small>'+k+'</small><span>'+t+'</span></button>').join('')}</div></div>`;
   }
-  function contents(e){
-    const g=e.games,close=g.filter(x=>x.margin<=5).length,ot=g.filter(x=>x.ot).length,back=g.filter(x=>x.third<0).length;
-    const notes=[];
-    if(close)notes.push(close+' maç beş sayı veya daha az farkla bitti');
-    if(ot)notes.push(ot+' maç uzatmaya gitti');
-    if(back)notes.push(back+' maçta son çeyreğe geride giren takım kazandı');
-    const intro=g.length===1?'Gecede tek maç vardı; bütün sayfalarımız ona açık.':'Geceye '+g.length+' maç sığdı.'+(notes.length?' Bunlardan '+notes.join(', ')+'.':' Hiçbiri beş sayılık farkın içine girmedi ve kazananların hepsi son çeyreğe önde başladı.');
-    const why='Bu sayının dosya başlığını “'+e.theme.word+'” koyduk; merkezinde '+TN[e.lead.win]+' ile '+TN[e.lead.lose]+' arasındaki maç var.'+(e.hero?' Portre sayfasında ise '+esc(e.hero.name)+' duruyor.':'');
-    const toc=[[2,'Kapak dosyası',headlineOf(e.lead)],[3,'Maçın anatomisi','Skorun yolculuğu ve takım sayıları'],[4,'Portre',e.hero?esc(e.hero.name):'Gecenin oyuncusu'],[5,'Öteki sahalar','Gecenin diğer hikâyeleri'],[6,'Rakamlar','Liderler, seriler, sıralama'],[7,'Sırada','Bir sonraki gece']];
-    return tag('Açılış')+'<h2>Siz uyurken</h2><p class="pk-drop">'+intro+'</p>'+para(why)+
-      '<h4 class="pk-sub">İçindekiler</h4><div class="pk-toc">'+toc.map(([n,k,t])=>'<button data-print-page="'+n+'"><b>'+String(n+1).padStart(2,'0')+'</b><span><small>'+k+'</small>'+t+'</span></button>').join('')+'</div>';
-  }
+  const opt=(n,html)=>html?'<div data-opt="'+n+'">'+html+'</div>':'';
   function feature(e){
     const g=e.lead,[first,second]=flowText(g);
     return tag('Kapak dosyası · '+e.theme.word)+'<h2>'+headlineOf(g)+'</h2>'+
-      '<p class="pk-deck">'+TN[g.win]+', '+TN[g.lose]+' karşısında '+final(g)+' kazandı.'+(e.cover?' Sahnenin ortasında '+esc(e.cover.name)+' vardı.':'')+'</p>'+
-      '<p class="pk-drop">'+(preview(e,g)||first)+'</p>'+para(past(e,g))+
-      h3('Maç nasıl aktı?')+(preview(e,g)?para(first):'')+para(second)+
-      (moment(g)?h3('Düğümün çözüldüğü yer')+'<p>'+moment(g)+'</p>':'')+
-      h3('Sahnedekiler')+para(castText(e,g))+
-      (afterText(e,g)?h3('Ertesi sabah')+para(afterText(e,g)):'')+
+      '<p class="pk-drop">'+(preview(e,g)||first)+'</p>'+
+      opt(1,h3('Maç nasıl aktı?')+para(second))+
+      opt(2,moment(g)?h3('Düğümün çözüldüğü yer')+'<p>'+moment(g)+'</p>':'')+
+      opt(3,h3('Sahnedekiler')+para(castText(e,g)))+
       link(g,'Maçın tüm istatistikleri');
   }
   function worm(g){
@@ -4261,7 +4255,7 @@ const MorningPaper=(()=>{
     return tag('Maçın anatomisi')+'<div class="pk-keep">'+
       '<button class="pk-board" data-print-game="'+esc(g.id)+'"><span>'+team(g.b.a)+'<b>'+g.a+'</b></span><span>'+team(g.b.h)+'<b>'+g.h+'</b></span></button>'+
       '<div class="pr-quarters">'+g.q.map((_,i)=>'<div><small>'+(i<4?(i+1)+'. Ç':'U'+(i-3))+'</small><b>'+g.b.aq[i]+'–'+g.b.hq[i]+'</b></div>').join('')+'</div></div>'+
-      worm(g)+(bars?'<div class="pk-duels"><div class="pk-duel pk-head"><b>'+g.win+'</b><span></span><b>'+g.lose+'</b></div>'+bars+'</div>'+para(numbersText(g)):'');
+      worm(g)+opt(1,bars?'<div class="pk-duels"><div class="pk-duel pk-head"><b>'+g.win+'</b><span></span><b>'+g.lose+'</b></div>'+bars+'</div>':'')+opt(2,bars?para(numbersText(g)):'');
   }
 
   function profile(e){
@@ -4269,15 +4263,6 @@ const MorningPaper=(()=>{
     if(!p)return tag('Portre')+'<p>Oyuncu istatistikleri henüz arşivde yok.</p>';
     const g=p.game,opp=p.team===g.b.a?g.b.h:g.b.a,won=p.team===g.win;
     const log=(e.season?e.logs.get(p.id):null)||[];
-    const born=DATA.born?.[p.id],height=DATA.bio?.[p.id]?.[1];
-    const age=born?Math.floor((Date.parse(e.date)-Date.parse(born))/31557600000):0;
-    const pos={PG:'oyun kurucu',SG:'şutör guard',SF:'kısa forvet',PF:'uzun forvet',C:'pivot'}[p.pos];
-    let who=esc(p.name)+(age?', '+age+' yaşında':'')+(height?', '+height+' cm boyunda':'')+(pos?' bir '+pos:'')+'. '+label(e.date)+' gecesinde '+TN[opp]+' karşısında '+p.min+' dakika sahada kaldı ve takımı maçı '+(won?'kazandı':'kaybetti')+'.';
-    const total=p.team===g.b.a?g.a:g.h;
-    let night='Gecenin hesabı: '+line(p)+(p.stl?', '+p.stl+' top çalma':'')+(p.blk?', '+p.blk+' blok':'')+'.';
-    if(p.attempts)night+=' Saha içinden '+p.fg+'/'+p.attempts+(p.threes?', üç sayı çizgisinin gerisinden '+p.three+'/'+p.threes:'')+(p.fta?', serbest atış çizgisinden '+p.ft+'/'+p.fta:'')+'.';
-    if(total)night+=' Takımının her 100 sayısından yaklaşık '+Math.round(p.pts/total*100)+' tanesi onun elinden çıktı.';
-    if(Number.isFinite(p.pm)&&p.pm)night+=' Sahada olduğu dakikalarda takımı rakibine '+Math.abs(p.pm)+' sayı '+(p.pm>0?'üstünlük kurdu.':'geride kaldı.');
     let season='';
     if(log.length>=5){
       const avg=k=>sum(log.map(x=>x[k]))/log.length,top=Math.max(...log.map(x=>x.pts));
@@ -4291,7 +4276,7 @@ const MorningPaper=(()=>{
     return tag('Portre')+'<h2>'+esc(p.name)+'</h2><p class="pk-deck">'+team(p.team)+' · '+pick(g,[p.pts+' sayılık bir gece',p.pts+' sayı ve gecenin spot ışığı','Gecenin en dolu satırlarından biri'])+'</p>'+
       '<div class="pk-frame">'+court+(/^\d+$/.test(p.id)?portraitArt(p):'')+'<strong>'+p.pts+'<small>sayı</small></strong></div>'+
       '<div class="pr-stats">'+[[p.reb,'Ribaund'],[p.ast,'Asist'],[p.fg+'/'+p.attempts,'İsabet'],[p.min,'Dakika']].map(([n,k])=>'<div><b>'+n+'</b><small>'+k+'</small></div>').join('')+'</div>'+
-      '<p class="pk-drop">'+who+'</p>'+para(night)+double+(season?h3('Sezonun içinden')+para(season):'')+chart+
+      opt(1,p.attempts?'<p>Saha içinden '+p.fg+'/'+p.attempts+(p.threes?', üçlükte '+p.three+'/'+p.threes:'')+(p.fta?', serbest atışta '+p.ft+'/'+p.fta:'')+'. '+TN[opp]+' karşısında takımı '+(won?'kazandı':'kaybetti')+'.</p>'+double:double)+opt(3,season?h3('Sezonun içinden')+para(season):'')+opt(2,chart)+
       (p.id?'<button class="pr-link" data-print-player="'+esc(p.id)+'">Oyuncu profili <span aria-hidden="true">↗</span></button>':'');
   }
 
@@ -4322,36 +4307,11 @@ const MorningPaper=(()=>{
   function others(e){
     const rest=e.games.filter(g=>g!==e.lead);
     if(!rest.length)return tag('Öteki sahalar')+'<h2>Tek sahnelik gece</h2><p>Bu gece başka maç oynanmadı.</p>';
-    const cards=rest.map(g=>{
-      const w=castOf(e,g,g.win)[0],l=castOf(e,g,g.lose)[0];
-      let s=recap(g);
-      if(w){
-        const who=person(w),full=line(w);
-        s+=' '+(w.pts>=30?pick(g,[who+' sahnenin sahibiydi: '+full+'.','Maçın yıldızı '+who+' oldu: '+full+'.','Geceyi sırtlayan isim '+who+': '+full+'.','Skor tabelasına en büyük ağırlığı '+who+' koydu: '+full+'.']):
-          pick(g,[TN[g.win]+' cephesinde en skorer isim '+who+' oldu: '+full+'.','Kazanan tarafta '+who+' öne çıktı: '+full+'.']));
-      }
-      if(l)s+=' '+(l.pts>=28?'Karşı tarafta '+person(l)+' imzalı '+l.pts+' sayı yetmedi.':TN[g.lose]+' adına en çok sayı '+person(l)+' elinden geldi: '+l.pts+'.');
-      let note='';
-      if(e.season){
-        const x=streak(e.after,g.win),y=streak(e.after,g.lose),old=streak(e.before,g.lose);
-        if(old.won&&old.n>=3)note=TN[g.lose]+' cephesinde '+old.n+' maçlık galibiyet serisi durdu.';
-        else if(x.n>=3)note=TN[g.win]+' için üst üste '+x.n+'. galibiyet.';
-        else if(y.n>=3)note=TN[g.lose]+' üst üste '+y.n+'. kez kaybetti.';
-        else note=TN[g.win]+' '+record(e.after,g.win)+' · '+TN[g.lose]+' '+record(e.after,g.lose);
-      }
-      return '<article class="pk-story"><div class="pk-keep"><button class="pk-mini" data-print-game="'+esc(g.id)+'"><span>'+g.b.a+' <b>'+g.a+'</b></span><span><b>'+g.h+'</b> '+g.b.h+'</span>'+(g.ot?'<em>U'+g.ot+'</em>':'')+'<i aria-hidden="true">↗</i></button>'+
-        '<h3>'+headlineOf(g)+'</h3></div><p>'+s+'</p>'+(note?'<small class="pk-note">'+note+'</small>':'')+'</article>';
-    }).join('');
-    return tag('Öteki sahalar')+'<h2>Gecenin diğer hikâyeleri</h2>'+cards;
+    const cards=rest.map(g=>'<article class="pk-story"><button class="pk-mini" data-print-game="'+esc(g.id)+'"><span>'+g.b.a+' <b>'+g.a+'</b></span><span><b>'+g.h+'</b> '+g.b.h+'</span>'+(g.ot?'<em>U'+g.ot+'</em>':'')+'</button><h3>'+headlineOf(g)+'</h3>'+(rest.length<5?opt(1,'<p>'+recap(g)+'</p>'):'')+'</article>').join('');
+    return tag('Öteki sahalar')+'<h2>Diğer maçlar</h2><div class="'+(rest.length<5?'pk-few':'pk-many')+'">'+cards+'</div>';
   }
 
   function numbers(e){
-    const g=e.games,teamPts=g.flatMap(x=>[[x.b.a,x.a],[x.b.h,x.h]]);
-    const topTeam=best(teamPts,x=>x[1]),close=best(g,x=>-x.margin),wideGame=best(g,x=>x.margin);
-    const figures=[[topTeam[1],'Gecenin en yüksek takım skoru · '+TN[topTeam[0]]],[close.margin,'En küçük fark · '+TN[close.win]+' – '+TN[close.lose]]];
-    if(g.length>1)figures.push([wideGame.margin,'En büyük fark · '+TN[wideGame.win]+' – '+TN[wideGame.lose]]);
-    const threes=best(g.flatMap(x=>[x.win,x.lose].map(t=>[t,teamLine(x,t).three])).filter(x=>Number.isFinite(x[1])),x=>x[1]);
-    if(threes)figures.push([threes[1],'Bir takımdan en çok üçlük · '+TN[threes[0]]]);
     const rows=[['Sayı','pts'],['Ribaund','reb'],['Asist','ast'],['Üçlük','three'],['Top çalma','stl'],['Blok','blk']];
     const leaders=rows.map(([name,key])=>{
       const top=best(e.people,p=>p[key]);
@@ -4359,51 +4319,18 @@ const MorningPaper=(()=>{
       const tied=e.people.filter(p=>p[key]===top[key]);
       return '<div><small>'+name+'</small><span>'+phead(top.id,top.name)+person(top)+(tied.length>1?' <small>+'+(tied.length-1)+' kişi</small>':'')+'</span><b>'+top[key]+'</b></div>';
     }).join('');
-    let html=tag('Rakamlar')+'<h2>Sayıların anlattığı</h2><div class="pk-figures">'+figures.map(([n,t])=>'<div><b>'+n+'</b><span>'+t+'</span></div>').join('')+'</div>'+
-      h3('Gecenin liderleri')+'<div class="pr-leaders">'+(leaders||'<p>Oyuncu verisi eksik.</p>')+'</div>';
-    const triples=e.people.filter(multiName).sort((a,b)=>b.pts-a.pts);
-    if(triples.length)html+=h3('Triple-double defteri')+triples.map(p=>'<p>'+person(p)+' · '+multiLine(p)+(e.season?' · arşivde '+p.multiNo+'. kez':'')+'</p>').join('');
-    const s=e.surprise,c=e.cold;
-    if(s)html+=h3('Beklentinin ötesi')+'<p>'+person(s)+' önceki '+s.games+' maçta '+decimalTR(s.avg)+' sayı ortalaması tutturmuştu; bu gece '+s.pts+' sayıya çıktı.</p>';
-    if(e.quiet)html+=h3('Sessiz kahraman')+'<p>'+person(e.quiet)+' yalnızca '+e.quiet.pts+' sayı attı ama başka hanelerde iz bıraktı: '+[[e.quiet.reb,'ribaund'],[e.quiet.ast,'asist'],[e.quiet.stl,'top çalma'],[e.quiet.blk,'blok']].filter(([n])=>n).map(([n,k])=>n+' '+k).join(', ')+'.</p>';
-    if(c)html+=h3('Zor bir gece')+'<p>'+person(c)+' '+c.attempts+' şutta '+c.fg+' isabet buldu ve '+decimalTR(c.avg)+' sayılık ortalamasının uzağında, '+c.pts+' sayıda kaldı.</p>';
-    html+=Moments.section(e);
-    if(e.season){
-      const table=(name,rows)=>{
-        const ranked=(rows||[]).map(r=>r[0]).filter(t=>e.after.get(t)?.length)
-          .sort((a,b)=>wins(e.after.get(b))/e.after.get(b).length-wins(e.after.get(a))/e.after.get(a).length||wins(e.after.get(b))-wins(e.after.get(a))).slice(0,6);
-        return ranked.length?'<div><h4 class="pk-sub">'+name+'</h4>'+ranked.map((t,i)=>'<div class="pk-rank"><i>'+(i+1)+'</i><span>'+team(t)+'</span><b>'+record(e.after,t)+'</b></div>').join('')+'</div>':'';
-      };
-      const tables=table('Doğu',DATA.standings?.east)+table('Batı',DATA.standings?.west);
-      if(tables)html+=h3('O sabah zirve')+'<div class="pk-tables">'+tables+'</div>';
-    }
-    return html;
-  }
-
-  function ahead(e,list,calendar){
-    const nextDate=addDays(e.date,1),next=list[e.index+1];
-    const fixtures=next?.date===nextDate?next.games.map(g=>[g.b.a,g.b.h]):calendar.filter(g=>g?.tip&&Number.isFinite(+g.tip)&&night(g.tip)===nextDate&&!/cancel|postpon|ppd/i.test(g.st.shortDetail||'')).map(g=>[g.a.ab,g.h.ab]);
-    const valid=fixtures.filter(pair=>pair.every(t=>TN[t]));
-    const strength=t=>{const a=e.after.get(t)||[];return a.length?wins(a)/a.length:0};
-    const top=e.season?best(valid,([a,b])=>strength(a)+strength(b)):null;
-    let html=tag('Sırada')+'<h2>Bir sonraki gece</h2>';
-    if(!valid.length)html+='<p>Bu tarihten sonraki gecenin programı arşivde yok.</p>';
-    else{
-      if(top){
-        const [a,b]=top,met=[...(e.series.get(pairKey(a,b))||[]),...e.games.filter(g=>pairKey(g.win,g.lose)===pairKey(a,b))];
-        html+='<div class="pk-pick"><small>Radarımızdaki maç</small><h3>'+team(a)+' – '+team(b)+'</h3><p>'+TN[a]+' '+record(e.after,a)+', '+TN[b]+' '+record(e.after,b)+'. '+
-          (met.length?'Bu sezon oynanan son randevuda gülen taraf '+TN[met.at(-1).win]+' olmuştu ('+final(met.at(-1))+').':'Arşive göre bu sezonun ilk randevusu.')+'</p></div>';
-      }
-      html+='<div class="pk-next">'+valid.map(([a,b])=>'<div><span>'+team(a)+(e.season?' <small>'+record(e.after,a)+'</small>':'')+'</span><i>–</i><span>'+team(b)+(e.season?' <small>'+record(e.after,b)+'</small>':'')+'</span></div>').join('')+'</div>';
-    }
-    return html+'<div class="pk-end">Parke<i>.</i></div><p class="pk-method">Yazılar box score ve maç akışı verilerinden otomatik olarak kurulur; röportaj veya alıntı içermez. Dereceler ve ortalamalar yalnızca o sabaha kadarki arşivden hesaplanır, NBA Cup finali derecelere yazılmaz. Sıralamada eşitlik bozma kuralları uygulanmaz. Gecenin oyuncusu maç yıldızları arasından verimlilikle seçilir. Kaynak: ESPN maç arşivi.</p>';
+    const c=e.cold,q=e.quiet;
+    return tag('Rakamlar')+'<h2>Gecenin liderleri</h2><div class="pr-leaders">'+(leaders||'<p>Oyuncu verisi eksik.</p>')+'</div>'+
+      opt(1,q?h3('Sessiz kahraman')+'<p>'+person(q)+' yalnızca '+q.pts+' sayı attı ama başka hanelerde iz bıraktı: '+[[q.reb,'ribaund'],[q.ast,'asist'],[q.stl,'top çalma'],[q.blk,'blok']].filter(([n])=>n).map(([n,k])=>n+' '+k).join(', ')+'.</p>':'')+
+      opt(2,c?h3('Zor bir gece')+'<p>'+person(c)+' '+c.attempts+' şutta '+c.fg+' isabet buldu, '+c.pts+' sayıda kaldı.</p>':'')+
+      opt(3,'<p class="pk-method">Yazılar maç verilerinden otomatik kurulur. Kaynak: ESPN.</p>');
   }
 
   function reader(){
     return modal.open&&modal.querySelector('.press');
   }
   let state=null,history=null;
-  const titles=['Kapak','Açılış','Dosya','Anatomi','Portre','Öteki sahalar','Rakamlar','Sırada'];
+  const titles=['Kapak','Dosya','Anatomi','Portre','Öteki sahalar','Rakamlar'];
   // Fonts and the past-meetings archive are optional; the issue works without them.
   function extras(){
     if(!document.getElementById('pk-fonts')){
@@ -4415,7 +4342,7 @@ const MorningPaper=(()=>{
     if(!history)history=fetch(new URL('nba-history.json',appRoot).href).then(r=>r.ok?r.json():null).then(j=>j?.gecmis?.maclar||null).catch(()=>null).then(rows=>{if(!rows)history=null;return rows});
     return Promise.race([history,new Promise(r=>setTimeout(()=>r(null),2500))]);
   }
-  const SECTIONS=[contents,feature,anatomy,profile,others,numbers,ahead];
+  const SECTIONS=[feature,anatomy,profile,others,numbers];
   const shell=(title,page,total)=>'<div class="pr-running"><b>Parke<i>.</i></b><span>'+title+'</span></div><div class="pk-window"></div><div class="pr-folio"><span>'+label(state.issue.date)+'</span><span>'+page+' / '+total+'</span></div>';
   function sheet(cls,html){
     const s=document.createElement('section');
@@ -4434,14 +4361,23 @@ const MorningPaper=(()=>{
     flow.innerHTML=SECTIONS.map((fn,i)=>'<div class="pk-sec" data-sec="'+(i+1)+'">'+fn(e,list,calendar)+'</div>').join('');
     win.append(flow);
     const step=w+48,column=el=>Math.floor((el.offsetLeft+4)/step);
+    // The dialog may be mid-animation, hence the scale.
+    const box=flow.getBoundingClientRect(),scale=box.width/flow.offsetWidth||1;
+    const at=r=>Math.floor(((r.left-box.left)/scale+4)/step);
+    const spills=sec=>{const first=column(sec);return [...sec.querySelectorAll('*')].some(el=>!el.closest('svg g,svg path')&&[...el.getClientRects()].some(r=>r.height&&at(r)>first))};
+    // Every section gets one page: add optional blocks back only while they fit.
+    for(const sec of flow.querySelectorAll('.pk-sec')){
+      const extra=[...sec.querySelectorAll('[data-opt]')].sort((a,b)=>a.dataset.opt-b.dataset.opt);
+      for(const el of extra)el.hidden=true;
+      for(const el of extra){el.hidden=false;if(spills(sec))el.hidden=true}
+      for(const el of extra)if(el.hidden)el.remove();
+    }
     const starts=[];
     for(const sec of flow.querySelectorAll('.pk-sec'))starts[+sec.dataset.sec]=column(sec);
-    // Count up to the last visible box; the dialog may be mid-animation, hence the scale.
-    const box=flow.getBoundingClientRect(),scale=box.width/flow.offsetWidth||1;
+    // Count up to the last visible box.
     let pages=starts[SECTIONS.length]+1;
     for(const el of flow.querySelectorAll('.pk-sec:last-child *'))for(const r of el.getClientRects())
-      if(r.height)pages=Math.max(pages,Math.floor(((r.left-box.left)/scale+4)/step)+1);
-    for(const b of flow.querySelectorAll('.pk-toc button'))b.querySelector('b').textContent=String(starts[+b.dataset.printPage]+2).padStart(2,'0');
+      if(r.height)pages=Math.max(pages,at(r)+1);
     probe.remove();
     return {flow,starts,step,column,total:pages+1,key:w+'x'+h};
   }
