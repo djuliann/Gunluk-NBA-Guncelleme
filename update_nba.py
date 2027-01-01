@@ -3228,6 +3228,120 @@ def save_snapshot(path, data):
             temp.unlink(missing_ok=True)
 
 
+# Match the official @thegametimehighlights uploads by NBA date AND both teams.
+GAMETIME_ID = "UC0LrZO9wORIqn_aRJtKdgfA"
+GAMETIME_FEED = "https://www.youtube.com/feeds/videos.xml?channel_id=" + GAMETIME_ID
+VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
+HIGHLIGHT_TITLE = re.compile(
+    r"(.+?)\s+vs\.?\s+(.+?)\s+full game highlights\s*[-–—|:]\s*"
+    r"([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?:\s*\|.*)?", re.I
+)
+MONTHS_EN = "january february march april may june july august september october november december".split()
+
+
+def gametime_uploads(xml):
+    ns = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
+    root = ET.fromstring(xml)
+    if root.findtext("a:author/a:uri", "", ns).rstrip("/") != "https://www.youtube.com/channel/" + GAMETIME_ID:
+        raise ValueError("Beklenmeyen YouTube kanalı")
+    found = {}
+    for entry in root.findall("a:entry", ns):
+        if entry.findtext("yt:channelId", "", ns) != GAMETIME_ID:
+            continue
+        video = entry.findtext("yt:videoId", "", ns)
+        title = " ".join(entry.findtext("a:title", "", ns).lower().split())
+        match = HIGHLIGHT_TITLE.fullmatch(title)
+        if not match or not VIDEO_ID.fullmatch(video):
+            continue
+        left, right, month, day, year = match.groups()
+        a, b = TEAM_NAME_TO_CODE.get(left), TEAM_NAME_TO_CODE.get(right)
+        if not a or not b or a == b:
+            continue
+        try:
+            date = datetime(int(year), MONTHS_EN.index(month) + 1, int(day)).date()
+        except ValueError:
+            continue
+        found.setdefault((date.isoformat(), *sorted((a, b))), video)
+    return found
+
+
+def highlight_rank(box):
+    aq, hq = box["aq"], box["hq"]
+    if len(aq) != len(hq) or len(aq) < 4 or sum(aq) == sum(hq):
+        return 0
+    edge = sum(aq) - sum(hq)
+    margin, sign = abs(edge), 1 if edge > 0 else -1
+    score = (100 if len(aq) > 4 else 0) + (90 - margin * 6 if margin <= 5 else 0)
+    # Count a comeback only from a checked sequence or an actual quarter break.
+    gap = max(sign * (sum(hq[:q]) - sum(aq[:q])) for q in range(1, len(aq)))
+    rows = box.get("flow") or []
+    if rows:
+        away = home = 0
+        peak = 0
+        for row in rows:
+            x, y, n = row[2:5]
+            if x < away or y < home or (x > away and y > home) or x-away+y-home != n or n not in (0,1,2,3):
+                break
+            peak = max(peak, sign * (y - x))
+            away, home = x, y
+        else:
+            if (away, home) == (sum(aq), sum(hq)):
+                gap = max(gap, peak)
+    if gap >= 15:
+        score += 60 + gap
+    performance = 0
+    for side in box.get("p") or []:
+        for line in side.split(";"):
+            try:
+                pts, reb, ast, stl, blk = map(int, line.split(",")[2:7])
+            except ValueError:
+                continue
+            if sum(n >= 10 for n in (pts, reb, ast, stl, blk)) >= 3:
+                performance = max(performance, 40)
+            if pts >= 40 or reb >= 20 or ast >= 15 or stl >= 6 or blk >= 7:
+                performance = max(performance, 45 + max(0, pts - 40))
+    return score + performance
+
+
+def refresh_highlights(data, now):
+    # Keep recent uploads while waiting for final boxes. Never store arbitrary video URLs.
+    response = requests.get(GAMETIME_FEED, headers=RSS_HEADERS, timeout=(4, 9))
+    response.raise_for_status()
+    uploads = gametime_uploads(response.content)
+    if not uploads:
+        raise ValueError("Eşleştirilebilir kanal kaydı yok")
+    eastern = ZoneInfo("America/New_York")
+    today = now.astimezone(eastern).date()
+    start = (today - timedelta(days=5)).isoformat()
+    state = data["refreshState"]
+    recent = {k: v for k, v in state.get("gametime", {}).items() if k[:10] >= start}
+    for key, video in uploads.items():
+        if start <= key[0] <= today.isoformat():
+            recent["/".join(key)] = video
+    selected = dict(data.get("highlights", {}))
+    nights = {}
+    for eid, box in data["boxes"].items():
+        if not box or not box.get("tip"):
+            continue
+        day = datetime.fromisoformat(box["tip"].replace("Z", "+00:00")).astimezone(eastern).date().isoformat()
+        if day < start:
+            continue
+        a, h = box["a"], box["h"]
+        key = "/".join([day, *sorted((a, h))])
+        video = recent.get(key)
+        selected.pop(str(eid), None)
+        if video and VIDEO_ID.fullmatch(video):
+            rank = highlight_rank(box)
+            if rank:
+                nights.setdefault(day, []).append((rank, str(eid), video, a, h))
+    for games in nights.values():
+        for _, eid, video, a, h in sorted(games, reverse=True)[:3]:
+            selected[eid] = [video, a, h]
+    data["highlights"] = selected
+    state["gametime"] = recent
+    return True
+
+
 def main():
     path = Path("nba-data.json")
     old = load_snapshot(path)
@@ -3390,6 +3504,7 @@ def main():
             mark(data, "archive", True, stamp)
     if (not old or old.get("seasonYear", SEASON) != SEASON) and not (data["rosters"] or data["fikstur"]):
         raise RuntimeError("İlk çalışmada yeterli veri alınamadı")
+    checked(data, "highlights", stamp, lambda: refresh_highlights(data, now))
     data.update(u=stamp, when=fmt_tr_full(now))
     save_snapshot(path, data)
     print("Başarısız kontroller:", [k for k, v in data["updates"].items() if v.get("failed")])
